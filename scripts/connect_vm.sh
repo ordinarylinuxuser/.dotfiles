@@ -78,6 +78,6 @@ if [ "$client" = "win11" ]; then
     connect_vm_rdp $WIN11_VM_NAME $IP_WIN11_VM $WIN11_USER $WIN11_PASS $monitor_id
 fi
 
-if [ "$client" = "archlinux" ]; then
+if [ "$client" = "arch" ]; then
     connect_vm_rdp $ARCH_VM_NAME $IP_ARCH_VM $ARCH_USER $ARCH_PASS $monitor_id
 fi

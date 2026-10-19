@@ -24,14 +24,6 @@ path = "~/scripts"
 #startup_command = "sh connect_workavd.sh"
 
 [[session]]
-name = "gits"
-path = "~/Documents/gits"
-
-[[session]]
-name = "Downloads"
-path = "~/Downloads"
-
-[[session]]
 name = "vulcan-server"
 path = "~"
 startup_command = "ssh vulcan@192.168.1.2"
