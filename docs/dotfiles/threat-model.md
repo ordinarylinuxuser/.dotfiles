@@ -9,9 +9,9 @@ Each thing whose loss or exposure would hurt the user or the project: their data
 
 | Asset | Where it is | The worst outcome |
 | --- | --- | --- |
-| SSH keys and private settings | `~/.ssh`, `~/.dotfiles-private`, and copies made by `scripts/arch_backup_preinstall.sh` | Someone else signs in to the owner's machines |
+| SSH keys and private settings | `~/.ssh` and `~/.dotfiles-private` | Someone else signs in to the owner's machines |
 | VM sign-in details | `~/.dotfiles-private/*.env`, read by `scripts/connect_vm.sh` | Passwords seen by other local processes or committed to this public repo |
-| Backups and game saves | The Borg repositories of `scripts/server_backup/`, and the saves `scripts/pz-*.sh` handle | A backup that silently failed, or a restore that destroys data |
+| Server backups | The Borg repositories of `scripts/server_backup/` | A backup that silently failed |
 | Root on the owner's machines | `sudo` in the scripts, and the libvirt hooks in `system/libvirt/hooks/qemu.d/`, which run as root | Code run as root by someone else, or a host left broken |
 
 ## Who could attack it

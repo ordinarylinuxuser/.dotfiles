@@ -34,7 +34,6 @@
     "hotPaths": "docs/dotfiles/hot-paths.md",
     "languages": {
       "python": [
-        "scripts/**/*.py",
         ".local/share/DaVinciResolve/**/*.py"
       ]
     },

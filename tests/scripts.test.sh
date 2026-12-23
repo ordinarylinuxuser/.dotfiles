@@ -1,5 +1,5 @@
 #!/bin/bash
-# Tests of the scripts that back up and restore, and those that report a state.
+# Tests of the server backup script, and of those that report a state.
 # Each runs in its own temporary home, with stand-ins for borg, nmcli, and the like,
 # so nothing real is read or changed. Run: bash tests/scripts.test.sh
 
@@ -45,116 +45,8 @@ says() { [[ "$OUT" == *"$1"* ]]; }
 silent() { [[ "$OUT" != *"$1"* ]]; }
 code() { [ "$CODE" -eq "$1" ]; }
 failed() { [ "$CODE" -ne 0 ]; }
-count() { [ "$(find "$1" -maxdepth 1 -name "$2" | wc -l)" -eq "$3" ]; }
 is() { [ "$1" = "$2" ]; }
 missing() { [ ! -e "$1" ]; }
-
-# --- pz-backup.sh and pz-restore.sh ---
-
-zomboid() {
-    setup
-    mkdir -p "$HOME/Zomboid/Saves/world" "$T/backups"
-    echo first >"$HOME/Zomboid/Saves/world/save"
-    printf 'SAVE_DIR="%s"\nBACKUP_DIR="%s"\n%s\n' "$HOME/Zomboid/Saves" "$T/backups" "$1" >"$HOME/.dotfiles-private/.zomboid.env"
-}
-backup() { run bash "$REPO/scripts/pz-backup.sh" "$@"; }
-restore() { run bash "$REPO/scripts/pz-restore.sh" "$@"; }
-
-test_backup_then_restore_brings_back_only_the_backup() {
-    zomboid
-    backup
-    check "backup exits 0" code 0
-    echo second >"$HOME/Zomboid/Saves/world/save"
-    echo new >"$HOME/Zomboid/Saves/world/newer"
-    restore --autorestore
-    check "restore exits 0" code 0
-    check "the save is the backup's" is "$(cat "$HOME/Zomboid/Saves/world/save")" first
-    check "a newer file is gone" missing "$HOME/Zomboid/Saves/world/newer"
-    check "a restore point is kept" count "$T/backups" 'restore_point_*.tar.gz' 1
-    check "no temporary folder is left" count "$HOME/Zomboid" '.pz_restore*' 0
-}
-
-test_a_failed_backup_fails_and_leaves_no_archive() {
-    zomboid
-    stub tar <<<'echo partial >"$2"; exit 2'
-    backup --timer
-    check "exits non-zero" failed
-    check "does not say completed" silent completed
-    check "no archive" count "$T/backups" 'pz_backup_*' 0
-    check "no partial file" count "$T/backups" '.partial_*' 0
-}
-
-test_a_file_changed_during_a_backup_is_a_warning() {
-    zomboid
-    stub tar <<<'/usr/bin/tar "$@"; exit 1'
-    backup --timer
-    check "exits 0" code 0
-    check "warns" says WARNING
-    check "keeps the archive" count "$T/backups" 'pz_backup_timer_*' 1
-}
-
-test_backup_without_settings_fails() {
-    setup
-    backup
-    check "exits non-zero" failed
-    check "says what is missing" says ".zomboid.env not found"
-}
-
-test_only_old_timer_backups_are_removed() {
-    zomboid 'MAX_BACKUPS=2'
-    touch "$T/backups/pz_backup_timer_2020-01-0"{1,2,3}"_00-00-00.tar.gz" "$T/backups/pz_backup_manual_2019-01-01_00-00-00.tar.gz"
-    backup --timer
-    check "exits 0" code 0
-    check "two timer backups stay" count "$T/backups" 'pz_backup_timer_*' 2
-    check "the newest old one stays" test -e "$T/backups/pz_backup_timer_2020-01-03_00-00-00.tar.gz"
-    check "the manual one stays" count "$T/backups" 'pz_backup_manual_*' 1
-}
-
-test_without_a_limit_no_backup_is_removed() {
-    zomboid
-    touch "$T/backups/pz_backup_timer_2020-01-0"{1,2,3}"_00-00-00.tar.gz"
-    backup --timer
-    check "all stay" count "$T/backups" 'pz_backup_timer_*' 4
-}
-
-test_restore_with_no_backup_keeps_the_save() {
-    zomboid
-    restore --autorestore
-    check "exits non-zero" failed
-    check "the save is untouched" is "$(cat "$HOME/Zomboid/Saves/world/save")" first
-}
-
-test_restore_of_a_damaged_backup_keeps_the_save() {
-    zomboid
-    echo broken >"$T/backups/pz_backup_manual_2026-01-01_00-00-00.tar.gz"
-    restore --autorestore
-    check "exits non-zero" failed
-    check "the save is untouched" is "$(cat "$HOME/Zomboid/Saves/world/save")" first
-}
-
-test_restore_refuses_backups_kept_inside_the_saves() {
-    zomboid
-    mkdir -p "$HOME/Zomboid/Saves/backups"
-    echo "BACKUP_DIR=\"$HOME/Zomboid/Saves/backups\"" >>"$HOME/.dotfiles-private/.zomboid.env"
-    tar czf "$HOME/Zomboid/Saves/backups/pz_backup_manual_1.tar.gz" -C "$HOME/Zomboid/Saves/world" .
-    restore --autorestore
-    check "exits non-zero" failed
-    check "the backup is still there" count "$HOME/Zomboid/Saves/backups" 'pz_backup_*' 1
-}
-
-test_a_refreshed_list_picks_what_it_shows() {
-    zomboid
-    tar czf "$T/backups/pz_backup_manual_old.tar.gz" -C "$HOME/Zomboid/Saves" .
-    touch -d '2 days ago' "$T/backups/pz_backup_manual_old.tar.gz"
-    stub clear <<<':'
-    OUT=$({
-        sleep 0.5
-        echo newest >"$HOME/Zomboid/Saves/world/save"
-        tar czf "$T/backups/pz_backup_timer_new.tar.gz" -C "$HOME/Zomboid/Saves" .
-        printf 'l\n1\nn\n'
-    } | bash "$REPO/scripts/pz-restore.sh" 2>&1)
-    check "1 is the newest after a refresh" says $'Selected: \e[1;33mpz_backup_timer_new.tar.gz'
-}
 
 # --- backup_manager.sh ---
 
