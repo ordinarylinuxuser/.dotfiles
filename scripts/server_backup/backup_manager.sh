@@ -1,17 +1,48 @@
 #!/bin/bash
 
+# A piped command fails when any part of it does, so tee never hides borg's status
+set -o pipefail
+
 # Configuration
-BACKUP_SOURCE="/media/s880"  # Change this to your source folder
-BACKUP_DEST="/media/external/backups"  # Change to your external disk path
+BACKUP_SOURCE="${BACKUP_SOURCE:-/media/s880}"  # Change this to your source folder
+BACKUP_DEST="${BACKUP_DEST:-/media/external/backups}"  # Change to your external disk path
 RETENTION_DAYS=180  # Keep backups for 180 days
 BORG_COMPRESSION="lz4"  # Fast compression, you can change to zstd for better ratio
 LOG_DIR="$BACKUP_DEST/logs"  # Directory for log files
+
+# Stop unless the backup destination is on a mounted disk. Run it before anything
+# creates a folder there: with the disk missing, that would be on the system disk.
+require_destination() {
+    local path="$BACKUP_DEST"
+    while [ ! -e "$path" ]; do
+        path=$(dirname "$path")
+    done
+    if [ "$(stat -c %m "$path")" = "/" ]; then
+        echo "ERROR: '$BACKUP_DEST' is not on a mounted disk. Is the external disk mounted?" >&2
+        exit 1
+    fi
+}
+
+# Run borg with its output in the log. Its exit code 1 is a warning, such as a file
+# that changed while it was read, and the work was still done; 2 and up is a failure.
+run_borg() {
+    local status
+    borg "$@" 2>&1 | tee -a "$LOG_FILE"
+    status=${PIPESTATUS[0]}
+    if [ "$status" -eq 1 ]; then
+        log_error "borg $1 finished with warnings"
+        return 0
+    fi
+    return "$status"
+}
 
 # Function to setup logging
 setup_logging() {
     local subfolder="$1"
     local safe_subfolder="${subfolder//\//_}"
     local timestamp=$(date +%Y%m%d_%H%M%S)
+
+    require_destination
     
     # Create log directory if it doesn't exist
     mkdir -p "$LOG_DIR"
@@ -34,7 +65,7 @@ setup_logging() {
     log_error() {
         local message="$1"
         local timestamp=$(date '+%Y-%m-%d %H:%M:%S')
-        echo "[$timestamp] ERROR: $message" | tee -a "$LOG_FILE" >> "$ERROR_LOG_FILE"
+        echo "[$timestamp] ERROR: $message" | tee -a "$LOG_FILE" "$ERROR_LOG_FILE" >&2
     }
 }
 
@@ -112,7 +143,10 @@ list_archives() {
     if [ -d "$BORG_REPO" ]; then
         log "Existing Borg archives for '$subfolder':"
         echo "======================================" | tee -a "$LOG_FILE"
-        borg list "$BORG_REPO" 2>&1 | tee -a "$LOG_FILE"
+        if ! run_borg list "$BORG_REPO"; then
+            log_error "Failed to list archives."
+            exit 1
+        fi
     else
         log_error "Borg repository not found for '$subfolder' at $BORG_REPO"
         echo "Run '$0 -s $subfolder --init-repo' to initialize it first." | tee -a "$LOG_FILE"
@@ -235,19 +269,10 @@ BACKUP_TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 ARCHIVE_NAME="backup-${BACKUP_TIMESTAMP}"
 BORG_REPO=$(get_borg_repo "$SUB_FOLDER")
 
-# Create destination directory if it doesn't exist
-mkdir -p "$BACKUP_DEST"
-
 # Check if source exists
 if [ ! -d "$SOURCE_PATH" ]; then
     log_error "Source path '$SOURCE_PATH' does not exist."
     echo "Use '$0 -l' to see available subfolders." | tee -a "$LOG_FILE"
-    exit 1
-fi
-
-# Check if external disk is mounted
-if [ ! -d "$BACKUP_DEST" ]; then
-    log_error "Backup destination not available. Is the external disk mounted?"
     exit 1
 fi
 
@@ -265,7 +290,7 @@ log "Archive: $ARCHIVE_NAME"
 log "Repository: $BORG_REPO"
 
 # Build Borg command for incremental backup
-BORG_CMD=("borg" "create" "--compression" "$BORG_COMPRESSION" "--stats")
+BORG_CMD=("create" "--compression" "$BORG_COMPRESSION" "--stats")
 
 # Add filters for better incremental performance
 #BORG_CMD+=(--files-cache=mtree,size)
@@ -273,20 +298,29 @@ BORG_CMD+=(--filter AME)
 
 # Execute backup - Borg automatically does incremental backup
 log "Executing Borg backup command..."
-if "${BORG_CMD[@]}" "$BORG_REPO::$ARCHIVE_NAME" "$SOURCE_PATH" 2>&1 | tee -a "$LOG_FILE"; then
+if run_borg "${BORG_CMD[@]}" "$BORG_REPO::$ARCHIVE_NAME" "$SOURCE_PATH"; then
     log "Backup completed successfully: $ARCHIVE_NAME"
     
     # Prune old backups for this specific subfolder
     log "Pruning backups older than $RETENTION_DAYS days for '$SUB_FOLDER'..."
-    if borg prune --verbose --list --keep-within "${RETENTION_DAYS}d" "$BORG_REPO" 2>&1 | tee -a "$LOG_FILE"; then
+    if run_borg prune --verbose --list --keep-within "${RETENTION_DAYS}d" "$BORG_REPO"; then
         log "Pruning completed successfully"
+
+        # From borg 1.2 on, only compact gives the pruned space back
+        if borg compact --help >/dev/null 2>&1; then
+            if run_borg compact "$BORG_REPO"; then
+                log "Compacting completed successfully"
+            else
+                log_error "Compacting failed"
+            fi
+        fi
     else
-        log_error "Pruning failed or had warnings"
+        log_error "Pruning failed"
     fi
     
     # Display repository info
     log "Repository information for '$SUB_FOLDER':"
-    if borg info "$BORG_REPO" 2>&1 | tee -a "$LOG_FILE"; then
+    if run_borg info "$BORG_REPO"; then
         log "Repository info retrieved successfully"
     else
         log_error "Failed to get repository info"

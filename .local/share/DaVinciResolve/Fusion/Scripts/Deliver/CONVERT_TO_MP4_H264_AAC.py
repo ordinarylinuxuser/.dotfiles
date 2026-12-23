@@ -33,6 +33,7 @@ def get_video_bitrate(file_path):
         return None
 
 def convert_with_ffmpeg(input_path):
+    """Convert to H.264 and AAC in an .mp4 beside the input. Returns whether it worked."""
     # Create output path with .mp4 extension
     output_path = os.path.splitext(input_path)[0] + ".mp4"
     
@@ -65,11 +66,13 @@ def convert_with_ffmpeg(input_path):
         # Optional: Delete intermediate file
         #os.remove(input_path)
         #print(f"Deleted intermediate file: {input_path}")
+        return True
         
     except subprocess.CalledProcessError as e:
-        print(f"FFmpeg conversion failed: {str(e)}")
+        print(f"FFmpeg conversion failed: {str(e)}", file=sys.stderr)
     except Exception as e:
-        print(f"Error: {str(e)}")
+        print(f"Error: {str(e)}", file=sys.stderr)
+    return False
 
 if __name__ == "__main__":
     
@@ -89,6 +92,9 @@ if __name__ == "__main__":
 
     # Find the job with jobid using next() (returns first match)
     job = next((j for j in project.GetRenderJobList() if j["JobId"] == job_detail["job_id"]), None)
+    if job is None:
+        print(f"Render job {job_detail['job_id']} was not found in the project.", file=sys.stderr)
+        sys.exit(1)
 
     # Get the input file path from the job
     input_file = os.path.join(job["TargetDir"], job["OutputFilename"])
@@ -97,13 +103,15 @@ if __name__ == "__main__":
    
     marker_script = os.path.join(script_path, "EXPORT_MARKERS_TO_CSV_YT_STAMPS.py")
 
+    markers_ok = True
     try:
         # Exporting markers to CSV
-        result = subprocess.run([sys.executable, marker_script,"job_id",job_detail["job_id"]],capture_output=True, text=True)
+        result = subprocess.run([sys.executable, marker_script,"job_id",job_detail["job_id"]],capture_output=True, text=True, check=True)
         print(result.stdout)  # Print the output of the marker export
     except subprocess.CalledProcessError as e:
-        print(f"Marker export failed: {str(e)}")
-        sys.exit(1)
+        print(f"Marker export failed: {str(e)}\n{e.stderr}", file=sys.stderr)
+        markers_ok = False  # Still convert the video, then report the failure
 
-    convert_with_ffmpeg(input_file)
+    if not convert_with_ffmpeg(input_file) or not markers_ok:
+        sys.exit(1)
    

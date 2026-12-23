@@ -26,3 +26,20 @@ sync-dotfiles.sh # script to sync dotfiles
 .directory   # kde directory configuration file
 
 /docs  # linux documentations
+
+# FreeOrbit workflow files: used in this repo, never linked into the home folder
+^/AGENTS\.md
+^/CLAUDE\.md
+^/package\.json
+^/pnpm-lock\.yaml
+^/node_modules
+^/\.gitattributes
+^/\.workflow
+^/\.claude
+^/\.cache
+
+# System files, copied to /etc by hand
+^/system
+
+# Tests of the scripts, run from this repo
+^/tests

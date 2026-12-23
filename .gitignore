@@ -2,3 +2,10 @@
 /.config/tmux/plugins
 /.config/nvim/lazy-lock.json
 **/lazy-lock.json
+
+# The workflow kit's working folders.
+node_modules/
+.cache/
+
+# The review ledger: it lists open weaknesses, and this repo is public.
+/docs/log/review/

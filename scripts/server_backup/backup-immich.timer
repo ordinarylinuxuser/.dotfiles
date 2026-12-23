@@ -1,6 +1,5 @@
 [Unit]
 Description=Run monthly
-Requires=backup-immich.service
 
 [Timer]
 Unit=backup-immich.service
