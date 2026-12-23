@@ -1,22 +1,36 @@
 #!/bin/bash
 
-# Backup script for Project Zomboid saves with ZIP compression
-# Configurable variables
-# SAVE_DIR="$HOME/Zomboid/Saves"     # Default save location
-# BACKUP_DIR="/data/Zomboid_Backups" # Where to store backups
-# MAX_BACKUPS=50                     # Maximum number of backups to keep
-# LOG_FILE="$BACKUP_DIR/backup.log"
-# COMPRESSION_LEVEL=9 # 1 (fastest) to 9 (best compression)
-# TAG="manual"        # Tag for backup type
+# Backup script for Project Zomboid saves, as compressed tar.gz archives.
+#
+# Settings come from ~/.dotfiles-private/.zomboid.env:
+#   SAVE_DIR     the saves folder, such as "$HOME/Zomboid/Saves"
+#   BACKUP_DIR   where to store backups, such as "/data/Zomboid_Backups"
+#   LOG_FILE     optional, "$BACKUP_DIR/backup.log" by default
+#   MAX_BACKUPS  optional, how many --timer backups to keep. Unset keeps them all.
+#                Manual and game-init backups are never removed.
 
-# Put all the variables in a separate file
-# Load environment variables from the private file
-source ~/.dotfiles-private/.zomboid.env
+set -o pipefail
 
-# Create backup directory if it doesn't exist
-mkdir -p "$BACKUP_DIR"
+fail() {
+    echo "ERROR: $1" >&2
+    [ -n "$LOG_FILE" ] && echo "ERROR: $1" >>"$LOG_FILE"
+    exit 1
+}
 
-touch "$LOG_FILE" # Ensure log file exists
+ENV_FILE="$HOME/.dotfiles-private/.zomboid.env"
+[ -r "$ENV_FILE" ] || fail "Settings file $ENV_FILE not found"
+# shellcheck source=/dev/null
+source "$ENV_FILE" || fail "Could not load $ENV_FILE"
+
+[ -n "$BACKUP_DIR" ] || fail "BACKUP_DIR is not set in $ENV_FILE"
+[ -d "$SAVE_DIR" ] || fail "Save folder '$SAVE_DIR' not found"
+
+mkdir -p "$BACKUP_DIR" || fail "Could not create $BACKUP_DIR"
+LOG_FILE="${LOG_FILE:-$BACKUP_DIR/backup.log}"
+
+log() {
+    echo "$1" | tee -a "$LOG_FILE"
+}
 
 case "$1" in
 --timer)
@@ -29,27 +43,46 @@ case "$1" in
     TAG="manual" # Default to manual backup
     ;;
 esac
+
 create_backup() {
-    # Generate timestamp for backup file
-    TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
-    BACKUP_FILE="${BACKUP_DIR}/pz_backup_${TAG}_${TIMESTAMP}.tar.gz"
+    local timestamp backup_file partial status
+    timestamp=$(date +"%Y-%m-%d_%H-%M-%S")
+    backup_file="${BACKUP_DIR}/pz_backup_${TAG}_${timestamp}.tar.gz"
+    # A name pz-restore.sh never picks, until the archive is whole
+    partial="${BACKUP_DIR}/.partial_${TAG}_${timestamp}.tar.gz"
+    # shellcheck disable=SC2064 # the path is fixed now
+    trap "rm -f -- '$partial'" EXIT
 
-    # Create compressed backup
-    echo "Creating compressed backup at $BACKUP_FILE" | tee -a "$LOG_FILE"
+    log "Creating compressed backup at $backup_file"
+    tar czf "$partial" -C "$SAVE_DIR" .
+    status=$?
+    # 1 means a file changed while tar read it, as the game does while it saves
+    if [ "$status" -eq 1 ]; then
+        log "WARNING: some files changed while they were read"
+    elif [ "$status" -ne 0 ]; then
+        fail "Backup failed, tar exited with $status"
+    fi
 
-    echo "Compressing files ..." | tee -a "$LOG_FILE"
-    tar czf "$BACKUP_FILE" -C "$SAVE_DIR" .
+    mv -- "$partial" "$backup_file" || fail "Could not name the finished backup"
 
-    # Clean up old backups
-    # while [ $(ls -1 $BACKUP_DIR/pz_backup_*_*.tar.gz 2>/dev/null | wc -l) -gt $MAX_BACKUPS ]; do
-    #     OLDEST_BACKUP=$(ls -1t $BACKUP_DIR/pz_backup_*_*.tar.gz | tail -n 1)
-    #     echo "Removing old backup: $OLDEST_BACKUP" | tee -a "$LOG_FILE"
-    #     rm -f "$OLDEST_BACKUP"
-    # done
+    log "Backup completed at $(date)"
+    log "Archive size: $(du -h "$backup_file" | cut -f1)"
+}
 
-    echo "Backup completed at $(date)" | tee -a "$LOG_FILE"
-    echo "Archive size: $(du -h "$BACKUP_FILE" | cut -f1)" | tee -a "$LOG_FILE"
-    echo "---------------------------" | tee -a "$LOG_FILE"
+# Keep the newest MAX_BACKUPS timer backups
+remove_old_backups() {
+    [ -n "$MAX_BACKUPS" ] || return 0
+    [[ "$MAX_BACKUPS" =~ ^[1-9][0-9]*$ ]] || fail "MAX_BACKUPS must be a whole number above 0, not '$MAX_BACKUPS'"
+
+    local old
+    # The timestamp in the name sorts by age
+    find "$BACKUP_DIR" -maxdepth 1 -type f -name 'pz_backup_timer_*.tar.gz' | sort -r | tail -n +"$((MAX_BACKUPS + 1))" |
+        while IFS= read -r old; do
+            log "Removing old backup: $old"
+            rm -f -- "$old"
+        done
 }
 
 create_backup
+[ "$TAG" = "timer" ] && remove_old_backups
+log "---------------------------"

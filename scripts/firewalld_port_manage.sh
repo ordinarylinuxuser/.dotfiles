@@ -30,8 +30,7 @@ close_port() {
 
 # Check if firewalld is active
 firewalld_status() {
-    systemctl status firewalld | grep 'Active: yes' > /dev/null
-    return $?
+    systemctl is-active --quiet firewalld
 }
 
 # Menu interface

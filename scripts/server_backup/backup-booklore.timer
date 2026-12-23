@@ -1,6 +1,5 @@
 [Unit]
-Description=Run montly
-Requires=backup-booklore.service
+Description=Run monthly
 
 [Timer]
 Unit=backup-booklore.service

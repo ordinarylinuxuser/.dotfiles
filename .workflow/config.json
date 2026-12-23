@@ -1,0 +1,115 @@
+{
+  "$schema": "./config.schema.json",
+  "project": "dotfiles",
+  "team": "solo",
+  "people": [
+    {
+      "name": "ordinarylinuxuser",
+      "handle": "ordinarylinuxuser",
+      "email": "147805304+ordinarylinuxuser@users.noreply.github.com",
+      "roles": [
+        "owner",
+        "designer",
+        "developer",
+        "reviewer"
+      ]
+    }
+  ],
+  "scopes": [
+    "config",
+    "scripts",
+    "docs",
+    "dotfiles",
+    "workflow"
+  ],
+  "areas": [
+    {
+      "id": "dotfiles",
+      "prefix": "DOT",
+      "docs": "docs/dotfiles"
+    }
+  ],
+  "review": {
+    "threatModel": "docs/dotfiles/threat-model.md",
+    "hotPaths": "docs/dotfiles/hot-paths.md",
+    "languages": {
+      "python": [
+        "scripts/**/*.py",
+        ".local/share/DaVinciResolve/**/*.py"
+      ]
+    },
+    "diffExclude": [
+      "docs/**/*.md",
+      ".helm.completion.zsh",
+      ".az.completion.zsh",
+      ".dotnet.completion.zsh",
+      ".config/superfile/theme/**",
+      "**/package-lock.json",
+      "**/pnpm-lock.yaml",
+      "**/lazy-lock.json"
+    ],
+    "scans": {
+      "every": [
+        {
+          "name": "gitleaks",
+          "run": "gitleaks dir . --redact --no-banner --report-format json --report-path $SCAN/gitleaks.json"
+        },
+        {
+          "name": "shellcheck",
+          "run": "git ls-files -z '*.sh' .bash_profile | xargs -0 shellcheck -s bash -f gcc > $SCAN/shellcheck.txt"
+        }
+      ],
+      "deps": [
+        {
+          "name": "osv",
+          "run": "osv-scanner scan source --format json --output $SCAN/osv.json ."
+        }
+      ]
+    }
+  },
+  "stories": {
+    "files": [
+      "docs/dotfiles/user-stories.md"
+    ]
+  },
+  "tracks": {
+    "check": "npx --no wf check",
+    "fullCheck": "npx --no wf check --all"
+  },
+  "check": {
+    "steps": [
+      {
+        "name": "docs",
+        "command": "npx --no wf doc:check"
+      },
+      {
+        "name": "scripts",
+        "command": "bash tests/scripts.test.sh"
+      }
+    ]
+  },
+  "features": {
+    "testdata": "off",
+    "design": "off",
+    "app": "off",
+    "e2e": "off",
+    "release": "off"
+  },
+  "design": {
+    "base": "master"
+  },
+  "branches": {
+    "protected": [
+      "master",
+      "release/\\d+\\.\\d+"
+    ]
+  },
+  "board": {
+    "branch": "master"
+  },
+  "ai": {
+    "tools": [
+      "claude"
+    ]
+  }
+}

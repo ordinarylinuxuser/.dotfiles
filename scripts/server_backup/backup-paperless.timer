@@ -1,6 +1,5 @@
 [Unit]
 Description=Run weekly
-Requires=backup-paperless.service
 
 [Timer]
 Unit=backup-paperless.service

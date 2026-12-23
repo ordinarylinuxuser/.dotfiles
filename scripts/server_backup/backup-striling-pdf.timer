@@ -1,6 +1,5 @@
 [Unit]
-Description=Run montly
-Requires=backup-striling-pdf.service
+Description=Run monthly
 
 [Timer]
 Unit=backup-striling-pdf.service

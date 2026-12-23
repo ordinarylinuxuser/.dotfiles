@@ -1,4 +1,8 @@
 import argparse
+import os
+import sys
+from pathlib import Path
+
 from obsws_python import ReqClient
 
 # This script provides a command-line interface to control OBS Studio using the obs-websocket plugin.
@@ -8,6 +12,28 @@ from obsws_python import ReqClient
 # The script can be run from the command line with various arguments to perform different actions.
 
 # Install sudo pacman -S python-obsws
+
+# The password is private: it is read from OBS_WEBSOCKET_PASSWORD, in the environment
+# or as a line of this file, such as OBS_WEBSOCKET_PASSWORD='...'
+PASSWORD_NAME = 'OBS_WEBSOCKET_PASSWORD'
+PASSWORD_FILE = Path.home() / '.dotfiles-private' / '.obs.env'
+
+def saved_password():
+    """The password from the environment or the private settings file, or None."""
+    if PASSWORD_NAME in os.environ:
+        return os.environ[PASSWORD_NAME]
+    try:
+        lines = PASSWORD_FILE.read_text().splitlines()
+    except FileNotFoundError:
+        return None
+    for line in lines:
+        name, found, value = line.strip().removeprefix('export ').partition('=')
+        if found and name.strip() == PASSWORD_NAME:
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in '\'"':
+                value = value[1:-1]
+            return value
+    return None
 
 def handle_recording(cl, command):
     if command == 'start':
@@ -42,7 +68,9 @@ def main():
     parser = argparse.ArgumentParser(description="OBS Control Script")
     parser.add_argument('--host', default='localhost', help='OBS WebSocket host')
     parser.add_argument('--port', type=int, default=4455, help='OBS WebSocket port')
-    parser.add_argument('--password', default='JvHTpZ4hJsfafiBQ', help='OBS WebSocket password')
+    parser.add_argument('--password', default=saved_password(),
+                        help='OBS WebSocket password. Better kept in the settings file, since other '
+                             'local users can read a command line. Empty when OBS asks for none.')
     
     subparsers = parser.add_subparsers(dest='action', required=True, help='Action to perform')
 
@@ -64,6 +92,8 @@ def main():
     vis_parser.add_argument('--toggle', action='store_true', help='Toggle visibility state')
 
     args = parser.parse_args()
+    if args.password is None:
+        parser.error(f"no OBS password: set {PASSWORD_NAME} in {PASSWORD_FILE}")
 
     try:
         # Connect to OBS
@@ -77,7 +107,8 @@ def main():
                 handle_visibility(cl, args.scene, args.source, args.show, args.hide,args.toggle)
 
     except Exception as e:
-        print(f"Error: {e}")
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()
