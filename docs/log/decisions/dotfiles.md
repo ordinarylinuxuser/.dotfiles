@@ -4,6 +4,7 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-022 | 2026-12-25 | A new terminal window gets a tmux session of its own. The first opens Home, and one local setting goes back to sharing one session. | Windows that share a session follow each other, so a second one is of little use. | active |
 | D-DOT-021 | 2026-12-25 | Files in home/ keep chezmoi's dot_ names where a program insists on a name with a dot. Our own files get plain names in folders. | chezmoi skips a source name that starts with a dot, and renaming on every run would be more code of our own. | active |
 | D-DOT-020 | 2026-12-25 | The command that runs the setup is called dots. | It is typed often, and is short. | active |
 | D-DOT-019 | 2026-12-25 | A new shell is ready within 200 ms, and Node stays reachable for the git hooks. | It feels instant, and loading Node's version manager only when used gets there. | active |

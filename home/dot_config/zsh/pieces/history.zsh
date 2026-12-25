@@ -18,3 +18,10 @@ setopt EXTENDED_HISTORY
 
 # Don't record an entry that was just recorded again
 setopt HIST_IGNORE_DUPS
+
+# Ctrl-R searches the history with fzf. Set here because oh-my-zsh, loaded after fzf, takes the key.
+if (( $+widgets[fzf-history-widget] )); then
+  bindkey -M emacs '^R' fzf-history-widget
+  bindkey -M vicmd '^R' fzf-history-widget
+  bindkey -M viins '^R' fzf-history-widget
+fi

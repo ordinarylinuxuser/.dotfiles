@@ -29,12 +29,24 @@ export FZF_DEFAULT_OPTS="
 
 export FZF_CTRL_T_COMMAND=$FZF_DEFAULT_COMMAND
 
-# CTRL-Y to copy the command into clipboard using pbcopy``
-export FZF_CTRL_R_OPTS="
-  --bind 'ctrl-y:execute-silent(echo -n {2..} | pbcopy)+abort'
-  --bind 'focus:+transform-header:'
+# CTRL-Y copies the command, with whatever reaches the clipboard here. In tmux that can be
+# the terminal itself, which also works over SSH.
+if [[ -n $WAYLAND_DISPLAY ]] && command -v wl-copy &>/dev/null; then
+	_fzf_copy='wl-copy'
+elif [[ -n $DISPLAY ]] && command -v xclip &>/dev/null; then
+	_fzf_copy='xclip -selection clipboard'
+elif command -v pbcopy &>/dev/null; then
+	_fzf_copy='pbcopy'
+elif [[ -n $TMUX ]]; then
+	_fzf_copy='tmux load-buffer -w -'
+fi
+if [[ -n $_fzf_copy ]]; then
+	export FZF_CTRL_R_OPTS="
+  --bind 'ctrl-y:execute-silent(printf %s {2..} | $_fzf_copy)+abort'
   --color header:italic
   --header 'Press CTRL-Y to copy command into clipboard'"
+fi
+unset _fzf_copy
 
 # Preview file content using bat (https://github.com/sharkdp/bat)
 export FZF_CTRL_T_OPTS="--preview 'bat -n {}'"
@@ -74,8 +86,3 @@ _fzf_comprun() {
 export PATH=$FZF_BASE/bin:$PATH
 
 source <(fzf --zsh)
-
-# CTRL - R is not working with oh my zsh rebind to ctrl H
-bindkey -M emacs '^H' fzf-history-widget
-bindkey -M vicmd '^H' fzf-history-widget
-bindkey -M viins '^H' fzf-history-widget

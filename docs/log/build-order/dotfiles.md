@@ -16,9 +16,7 @@ Done: the new layout in `home/`, `dots status` and `dots diff`, and the sandbox 
 
 ### CH-02
 
-- **Why so early.** These are faults in daily use, and one can end the wrong session. They need only local settings.
-- **Reaches machines through today's sync** where the old file is one no machine has edited, so each such fix goes into the old file and its copy in `home/`. A fix to an edited one, such as `.zshrc`, goes into `home/` only and arrives with CH-09.
-- **Also frees one key.** The file manager's key types into a half-written command and runs it, so it changes here. CH-12 checks that line of DOT-11 for every key.
+Done: history search, copying, and sessions. Three old files got their fixes too, since no machine has edits of its own in them. The rest is in `home/` only and arrives with CH-09.
 
 ### CH-03
 
@@ -34,7 +32,7 @@ Done: the new layout in `home/`, `dots status` and `dots diff`, and the sandbox 
 
 ### CH-04
 
-- **The largest change to the shell.** `.zshrc` holds many pieces in one file today, and DOT-07 needs them apart. CH-01 already moved seven of its files to `~/.config/zsh/pieces/`.
+- **The largest change to the shell.** `.zshrc` holds many pieces in one file today, and DOT-07 needs them apart. CH-01 already moved seven of its files to `~/.config/zsh/pieces/`. The Ctrl-R keys sit with the history settings and belong with fzf.
 - **The old file stays.** The split shell is built in new files, and the old `.zshrc` is untouched until CH-09 switches a machine over.
 - **Reuses.** The remove step and the backups from CH-03. It names the saved copy of what was there before a piece, with the command that brings it back.
 - **Retired and new pieces.** A piece the repo no longer lists counts as turned off. A new one is asked about once.

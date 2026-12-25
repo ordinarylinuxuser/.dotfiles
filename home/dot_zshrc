@@ -46,6 +46,9 @@ plugins=(git nvm colored-man-pages command-not-found pip themes fzf-tab zsh-synt
 # Settings for this machine only, read late enough to win over the theme and add-ons above
 [ -f ~/.config/dotfiles/local/zsh-early.zsh ] && source ~/.config/dotfiles/local/zsh-early.zsh
 
+# tmux takes over the shell here, before the slow part: its own shells do all of that again
+[ -f ~/.config/zsh/pieces/tmux.zsh ] && source ~/.config/zsh/pieces/tmux.zsh
+
 # source completion and config external files
 autoload -U +X compinit && compinit
 autoload -U +X bashcompinit && bashcompinit
@@ -64,13 +67,7 @@ if command -v zoxide &>/dev/null; then
   eval "$(zoxide init --cmd cd zsh)"
 fi
 
-bindkey -s '^_' 'spf\r'
+[ -f ~/.config/zsh/pieces/superfile.zsh ] && source ~/.config/zsh/pieces/superfile.zsh
 
-# Settings for this machine only, read before tmux can take over the shell
+# Settings for this machine only, read last so that they win
 [ -f ~/.config/dotfiles/local/zsh.zsh ] && source ~/.config/dotfiles/local/zsh.zsh
-
-# start tmux , here i am only starting tmux if i am using alacritty
-if command -v tmux &>/dev/null && [ -n "$PS1" ] && [[ ! "$TERM" =~ screen ]] && [[ ! "$TERM" =~ tmux ]] && [ -z "$TMUX" ] && [ "$TERM" = "alacritty" ]; then
-
-  exec tmux new -A -s "Home"
-fi

@@ -4,6 +4,7 @@ Decisions in stack that are in force, newest on top. Cite one by its ID, and fin
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-ST-005 | 2026-12-25 | sesh's own picker replaces our session script in the new layout, on the same key, with Ctrl-D to end a session. | It asks before ending a session, always ends the right one, shows previews, and is not ours to maintain. | active |
 | D-ST-004 | 2026-12-25 | The dotfiles architecture and data model are approved as the design that CH-01 to CH-14 build. | The steps that can lose a file were tried on the real config in a sandbox and corrected first. | active |
 | D-ST-003 | 2026-12-25 | gum draws the menu. Without it, dots asks plain questions. | A tick list with today's choices already ticked is the friendliest in a terminal, and gum is a small Arch package. | active |
 | D-ST-002 | 2026-12-25 | The script saves a dated backup before each change and asks about each file in the way. Undo, merging, and bringing back an older file are done by hand. | Doing them automatically costs about four times the code to look after. Local settings in their own files make them rare. | active |

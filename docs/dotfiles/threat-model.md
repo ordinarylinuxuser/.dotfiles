@@ -46,3 +46,4 @@ Each risk accepted for now, with why and what would close it. A gap listed here 
 
 - **A pushed branch is public at once.** The check on GitHub stops a merge, not the exposure. A private value that was pushed has to be changed, not only removed.
 - **An app that writes in the same instant.** A file an app saves just as it is being replaced can lose that save. Closing apps first avoids it.
+- **A program in tmux can fill the clipboard.** Copying from another machine over SSH needs it, and Alacritty allows the same without tmux. A program can never read the clipboard. Look at what is pasted into a shell before pressing Enter.

@@ -8,3 +8,5 @@ Questions from [open-questions.md](open-questions.md) that are settled, oldest f
 | Q-006 | Should set-up fetch the private settings, or only check that they are there? | owner | developer | DOT-08 | 2026-12-25 | 2026-12-25 | D-DOT-018 |
 | Q-004 | Is 500 ms the right budget for a new shell? | owner | developer | DOT-13 | 2026-12-25 | 2026-12-25 | D-DOT-019 |
 | Q-010 | Do the files in home/ keep chezmoi's dot_ names? | owner | owner | none | 2026-12-25 | 2026-12-25 | D-DOT-021 |
+| Q-003 | Does each new terminal window open the same tmux session, as now, or a new one? | owner | developer | DOT-21 | 2026-12-25 | 2026-12-25 | D-DOT-022 |
+| Q-011 | Does sesh's own picker replace our session script? | owner | developer | DOT-21 | 2026-12-25 | 2026-12-25 | D-ST-005 |

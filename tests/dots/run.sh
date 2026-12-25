@@ -19,8 +19,10 @@ git ls-files -z --cached --others --exclude-standard | while IFS= read -rd '' fi
 done | tar -c --null -T - | tar -x -C "$TMP/new"
 git archive "$OLD" | tar -x -C "$TMP/old" || { echo "FAIL $OLD, the version machines in use are on, is not in this clone"; exit 1; }
 
+# The add-ons of the editor and the shell, when this computer has them
 plugins=()
-[ -d ~/.local/share/nvim/lazy ] && plugins=(--ro-bind ~/.local/share/nvim /plugins)
+[ -d ~/.local/share/nvim/lazy ] && plugins+=(--ro-bind ~/.local/share/nvim /plugins)
+[ -d ~/.oh-my-zsh/custom/plugins/fzf-tab ] && plugins+=(--ro-bind ~/.oh-my-zsh /oh-my-zsh)
 
 run_case() {
     timeout 60 bwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib /lib64 \

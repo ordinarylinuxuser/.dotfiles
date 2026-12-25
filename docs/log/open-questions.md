@@ -9,9 +9,7 @@ None.
 
 ## CH-02: Sessions, keys, and copying
 
-| ID | Question | Needs | From | Story | Raised |
-| --- | --- | --- | --- | --- | --- |
-| Q-003 | Does each new terminal window open the same tmux session, as now, or a new one? | owner | developer | DOT-21 | 2026-12-25 |
+None.
 
 ## CH-05: What a piece needs
 

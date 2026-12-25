@@ -4,4 +4,5 @@ Every finished chunk, with what it delivered, newest last. Ids name a chunk and 
 
 | Chunk | Title | Who | Stories | Area | What it builds | Likely new libraries | Status | Detail | For the client |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| CH-01 | Local settings and the difference view | developer | DOT-01, DOT-02 | dotfiles | chezmoi's source for today's config, a place for local settings that git never sees, and a view of what differs here | chezmoi (D-ST-001) | Done | Built 2026-12-25 | You can see how a machine differs from your shared setup, and keep settings for one machine out of it. |
+| CH-01 | Local settings and the difference view | developer | DOT-01, DOT-02 | dotfiles | chezmoi's source for today's config, a place for local settings that git never sees, and a view of what differs here | chezmoi (D-ST-001) | Done | Built 2026-12-25, #6 | You can see how a machine differs from your shared setup, and keep settings for one machine out of it. |
+| CH-02 | Sessions, keys, and copying | developer | DOT-21 | dotfiles | History search, copying, and the session list that do what they say on each machine | None | Done | Built 2026-12-25 | Ctrl-R searches your history, copying works on every machine, and each terminal window has its own session. |
