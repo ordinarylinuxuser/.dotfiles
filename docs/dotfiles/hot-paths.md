@@ -9,7 +9,7 @@ What the person waits for, and the most it may take on the computer the product 
 | What | Budget | How it is measured |
 | --- | --- | --- |
 | A new shell is ready | 200 ms (D-DOT-019) | Not measured by a check yet; CH-07 adds one |
-| `dots status` answers, network aside | 1 s | 23 ms in the design's trial; CH-01 adds a check |
+| `dots status` answers, network aside | 1 s | `case_status_is_quick` in `tests/dots/cases.sh`, with every file different |
 
 ## How large the data gets
 
@@ -27,7 +27,8 @@ Each path that runs often, on a lot of data, or while the person waits. Files ar
 
 | Path | Files | Runs | Data it touches | Budget | Rules |
 | --- | --- | --- | --- | --- | --- |
-| Shell start | `.zshrc`, `.*.zsh`, `.bash_profile`, `home/dot_zshrc`, `home/dot_config/zsh/**` | Every new terminal | Shell config and completions | A new shell is ready | `PERF-` |
+| Shell start | `.zshrc`, `.*.zsh`, `.bash_profile`, `home/dot_bash_profile`, `home/dot_zshrc`, `home/dot_config/zsh/**` | Every new terminal | Shell config and completions | A new shell is ready | `PERF-` |
+| `dots status` | `bin/dots` | When the owner asks | Every managed file, once each | `dots status` answers | `PERF-LOOP` |
 | Server backups | `scripts/server_backup/**` | On timers | Whole service folders | None set | `PERF-` |
 
 ## Known costs

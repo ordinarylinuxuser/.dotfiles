@@ -1,0 +1,4 @@
+# Only imports: a value set here would win over both files.
+# The second holds the settings for this machine only, and may be missing.
+[general]
+import = ["~/.config/alacritty/shared.toml", "~/.config/dotfiles/local/alacritty.toml"]

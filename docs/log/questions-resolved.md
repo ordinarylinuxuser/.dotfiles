@@ -7,3 +7,4 @@ Questions from [open-questions.md](open-questions.md) that are settled, oldest f
 | Q-001 | Which tool keeps the setup and applies it on each machine? | owner | developer | DOT-01, DOT-02, DOT-05, DOT-07, DOT-09, DOT-10, DOT-16, DOT-19 | 2026-12-25 | 2026-12-25 | D-ST-001, D-ST-002 |
 | Q-006 | Should set-up fetch the private settings, or only check that they are there? | owner | developer | DOT-08 | 2026-12-25 | 2026-12-25 | D-DOT-018 |
 | Q-004 | Is 500 ms the right budget for a new shell? | owner | developer | DOT-13 | 2026-12-25 | 2026-12-25 | D-DOT-019 |
+| Q-010 | Do the files in home/ keep chezmoi's dot_ names? | owner | owner | none | 2026-12-25 | 2026-12-25 | D-DOT-021 |

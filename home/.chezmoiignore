@@ -1,0 +1,3 @@
+{{- /* Files this machine leaves out: one path or pattern on a line, # starts a note. */ -}}
+{{- $leaveOut := joinPath .chezmoi.homeDir ".config/dotfiles/local/leave-out" -}}
+{{- if stat $leaveOut }}{{ include $leaveOut }}{{ end }}

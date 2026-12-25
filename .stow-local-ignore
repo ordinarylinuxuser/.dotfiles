@@ -38,8 +38,21 @@ sync-dotfiles.sh # script to sync dotfiles
 ^/\.claude
 ^/\.cache
 
+# An editor's own file
+^/.*\.code-workspace
+
 # System files, copied to /etc by hand
 ^/system
 
 # Tests of the scripts, run from this repo
 ^/tests
+
+# The new layout, which bin/dots puts in place. This list goes when the old layout does.
+^/home
+^/bin
+^/\.chezmoiroot
+
+# Settings of one machine, when a linked folder puts them in here
+^/\.config/dotfiles
+^/\.local/state
+^/\.local/share/dotfiles

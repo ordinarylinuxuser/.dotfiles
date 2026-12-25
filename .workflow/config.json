@@ -34,7 +34,8 @@
     "hotPaths": "docs/dotfiles/hot-paths.md",
     "languages": {
       "python": [
-        ".local/share/DaVinciResolve/**/*.py"
+        ".local/share/DaVinciResolve/**/*.py",
+        "home/dot_local/share/DaVinciResolve/**/*.py"
       ]
     },
     "diffExclude": [
@@ -43,6 +44,10 @@
       ".az.completion.zsh",
       ".dotnet.completion.zsh",
       ".config/superfile/theme/**",
+      "home/dot_config/superfile/theme/**",
+      "home/dot_config/zsh/pieces/completion-helm.zsh",
+      "home/dot_config/zsh/pieces/completion-az.zsh",
+      "home/dot_config/zsh/pieces/completion-dotnet.zsh",
       "**/package-lock.json",
       "**/pnpm-lock.yaml",
       "**/lazy-lock.json"
@@ -55,7 +60,7 @@
         },
         {
           "name": "shellcheck",
-          "run": "git ls-files -z '*.sh' .bash_profile | xargs -0 shellcheck -s bash -f gcc > $SCAN/shellcheck.txt"
+          "run": "git ls-files -z --cached --others --exclude-standard '*.sh' bin/dots .bash_profile home/dot_bash_profile | xargs -0 shellcheck -s bash -f gcc > $SCAN/shellcheck.txt"
         }
       ],
       "deps": [
@@ -84,6 +89,10 @@
       {
         "name": "scripts",
         "command": "bash tests/scripts.test.sh"
+      },
+      {
+        "name": "dots",
+        "command": "bash tests/dots/run.sh"
       }
     ]
   },

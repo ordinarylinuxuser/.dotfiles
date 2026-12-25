@@ -1,0 +1,27 @@
+# Sessions for this machine only, such as a server it can reach
+import = ["~/.config/dotfiles/local/sesh.toml"]
+
+[[session]]
+name = "Home"
+path = "~"
+
+[[session]]
+name = "dotfiles"
+path = "~/.dotfiles"
+
+[[session]]
+name = "dotfiles-private"
+path = "~/.dotfiles-private"
+
+[[session]]
+name = "vm"
+path = "~"
+ 
+[[session]]
+name = "config"
+path = "~/.config"
+
+[[session]]
+name = "scripts"
+path = "~/scripts"
+#startup_command = "sh connect_workavd.sh"

@@ -1,0 +1,252 @@
+#!/bin/bash
+# dots: shows how this machine differs from the shared setup. It never changes a file.
+# The design is in docs/dotfiles/architecture.md.
+set -uo pipefail
+# chezmoi works out the mode of each file from this, so it must not depend on who calls
+umask 022
+
+REPO=$(dirname "$(dirname "$(readlink -f "$0")")")
+CONFIG=$HOME/.config/dotfiles/chezmoi.toml
+LOCAL=$HOME/.config/dotfiles/local
+RECORD=$HOME/.local/state/dotfiles/chezmoi.db
+BACKUPS=$HOME/.local/share/dotfiles/backups
+REAL_HOME=$(readlink -f "$HOME")
+WORK=$(mktemp -d) || exit 1
+declare -A RECORDED LINKS EDITED
+CHECKOUTS=()
+trap 'rm -rf "$WORK"' EXIT
+
+fail() {
+    echo "dots: $1" >&2
+    exit 1
+}
+
+usage() {
+    cat <<'TEXT'
+Usage: dots <command>
+
+  status        What differs on this machine, and whether it is behind
+  diff [file]   The change itself, for one file or for all of them
+  help          This text
+
+Settings for this machine only go in ~/.config/dotfiles/local/.
+TEXT
+}
+
+# chezmoi, always with our own config and record, never the ones it would look for by itself
+cm() {
+    local config=$CONFIG record=$RECORD
+    [ -f "$config" ] || config=/dev/null
+    [ -s "$record" ] || record=$WORK/record.db
+    chezmoi --source "$REPO" --config "$config" --config-format toml --persistent-state "$record" \
+        --cache "$WORK/cache" --no-pager "$@"
+}
+
+# Everything the loop over the files needs, asked once and not for each file
+load() {
+    local line top file shared
+    local path folder targets=()
+    cm managed --include dirs > "$WORK/folders" && cm managed --include files,symlinks > "$WORK/managed" || return 1
+    # chezmoi stops at the first file it cannot read, so those are left out and named instead
+    while IFS= read -r path; do
+        [ -d "$HOME/$path" ] || { [ ! -e "$HOME/$path" ] && [ ! -L "$HOME/$path" ]; } || echo "$path"
+    done < "$WORK/folders" > "$WORK/blocking"
+    : > "$WORK/unread"
+    while IFS= read -r path; do
+        while IFS= read -r folder; do [[ $path != "$folder"/* ]] || continue 2; done < "$WORK/blocking"
+        if [ -f "$HOME/$path" ] && [ ! -r "$HOME/$path" ]; then echo "$path" >> "$WORK/unread"; else targets+=("$HOME/$path"); fi
+    done < "$WORK/managed"
+    [ -s "$WORK/blocking" ] || [ -s "$WORK/unread" ] || targets=()
+    if ! cm status --include files,symlinks "${targets[@]}" > "$WORK/status"; then
+        [ ! -s "$RECORD" ] || cm state dump >/dev/null 2>&1 || fail "chezmoi's record is damaged. It can be moved away safely: $RECORD"
+        return 1
+    fi
+    # Where each of those files really is, one line each
+    sed "s|^...|$HOME/|" "$WORK/status" | tr '\n' '\0' | xargs -0r readlink -m -- > "$WORK/real"
+    # The files chezmoi has written here before
+    RECORDED=()
+    if [ -s "$RECORD" ]; then
+        while IFS= read -r file; do RECORDED[$file]=1; done \
+            < <(cm state get-bucket --bucket entryState --format json | sed -n 's|^ *"\(/.*\)": {$|\1|p')
+    fi
+    # The entries that are links in the shared setup itself, such as ~/scripts
+    LINKS=()
+    while IFS= read -r file; do LINKS[$file]=1; done < <(cm managed --include symlinks)
+    # What was changed in each checkout of the old layout that files here are linked to
+    CHECKOUTS=() EDITED=()
+    while IFS= read -r line && IFS= read -r file <&3; do
+        if [ "$file" = "$REAL_HOME/${line:3}" ] || checkout_of "$file"; then continue; fi
+        top=$(git -C "$(dirname "$file")" rev-parse --show-toplevel 2>/dev/null) && [ -f "$top/sync-dotfiles.sh" ] || continue
+        CHECKOUTS+=("$top")
+        # Edits that were committed here and never shared count too
+        shared=$(git -C "$top" merge-base HEAD origin/master 2>/dev/null) || shared=HEAD
+        while IFS= read -rd '' file; do EDITED[$top/$file]=1; done < <(git -C "$top" diff --name-only -z "$shared")
+    done < "$WORK/status" 3< "$WORK/real"
+}
+
+# Whether this real path is in a checkout of the old layout that load has found
+checkout_of() {
+    local top
+    for top in "${CHECKOUTS[@]}"; do [[ $1 != "$top"/* ]] || return 0; done
+    return 1
+}
+
+# One line for each file that differs: its kind, a tab, and its path in the home folder
+differences() {
+    local line real code path
+    load || return 1
+    # A file or a dead link where the shared setup has a folder
+    sed 's/^/blocking\t/' "$WORK/blocking"
+    sed 's/^/unread\t/' "$WORK/unread"
+    while IFS= read -r line && IFS= read -r real <&3; do
+        code=${line:0:2} path=${line:3}
+        if [ -n "${LINKS[$path]-}" ]; then
+            # Two links that lead to the same place are the same, however each is written
+            [ "$real" != "$(readlink -m "$(cd "$(dirname "$HOME/$path")" 2>/dev/null && pwd)/$(cm cat "$HOME/$path")")" ] &&
+                [ "$real" != "$(readlink -m "$(cm cat "$HOME/$path")")" ] || continue
+        elif [ "$real" != "$REAL_HOME/$path" ] && [ -e "$real" ] && checkout_of "$real"; then
+            # The old layout: git knows what was changed, and the rest is only its age
+            if [ -n "${EDITED[$real]-}" ]; then printf 'changed\t%s\n' "$path"; else printf 'linked\t%s\n' "$path"; fi
+            continue
+        fi
+        case $code in
+            ?' ') ;; # changed here, to what the shared setup has now
+            ' A') printf 'missing\t%s\n' "$path" ;;
+            ?A) printf 'deleted\t%s\n' "$path" ;;
+            ' '?) if [ -n "${RECORDED[$HOME/$path]-}" ]; then printf 'waiting\t%s\n' "$path"; else printf 'earlier\t%s\n' "$path"; fi ;;
+            *) printf 'changed\t%s\n' "$path" ;;
+        esac
+    done < "$WORK/status" 3< "$WORK/real"
+}
+
+show_kind() {
+    local kind=$1 title=$2
+    grep -q "^$kind"$'\t' "$WORK/differences" || return 0
+    echo "$title"
+    sed -n "s/^$kind\t/  /p" "$WORK/differences"
+    echo
+}
+
+# Each local settings file that says something, with the notes in it. A comment that looks like
+# a setting is left out, since it may be an old value.
+show_local() {
+    local file title="Kept on this machine on purpose, in ~/.config/dotfiles/local:"
+    [ -d "$LOCAL" ] || return 0
+    while IFS= read -r file; do
+        [ -z "$title" ] || echo "$title"
+        title=
+        echo "  ${file#"$LOCAL"/}"
+        if grep -Iq . "$file"; then
+            sed -nE 's/^[[:space:]]*(#+|--+)[[:space:]]*(.*[^[:space:]])[[:space:]]*$/      \2/p' "$file" |
+                grep -vE '=|^ *(export|set|setw|alias|bind|local|source) ' | tr -d '\000-\010\013-\037\177'
+        fi
+    done < <(find -L "$LOCAL" -type f -size +0 | sort)
+    [ -n "$title" ] || echo
+}
+
+show_behind() {
+    local count
+    if ! GIT_TERMINAL_PROMPT=0 timeout 15 git -C "$REPO" fetch --quiet origin master 2>/dev/null; then
+        echo "Could not reach the shared setup, so this may not be the newest version."
+        echo
+        return
+    fi
+    count=$(git -C "$REPO" rev-list --count HEAD..FETCH_HEAD -- home bin .chezmoiroot)
+    [ "$count" -eq 0 ] || printf 'This machine is behind the shared setup by %s change(s).\n\n' "$count"
+    count=$(git -C "$REPO" rev-list --count FETCH_HEAD..HEAD -- home .chezmoiroot)
+    if [ "$count" -gt 0 ] || [ -n "$(git -C "$REPO" status --porcelain -- home .chezmoiroot)" ]; then
+        printf 'The repo here has changes under home/ that are not shared yet, and files are compared with those.\n\n'
+    fi
+}
+
+# Private files must not be readable by others, or land in a public checkout, which a linked
+# folder of the old layout can cause
+show_exposed() {
+    local place parent
+    for place in "$LOCAL" "$CONFIG" "$RECORD" "$BACKUPS"; do
+        parent=$(readlink -m "$place")
+        while [ ! -d "$parent" ]; do parent=$(dirname "$parent"); done
+        if git -C "$parent" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+            echo "Careful: ${place/#"$HOME"/\~} is really inside a git checkout, at $(readlink -m "$place")."
+            echo "Make the linked folder a real one before keeping private settings there."
+            echo
+            return
+        fi
+    done
+    if [ -d "$LOCAL" ] && [ -n "$(find -L "$HOME/.config/dotfiles" -maxdepth 0 -perm /077)" ]; then
+        echo "Careful: other users of this computer can read ~/.config/dotfiles. To close it: chmod 700 ~/.config/dotfiles"
+        echo
+    fi
+}
+
+status() {
+    differences > "$WORK/differences" || fail "could not compare this machine with the shared setup"
+    show_behind
+    show_exposed
+    [ -f "$CONFIG" ] || printf 'This machine is not set up yet, so it is compared with every piece.\n\n'
+    show_kind blocking "In the way of a folder of the shared setup:"
+    show_kind unread "Cannot be read, so not compared:"
+    show_kind changed "Changed here:"
+    show_kind deleted "Deleted here:"
+    show_kind waiting "Waiting from an update:"
+    show_kind earlier "Here before set-up, and different:"
+    show_kind missing "Missing:"
+    show_kind linked "Linked to the old layout, not changed here:"
+    show_local
+    [ -s "$WORK/differences" ] || echo "Nothing differs from the shared setup."
+}
+
+# The changes in the files named, against a copy of the shared setup made once
+show_diffs() {
+    local path ours trouble=0
+    # -m: chezmoi rounds the times it writes, and tar warns about one in the future
+    mkdir -p "$WORK/shared" && cm archive --format tar | tar -x -m -C "$WORK/shared" || return 1
+    for path in "$@"; do
+        if [ -L "$WORK/shared/$path" ]; then
+            echo "- $path is a link to $(readlink "$WORK/shared/$path")"
+            if [ -L "$HOME/$path" ]; then echo "+ $path is a link to $(readlink "$HOME/$path")"; else echo "+ $path is not a link"; fi
+            continue
+        fi
+        [ ! -L "$HOME/$path" ] || echo "+ $path is a link to $(readlink "$HOME/$path")"
+        if [ -d "$HOME/$path" ]; then
+            echo "+ $path is a folder here"
+        elif [ -e "$HOME/$path" ]; then
+            diff -u --label "shared/$path" --label "here/$path" "$WORK/shared/$path" "$HOME/$path"
+            [ $? -le 1 ] || trouble=1
+            ours=$(stat -c %a "$WORK/shared/$path")
+            [ "$ours" = "$(stat -L -c %a "$HOME/$path")" ] ||
+                printf -- '- %s has mode %s\n+ %s has mode %s\n' "$path" "$ours" "$path" "$(stat -L -c %a "$HOME/$path")"
+        elif [ ! -L "$HOME/$path" ]; then
+            echo "+ $path is not on this machine"
+        fi
+    done
+    return $trouble
+}
+
+diffs() {
+    local path paths=()
+    if [ $# -gt 0 ]; then
+        cm managed --include files,symlinks > "$WORK/managed" || fail "could not read the shared setup"
+        for path in "$@"; do
+            path=${path#"$HOME"/}
+            grep -qxF -- "$path" "$WORK/managed" || fail "$path is not a file of the shared setup"
+            paths+=("$path")
+        done
+    else
+        differences > "$WORK/differences" || fail "could not compare this machine with the shared setup"
+        # A file of the old layout that nobody changed here is only older
+        mapfile -t paths < <(sed -nE '/^(linked|blocking|unread)\t/!s/^[a-z]*\t//p' "$WORK/differences")
+        sed -n 's/^blocking\t\(.*\)/+ \1 is in the way of a folder/p' "$WORK/differences"
+    fi
+    [ ${#paths[@]} -gt 0 ] || { echo "Nothing differs from the shared setup."; return; }
+    echo "Lines with - are the shared setup, lines with + are this machine."
+    show_diffs "${paths[@]}" || fail "could not show every change"
+}
+
+case ${1:-help} in help | -h | --help) usage; exit 0 ;; esac
+command -v chezmoi >/dev/null || fail "chezmoi is missing. Install it with: sudo pacman -S chezmoi"
+case $1 in
+    status) status ;;
+    diff) shift; diffs "$@" ;;
+    *) usage >&2; fail "no such command: $1" ;;
+esac
