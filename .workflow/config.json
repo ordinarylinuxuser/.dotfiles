@@ -36,6 +36,15 @@
       "python": [
         ".local/share/DaVinciResolve/**/*.py",
         "home/dot_local/share/DaVinciResolve/**/*.py"
+      ],
+      "shell": [
+        "**/*.sh",
+        "**/*.zsh",
+        ".bash_profile",
+        ".zshrc",
+        "bin/*",
+        "home/dot_bash_profile",
+        "home/dot_zshrc"
       ]
     },
     "diffExclude": [

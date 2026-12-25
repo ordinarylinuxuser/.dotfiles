@@ -54,6 +54,7 @@ How changes to this repo are made, from the FreeOrbit workflow kit. `npx wf docs
 | [workflow/writing-docs.md](workflow/writing-docs.md) | Story and flow formats, IDs, table cells, and the files a new area gets. |
 | [workflow/config.md](workflow/config.md) | Every setting in .workflow/config.json: what it does, its default, and why. Generated from the kit. |
 | [workflow/languages/python.md](workflow/languages/python.md) | Python standards: the rules that sharpen the generic ones, for the files review.languages names. |
+| [workflow/languages/shell.md](workflow/languages/shell.md) | Shell standards: the rules that sharpen the generic ones, for the files review.languages names. |
 <!-- /wf:index workflow -->
 
 ### Logs
