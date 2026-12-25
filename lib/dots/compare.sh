@@ -217,36 +217,62 @@ make_shared_copy() {
 }
 
 say_folder() { # what is in a folder that stands where the shared setup has something else
-    echo "+ $1 is a folder here, with:"
-    (cd "$HOME/$1" && find . -mindepth 1 ! -type d -printf '+   %P\n' | sort)
+    echo "- yours is a folder, with:"
+    (cd "$HOME/$1" && find . -mindepth 1 ! -type d -printf '-   %P\0' | sort -z | tr '\n\0' '?\n')
+}
+leads_to() { # on one line, whatever is in the name
+    local target
+    target=$(readlink "$1") && printf '%s\n' "${target//$'\n'/?}"
 }
 
-# The changes in the files named
+# The changes in the files named, as taking the shared ones would make them: a line with + would
+# come, and one with - is only here and would go. That is the way of git and of chezmoi.
 show_diffs() {
-    local path ours trouble=0
+    local path ours yours trouble=0
     make_shared_copy || return 1
+    echo "Lines with + would come from the shared setup, lines with - are only in yours and would go."
     for path in "$@"; do
-        if [ -L "$WORK/shared/$path" ]; then
-            echo "- $path is a link to $(readlink "$WORK/shared/$path")"
-            if [ -L "$HOME/$path" ]; then echo "+ $path is a link to $(readlink "$HOME/$path")"
-            elif [ -d "$HOME/$path" ]; then say_folder "$path"
-            else echo "+ $path is a file here"; fi
-            continue
+        printf '\n── %s\n' "$path"
+        if [ -L "$HOME/$path" ]; then
+            echo "- yours is a link to $(leads_to "$HOME/$path")"
+        elif [ -d "$HOME/$path" ]; then
+            say_folder "$path" || trouble=1
+        elif [ ! -e "$HOME/$path" ]; then
+            echo "  It is not on this machine."
+        elif [ ! -f "$HOME/$path" ]; then
+            echo "- yours is a pipe, a socket, or a device"
         fi
-        [ ! -L "$HOME/$path" ] || echo "+ $path is a link to $(readlink "$HOME/$path")"
-        if [ -d "$HOME/$path" ]; then
-            say_folder "$path"
-        elif [ -e "$HOME/$path" ]; then
-            diff -u --label "shared/$path" --label "here/$path" "$WORK/shared/$path" "$HOME/$path"
-            [ $? -le 1 ] || trouble=1
-            ours=$(stat -c %a "$WORK/shared/$path")
-            [ "$ours" = "$(stat -L -c %a "$HOME/$path")" ] ||
-                printf -- '- %s has mode %s\n+ %s has mode %s\n' "$path" "$ours" "$path" "$(stat -L -c %a "$HOME/$path")"
-        elif [ ! -L "$HOME/$path" ]; then
-            echo "+ $path is not on this machine"
+        if [ -L "$WORK/shared/$path" ]; then
+            [ ! -f "$HOME/$path" ] || [ -L "$HOME/$path" ] || echo "- yours is a file"
+            echo "+ the shared one is a link to $(leads_to "$WORK/shared/$path")"
+        elif [ -f "$HOME/$path" ]; then
+            say_changes "$path" || trouble=1
+            ours=$(stat -c %a "$WORK/shared/$path") && yours=$(stat -L -c %a "$HOME/$path") || trouble=1
+            [ "$ours" = "$yours" ] || printf -- '- yours has mode %s\n+ the shared one has mode %s\n' "$yours" "$ours"
         fi
     done
     return $trouble
+}
+
+# The lines of one file that differ, with a few around them
+say_changes() {
+    local line lines come=0 go=0 code=0
+    diff -U 2 -- "$HOME/$1" "$WORK/shared/$1" > "$WORK/changes" || code=$?
+    [ $code -ne 0 ] || return 0
+    [ $code -eq 1 ] || return 1
+    mapfile -t lines < "$WORK/changes"
+    # The first two lines name the files, unless it only says that something is not text
+    if [[ ${lines[0]-} != "--- "* ]]; then echo "  It is not text, and differs."; return 0; fi
+    lines=("${lines[@]:2}")
+    for line in "${lines[@]}"; do case $line in +*) come=$((come + 1)) ;; -*) go=$((go + 1)) ;; esac; done
+    echo "  Lines that would come: $come. Lines that would go: $go."
+    for line in "${lines[@]}"; do
+        case $line in
+            @@*) line=${line#@@ -}; printf '\n  from line %s:\n' "${line%%[, ]*}" ;;
+            +* | -*) printf '%s %s\n' "${line:0:1}" "${line:1}" ;;
+            *) printf '  %s\n' "${line:1}" ;;
+        esac || return 1
+    done
 }
 
 diffs() {
@@ -263,13 +289,12 @@ diffs() {
         while IFS=$'\t' read -r kind path; do
             case $kind in
                 linked) ;; # a file of the old layout that nobody changed here is only older
-                unread) echo "+ $path cannot be read" ;;
-                blocking) echo "+ $path is in the way of a folder" ;;
+                unread) printf '%s cannot be read.\n\n' "$path" ;;
+                blocking) printf '%s is in the way of a folder.\n\n' "$path" ;;
                 *) paths+=("$path") ;;
             esac
         done < "$WORK/differences"
     fi
     [ ${#paths[@]} -gt 0 ] || { echo "Nothing differs from the shared setup."; return; }
-    echo "Lines with - are the shared setup, lines with + are this machine."
-    show_diffs "${paths[@]}" | readable || fail "could not show every change"
+    show_diffs "${paths[@]}" | readable | if [ -t 1 ]; then in_colour; else cat; fi || fail "could not show every change"
 }

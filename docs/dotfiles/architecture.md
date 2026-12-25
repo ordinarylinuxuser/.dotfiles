@@ -91,7 +91,7 @@ Every command that changes the home folder goes through the same six steps, in t
 
 1. **Lock.** A second run is refused.
 2. **Check.** Refuse when the pieces or the source cannot be read, or when the local, state, or backup folder is really inside a git checkout. A missing answer never means "remove it".
-3. **Show and ask.** List what will be added, changed, and removed. For each file in the way or changed here, show the difference and ask: take the shared one, or keep mine. Then one yes for all of it. Stopping here changes nothing.
+3. **Show and ask.** List what will be added, changed, and removed. For each file in the way or changed here, show what taking the shared one would add and take away (D-DOT-023), and ask: take the shared one, or keep mine. Then one yes for all of it. Stopping here changes nothing.
 4. **Back up.** Save every file about to be replaced or removed into one dated archive. No archive, no change.
 5. **Write.** chezmoi writes the accepted files, then all the others, and leaves alone any file in the way that was not accepted.
 6. **Remove.** Take out files of pieces now off, when they are unchanged since chezmoi wrote them. Name the rest, and any saved copy of what was there before, with the command that brings it back.
