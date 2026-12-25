@@ -848,7 +848,7 @@
         },
         "languages": {
           "type": "object",
-          "description": "Each language the code is in, such as rust, typescript, react, bicep, or terraform, with the globs of its files. wf docs sync writes each one's rubric; a review's passes read those its scope touches. wf docs languages suggests them. Default: {}.",
+          "description": "Each language the code is in, such as rust, typescript, react, shell, bicep, or terraform, with the globs of its files. wf docs sync writes each one's rubric; a review's passes read those its scope touches. wf docs languages suggests them. Default: {}.",
           "default": {},
           "additionalProperties": true
         },
