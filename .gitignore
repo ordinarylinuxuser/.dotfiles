@@ -1,7 +1,8 @@
 /.directory
+
+# An editor's own file, for one computer
+*.code-workspace
 /.config/tmux/plugins
-/.config/nvim/lazy-lock.json
-**/lazy-lock.json
 
 # The workflow kit's working folders.
 node_modules/
@@ -12,3 +13,8 @@ node_modules/
 
 # Research notes: they describe the owner's machines, and this repo is public.
 /docs/research/
+
+# Settings of one machine. On the old layout a linked folder can put them in here.
+/.config/dotfiles/
+/.local/state/
+/.local/share/dotfiles/

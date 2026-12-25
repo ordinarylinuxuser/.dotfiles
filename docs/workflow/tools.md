@@ -28,6 +28,14 @@ What the workflow kit's own commands call. A feature the project has off needs n
 ### This project's
 
 <!-- wf:local list -->
+| Tool | What it is for | Need | Runs on | Without it |
+| --- | --- | --- | --- | --- |
+| `chezmoi` | Puts the setup in place, through `bin/dots`. | required | linux | `dots` stops and gives the install command. |
+| `bwrap` | The sandbox each test of `tests/dots` runs in. | required | linux | The full check stops. |
+| `stow` | The tests of machines on the old layout, until CH-09. | required | linux | The full check stops. |
+| `gitleaks`, `shellcheck` | The code review's scans. | review | linux | The review stops. |
+| `osv-scanner` | The code review's scan of dependencies. | review | linux | The review stops. |
+| `Xvfb`, `alacritty`, `sesh`, `jq` | The tests that open the terminal, list the sessions, and start the editor. The editor's own add-ons have to be here too. | optional | linux | The full check fails, unless `DOTS_TESTS_SKIP=ok` is set. |
 <!-- /wf:local list -->
 
 ## Missing packages
@@ -53,6 +61,11 @@ What an agent does when a program is missing. The person at this computer instal
 ## Installing
 
 <!-- wf:local installing -->
+On Arch, for building and checking:
+
+```bash
+sudo pacman -S --needed chezmoi bubblewrap stow gitleaks shellcheck osv-scanner xorg-server-xvfb
+```
 <!-- /wf:local installing -->
 
 ## Linux only

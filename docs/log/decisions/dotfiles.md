@@ -4,6 +4,7 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-021 | 2026-12-25 | Files in home/ keep chezmoi's dot_ names where a program insists on a name with a dot. Our own files get plain names in folders. | chezmoi skips a source name that starts with a dot, and renaming on every run would be more code of our own. | active |
 | D-DOT-020 | 2026-12-25 | The command that runs the setup is called dots. | It is typed often, and is short. | active |
 | D-DOT-019 | 2026-12-25 | A new shell is ready within 200 ms, and Node stays reachable for the git hooks. | It feels instant, and loading Node's version manager only when used gets there. | active |
 | D-DOT-018 | 2026-12-25 | On a new machine, set-up offers to fetch the private settings repo. It asks for the address once and keeps it on that machine only. | No guide mentions the private settings, so they are easy to forget. | active |

@@ -35,7 +35,8 @@ flowchart LR
 - **The first command** on a new machine installs git, chezmoi, and gum, clones the repo, and starts `dots`. gum draws the menu (D-ST-003), and without it `dots` asks plain questions. It is one line in the README. The core piece then puts `dots` on the path.
 - **The old layout.** Files at the top of the repo stay as they are until CH-09.
   - Each new path at the top of the repo is named in `.stow-local-ignore`, or today's sync would link it. This was tried with the real sync script: with those lines nothing in the home folder changed.
-  - A test reports an old file that changed after its new copy was made, so neither falls behind unseen.
+  - The old files themselves are not changed for the new layout. A machine with its own edit to one could get conflict marks in a live file at its next sync.
+  - A test reports an old file that changed after its new copy was made, so neither falls behind unseen. `tests/dots/old-layout.txt` lists the copies that differ on purpose.
 
 ## Pieces
 
@@ -54,25 +55,27 @@ A piece is one entry in `pieces.toml`. Nothing else decides what a machine gets.
 | `suggested`, `decision` | What the research suggests, with its gain and cost, and the owner's decision |
 
 - **One owner per file.** A test fails when a file belongs to no piece or to two.
+- **Plain names where there is a choice.** chezmoi needs `dot_` for a name that starts with a dot, so our own files live in folders such as `~/.config/zsh/pieces/`, and only what a program insists on keeps the dot.
 - **The shell is many pieces.** `.zshrc` only loads each file in `~/.config/zsh/pieces/`, so a tool's aliases, keys, and completions come and go as one file.
 - **A new piece is asked about once.** The machine keeps which pieces it has already been offered.
 - **A retired piece** is one a machine has on and the repo no longer lists. It counts as turned off, and is named. A mistyped name is refused.
 
 ## Local settings
 
-Everything that belongs to one machine is in `~/.config/dotfiles/local/`. chezmoi does not manage the folder.
+Everything that belongs to one machine is in `~/.config/dotfiles/local/`. The shared setup only ever makes an empty file there, where a program needs one, and never writes to it again.
 
 | Program | How the shared file reads the local one | Limit |
 | --- | --- | --- |
-| zsh | Sources two: one before the add-ons load, one before tmux can start | None |
-| tmux | `source-file -q`, before its add-ons | None |
-| Alacritty | The main file only imports, the shared file first and the local one last | None |
-| sesh | `import` | The file must exist, and it can only add sessions |
-| Neovim | An optional module | To be tried in CH-01: it may load too late to switch an add-on off |
-| Session variables | A link in `environment.d`, named to be read last | A variable cannot be emptied, only given another value |
-| Programs with no include, such as MangoHud and superfile | A template reads named values from `values.toml` in the same folder | Only the values the template names |
+| zsh | Sources `zsh-early.zsh` before the add-ons load, and `zsh.zsh` before tmux can start | None |
+| tmux | `source-file -q` of `tmux.conf`, before its add-ons | None |
+| Alacritty | The main file only imports, `shared.toml` first and the local `alacritty.toml` last | None |
+| sesh | `import` of `sesh.toml` | The file must exist, and it can only add sessions |
+| Neovim | Runs `nvim.lua` last | It cannot switch an add-on off, since they are loaded by then |
+| Session variables | A link in `environment.d`, named to be read last, to `environment.conf` | A variable cannot be emptied, only given another value |
+| Programs with no include, such as MangoHud and superfile | A template reads named values from `values.toml` in the same folder (CH-14) | Only the values the template names |
+| A whole shared file this machine does without | Its path in `leave-out` | None |
 
-- **A note** on why a setting is there is a comment beside it, and `dots status` shows the comments with the setting.
+- **A note** on why a setting is there is a comment beside it, and `dots status` shows it under the file's name. It never prints a setting, nor a comment that looks like one, since that may be an old value.
 - **A value typed into a shared file** is a difference to settle, not a local setting. `dots` asks about that file at each update until it is moved or shared.
 
 ## The script

@@ -6,7 +6,7 @@ The order every area's stories are built in, chunk by chunk. How it is made, and
 
 | Area | Stories | Frames | Architecture | Build |
 | --- | --- | --- | --- | --- |
-| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | Not started: 14 chunks approved 2026-12-25; next CH-01 |
+| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | In progress 2026-12-25: CH-01 done; next CH-02, then CH-03 |
 
 ## Chunks
 
@@ -24,7 +24,6 @@ In build order, checked against the architecture on 2026-12-25. CH-05 and CH-06 
 
 | Chunk | Title | Who | Stories | Area | What it builds | Waits on | Likely new libraries | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| CH-01 | Local settings and the difference view | developer | DOT-01, DOT-02 | dotfiles | chezmoi's source for today's config, a place for local settings that git never sees, and a view of what differs here | | chezmoi (D-ST-001) | Not started |
 | CH-02 | Sessions, keys, and copying | developer | DOT-21 | dotfiles | History search, copying, and the session list that do what they say on each machine | CH-01 | A history tool, if chosen | Not started |
 | CH-03 | Set-up menu with a preview | developer | DOT-05, DOT-06 | dotfiles | The menu, its guesses, saved choices, the preview, and a saved copy before each change | CH-01 | gum (D-ST-003) | Not started |
 | CH-04 | Pieces on and off | developer | DOT-07 | dotfiles | Switching one piece without touching the others, and the shell split into pieces | CH-03 | None | Not started |
