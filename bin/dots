@@ -17,6 +17,7 @@ umask 022
     WORK=$(mktemp -d) || exit 1
     declare -A RECORDED LINKS EDITED
     CHECKOUTS=()
+    UNATTENDED=no
 }
 trap 'rm -rf "$WORK"' EXIT
 
@@ -42,8 +43,12 @@ TEXT
 
 # An option of tar set by somebody could leave files out of a backup
 unset TAR_OPTIONS
-# shellcheck source=lib/dots/common.sh
-source "$REPO/lib/dots/common.sh" || exit 1
+# shellcheck source=lib/dots/terminal.sh
+source "$REPO/lib/dots/terminal.sh" || exit 1
+# shellcheck source=lib/dots/work-lists.sh
+source "$REPO/lib/dots/work-lists.sh" || exit 1
+# shellcheck source=lib/dots/chezmoi.sh
+source "$REPO/lib/dots/chezmoi.sh" || exit 1
 # shellcheck source=lib/dots/compare.sh
 source "$REPO/lib/dots/compare.sh" || exit 1
 # shellcheck source=lib/dots/pieces.sh
@@ -52,6 +57,8 @@ source "$REPO/lib/dots/pieces.sh" || exit 1
 source "$REPO/lib/dots/list.sh" || exit 1
 # shellcheck source=lib/dots/old-files.sh
 source "$REPO/lib/dots/old-files.sh" || exit 1
+# shellcheck source=lib/dots/reports.sh
+source "$REPO/lib/dots/reports.sh" || exit 1
 # shellcheck source=lib/dots/change.sh
 source "$REPO/lib/dots/change.sh" || exit 1
 

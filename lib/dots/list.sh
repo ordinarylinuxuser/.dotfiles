@@ -15,7 +15,7 @@ list_rows() {
     room=$((room - 10 - notes))
     [ $room -ge 12 ] || room=12
     while IFS=$'\t' read -r path kind answer note; do
-        list_short "${path//[[:cntrl:]]/?}" $room
+        list_short "${path//$UNSAFE/?}" $room
         names+=("$shown")
         [ ${#shown} -le $width ] || width=${#shown}
     done < "$WORK/list"
@@ -81,7 +81,7 @@ list_keys() {
     while IFS=$'\t' read -r _ kind _; do case $kind in ask) answers=yes ;; old) answers=yes old=yes ;; esac; done < "$WORK/list"
     case $1 in
         find) printf '%s' "Type a name   ${TURN}Enter$PLAIN keep   ${TURN}Esc$PLAIN clear"; return ;;
-        found) printf '%s' "Only ${BOLD}${2//[[:cntrl:]]/?}$PLAIN shown   ${TURN}Esc$PLAIN all files" ;;
+        found) printf '%s' "Only ${BOLD}${2//$UNSAFE/?}$PLAIN shown   ${TURN}Esc$PLAIN all files" ;;
         *) printf '%s' "${TURN}/$PLAIN find   ${TURN}Enter$PLAIN next   ${TURN}Esc$PLAIN stop" ;;
     esac
     [ $answers = yes ] || return 0
@@ -114,8 +114,8 @@ list_preview() {
     local path kind old new note why shown
     list_row "$1" "$2" || return 0
     if [ "$kind" != piece ]; then
-        list_short "${path//[[:cntrl:]]/?}" $((${FZF_PREVIEW_COLUMNS:-60} - 8))
-        [ "$shown" = "$path" ] || echo "$FAINT~/${path//[[:cntrl:]]/?}$PLAIN"
+        list_short "${path//$UNSAFE/?}" $((${FZF_PREVIEW_COLUMNS:-60} - 8))
+        [ "$shown" = "$path" ] || echo "$FAINT~/${path//$UNSAFE/?}$PLAIN"
     fi
     # What comes from a file goes through readable first, and only then gets its colours
     difference() { "$@" 2>&1 | readable | in_colour || echo "It cannot be compared."; }
@@ -143,8 +143,8 @@ list_preview() {
         read) echo "${BOLD}Old name, but it may still be read here$PLAIN"; echo; while IFS= read -r note; do [[ $note != "$path, "* ]] || echo "${note#"$path, "}"; done < "$WORK/old-read" ;;
         gone) echo "${BOLD}Not part of your setup any more$PLAIN"; echo "Not changed since dots wrote it"; echo; show_text "$HOME/$path" ;;
         turned) echo "${BOLD}It becomes a folder in the shared setup$PLAIN"; echo "Not changed since dots wrote it, and saved first" ;;
-        gonefolder) echo "${BOLD}Not part of your setup any more$PLAIN"; echo "Not changed since dots wrote them"; echo; while IFS= read -r note; do [[ $note != "$path"* ]] || echo "$GOES-$PLAIN $(clean "$note")"; done < "$WORK/remove" ;;
-        folder) echo "${BOLD}New folder$PLAIN"; echo; while IFS= read -r note; do [[ $note != "$path"* ]] || echo "$GOOD+$PLAIN $(clean "$note")"; done < "$WORK/add" ;;
+        gonefolder) echo "${BOLD}Not part of your setup any more$PLAIN"; echo "Not changed since dots wrote them"; echo; while IFS= read -r note; do [[ $note != "$path"* ]] || echo "$GOES-$PLAIN ${note//$UNSAFE/?}"; done < "$WORK/remove" ;;
+        folder) echo "${BOLD}New folder$PLAIN"; echo; while IFS= read -r note; do [[ $note != "$path"* ]] || echo "$GOOD+$PLAIN ${note//$UNSAFE/?}"; done < "$WORK/add" ;;
         new)
             if [ -L "$WORK/shared/$path" ]; then echo "${BOLD}New link$PLAIN"; echo; echo "to $(leads_to "$WORK/shared/$path")"
             else echo "${BOLD}New file$PLAIN"; echo; show_text "$WORK/shared/$path"; fi
@@ -164,8 +164,11 @@ show_text() {
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     set -uo pipefail
     WORK=$DOTS_WORK
-    # shellcheck source=lib/dots/common.sh
-    source "${0%/*}/common.sh" || exit 1
+    CHANGING=no
+    # shellcheck source=lib/dots/terminal.sh
+    source "${0%/*}/terminal.sh" || exit 1
+    # shellcheck source=lib/dots/work-lists.sh
+    source "${0%/*}/work-lists.sh" || exit 1
     # shellcheck source=lib/dots/compare.sh
     source "${0%/*}/compare.sh" || exit 1
     set_colours
@@ -174,7 +177,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
         answer) shift; list_answer "$@" ;;
         count) list_count ;;
         keys) list_keys "$2" "${FZF_QUERY:-}" ;;
-        title) list_row "$2" && list_short "${path//[[:cntrl:]]/?}" $((${FZF_PREVIEW_COLUMNS:-60} - 8)) && printf ' ~/%s ' "$shown" ;;
+        title) list_row "$2" && list_short "${path//$UNSAFE/?}" $((${FZF_PREVIEW_COLUMNS:-60} - 8)) && printf ' ~/%s ' "$shown" ;;
         preview) list_preview "$2" "$3" 2>&1 ;;
     esac
     exit
@@ -245,8 +248,10 @@ list_pieces() {
         {
             printf '%s\n\n%s\n\n%s\n' "$BOLD${ABOUT[$name]}$PLAIN" "$reason" "${TURN}Brings$PLAIN"
             for path in ${FILES[$name]}; do printf '  ~/%s\n' "$path"; done
+            [ -z "${WANTS[$name]}" ] || printf '\n%s\n  %s\n' "${TURN}Needs$PLAIN" "${WANTS[$name]}"
         } > "$WORK/about-$name" || no_room
         if [ -n "${SUGGESTED[$name]-}" ]; then reason=; else reason=" ($reason)"; fi
+        [ -z "${NEW[$name]-}" ] || reason="$PLAIN  ${TURN}new$PLAIN"
         note pieces-shown "$name"$'\t'piece$'\t'"$(printf '%-13s %s' "$name" "$FAINT${ABOUT[$name]}$reason$PLAIN")"
     done
     list_with_fzf pieces-shown --multi --sync --accept-nth 1 --header "$(list_steps 1)" --list-label " What do you want on ${machine/#a /this }? " \
@@ -311,12 +316,11 @@ make_list() {
 decide_in_list() {
     local path why old kind answer rows again leave_search
     local -A answers=() wanted=()
-    # What the plan has settled by itself: files dots wrote that become a folder
-    cp -- "$WORK/take" "$WORK/settled" || no_room
     # As if every shared file were taken, to see which old files could go
     cut -f 1 "$WORK/ask" > "$WORK/take" || no_room
     find_old_files
     empty leave tidy unanswered old-left
+    # What the plan has settled by itself: files dots wrote that become a folder
     cp -- "$WORK/settled" "$WORK/take" || no_room
     make_list
     [ -s "$WORK/list" ] || return 0

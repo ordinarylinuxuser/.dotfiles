@@ -19,6 +19,13 @@ export LIBVIRT_DEFAULT_URI='qemu:///system'
 
 export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$HOME/go/bin:$HOME/.cargo/bin:$PATH
 
-if grep -q '^ID=arch$' /etc/os-release; then
-    [ -f /usr/share/nvm/init-nvm.sh ] && source /usr/share/nvm/init-nvm.sh # for arch
+# Node, when this machine has that piece, from the same places as in zsh
+if [ -f ~/.config/zsh/pieces/node.zsh ]; then
+    for nvm_file in /usr/share/nvm/init-nvm.sh "${NVM_DIR:-/none}/nvm.sh" ~/.nvm/nvm.sh ~/.config/nvm/nvm.sh; do
+        [ -f "$nvm_file" ] || continue
+        # shellcheck source=/dev/null
+        source "$nvm_file"
+        break
+    done
+    unset nvm_file
 fi

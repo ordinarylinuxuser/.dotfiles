@@ -35,7 +35,7 @@ run_case() {
     echo $SECONDS > "$TMP/out/$1.end"
 }
 
-mapfile -t cases < <(if [ $# -gt 0 ]; then printf '%s\n' "$@"; else grep -o '^case_[a-z_]*' tests/dots/cases.sh; fi)
+mapfile -t cases < <(if [ $# -gt 0 ]; then printf '%s\n' "$@"; else grep -oh '^case_[a-z_]*' tests/dots/cases/*.sh; fi)
 for name in "${cases[@]}"; do
     while [ "$(jobs -rp | wc -l)" -ge "$(nproc)" ]; do wait -n; done
     run_case "$name" &

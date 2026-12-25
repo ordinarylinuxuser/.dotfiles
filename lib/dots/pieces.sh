@@ -4,18 +4,22 @@
 
 # Where the guesses look, so that a test can show them another machine
 SYSTEM=${DOTS_TEST_SYSTEM:-}
-declare -A ABOUT SUITS SCREEN FOUND ALWAYS FILES SUGGESTED REASON
+declare -A ABOUT SUITS SCREEN FOUND ALWAYS FILES WANTS WAS_IN RESTART RESTART_OFF SUGGESTED REASON NEW
 PIECES=() OFFERED=() MACHINE=
+# The pieces the owner has been asked about before, and those to note as such, each name between
+# spaces
+ASKED=' ' ASKED_NOW=' '
 
 # One line for each piece, from home/.chezmoidata/pieces.toml, read by chezmoi
 load_pieces() {
-    local name about suits screen found always files
+    local name about suits screen found always files wants was_in restart restart_off
     PIECES=()
-    cm execute-template '{{ range $name, $p := .piece }}{{ $name }}|{{ $p.about }}|{{ get $p "suits" | default list | join " " }}|{{ get $p "screen" | default false }}|{{ get $p "found" | default "" }}|{{ get $p "always" | default false }}|{{ $p.files | join " " }}
+    cm execute-template '{{ range $name, $p := .piece }}{{ $name }}|{{ $p.about }}|{{ get $p "suits" | default list | join " " }}|{{ get $p "screen" | default false }}|{{ get $p "found" | default "" }}|{{ get $p "always" | default false }}|{{ $p.files | join " " }}|{{ get $p "wants" | default list | join " " }}|{{ get $p "was_in" | default "" }}|{{ get $p "restart" | default "" }}|{{ get $p "restart_off" | default "" }}
 {{ end }}' < /dev/null > "$WORK/pieces" || fail "the list of pieces cannot be read; nothing was changed"
-    while IFS='|' read -r name about suits screen found always files; do
+    while IFS='|' read -r name about suits screen found always files wants was_in restart restart_off; do
         PIECES+=("$name")
         ABOUT[$name]=$about SUITS[$name]=$suits SCREEN[$name]=$screen FOUND[$name]=$found ALWAYS[$name]=$always FILES[$name]=$files
+        WANTS[$name]=$wants WAS_IN[$name]=$was_in RESTART[$name]=$restart RESTART_OFF[$name]=$restart_off
     done < "$WORK/pieces"
     [ ${#PIECES[@]} -gt 0 ] || fail "the list of pieces cannot be read; nothing was changed"
 }
@@ -26,10 +30,35 @@ saved_pieces() {
     cm execute-template '{{ range (get . "pieces" | default list) }}{{ . }}
 {{ end }}' < /dev/null
 }
-read_saved() { # into the list saved
-    saved_pieces > "$WORK/saved" || fail "the saved choice of pieces cannot be read, so nothing was changed: $CONFIG"
-    mapfile -t saved < "$WORK/saved"
+# The pieces that are on here: the ones chosen, and those that were a part of one of them. The
+# template pieces-on decides, as it does for .chezmoiignore.
+pieces_on() {
+    local chosen
+    chosen=$(saved_pieces) || return 1
+    [ -n "$chosen" ] || return 0
+    cm execute-template '{{ $on := includeTemplate "pieces-on" . | fromJson }}{{ range $name, $p := .piece }}{{ if and (has $name $on) (not (get $p "always")) }}{{ $name }}
+{{ end }}{{ end }}' < /dev/null
 }
+# Into the lists saved and gone: the pieces that are on, and the names that no piece has any more
+read_saved() {
+    local name
+    saved_pieces > "$WORK/chosen" && pieces_on > "$WORK/saved" &&
+        cm execute-template '{{ if hasKey . "asked" }}known{{ range .asked }}
+{{ . }}{{ end }}{{ end }}' < /dev/null > "$WORK/asked-before" || fail "the saved choice of pieces cannot be read, so nothing was changed: $CONFIG"
+    mapfile -t saved < "$WORK/saved"
+    gone=()
+    while IFS= read -r name; do [ -n "${ABOUT[$name]-}" ] || gone+=("$name"); done < "$WORK/chosen"
+    ASKED=' '
+    if [ -s "$WORK/asked-before" ]; then
+        while IFS= read -r name || [ -n "$name" ]; do [ "$name" = known ] || ASKED+="$name "; done < "$WORK/asked-before"
+    elif [ -f "$CONFIG" ]; then
+        # A config from before this was noted: only what has come apart since is new to it
+        for name in "${PIECES[@]}"; do [ -n "${WAS_IN[$name]}" ] || [ "${ALWAYS[$name]}" = true ] || ASKED+="$name "; done
+    fi
+    ASKED_NOW=$ASKED
+    for name in "${saved[@]}"; do note_asked "$name"; done
+}
+note_asked() { [[ $ASKED_NOW == *" $1 "* ]] || ASKED_NOW+="$1 "; }
 
 # Whether a desktop can start here. Not asked of this session, which over SSH has none.
 has_screen() {
@@ -47,15 +76,29 @@ machine_kind() {
     if has_screen; then echo desktop; else echo server; fi
 }
 
+# Whether a program is there. A name with a / is a file, and commas part the places it can be in.
+is_there() {
+    local place places
+    IFS=, read -ra places <<< "$1"
+    for place in "${places[@]}"; do
+        case $place in
+            '~'/*) [ ! -e "$HOME/${place#'~/'}" ] || return 0 ;;
+            /*) [ ! -e "$SYSTEM$place" ] || return 0 ;;
+            *) ! command -v "$place" >/dev/null || return 0 ;;
+        esac
+    done
+    return 1
+}
+
 # For each piece that can be offered here: whether it is suggested, and why. The pieces chosen
 # before are named, since an answer of the owner counts for more than any guess.
 guess() {
-    local name kind screen=yes found chosen=" $* "
+    local name kind screen=yes found chosen=" $* " later=()
     kind=$(machine_kind)
     has_screen || screen=no
     case $kind in vm) MACHINE="a virtual machine" ;; *) MACHINE="a $kind" ;; esac
     [ $screen = yes ] || MACHINE+=" without a screen"
-    OFFERED=() SUGGESTED=() REASON=()
+    OFFERED=() SUGGESTED=() REASON=() NEW=()
     for name in "${PIECES[@]}"; do
         [ "${ALWAYS[$name]}" = false ] || continue
         if [ "${SCREEN[$name]}" = true ] && [ $screen = no ]; then
@@ -70,12 +113,39 @@ guess() {
             REASON[$name]="not usual here"
         elif [ -z "$found" ]; then
             SUGGESTED[$name]=yes REASON[$name]="suits it"
-        elif command -v "$found" >/dev/null || [ -x "$SYSTEM$found" ]; then
-            SUGGESTED[$name]=yes REASON[$name]="$(basename "$found") is here"
+        elif is_there "$found"; then
+            SUGGESTED[$name]=yes REASON[$name]="${found##*/} found"
         else
-            REASON[$name]="$(basename "$found") is not here"
+            REASON[$name]="no ${found##*/}"
         fi
     done
+    # On a machine that was set up before, a piece it has not been asked about comes first. One
+    # that was a part of another is no news: the owner was asked about that one.
+    [ -f "$CONFIG" ] || return 0
+    for name in "${OFFERED[@]}"; do
+        if [[ -z ${WAS_IN[$name]} && $ASKED != *" $name "* && $chosen != *" $name "* ]]; then NEW[$name]=yes; else later+=("$name"); fi
+    done
+    [ ${#NEW[@]} -gt 0 ] || return 0
+    found=("${OFFERED[@]}") OFFERED=()
+    for name in "${found[@]}"; do [ -z "${NEW[$name]-}" ] || { OFFERED+=("$name"); REASON[$name]=new; }; done
+    OFFERED+=("${later[@]}")
+}
+# The new pieces, for a run without the menu
+say_new() {
+    local name
+    empty new-pieces
+    for name in "${OFFERED[@]}"; do [ -z "${NEW[$name]-}" ] || note new-pieces "$name: ${ABOUT[$name]}"; done
+    say_list "New in the shared setup, and off here. To choose, run dots:" "$WORK/new-pieces"
+}
+
+# What a piece that is on needs from one that is off, one line for each that is off
+unmet() {
+    local name want chosen=" $* "
+    local -A by=()
+    for name in "$@"; do
+        for want in ${WANTS[$name]-}; do [[ $chosen == *" $want "* ]] || by[$want]+="${by[$want]:+, }$name"; done
+    done
+    for want in "${!by[@]}"; do echo "$want is off, but needed by ${by[$want]}"; done
 }
 
 # Asks for the pieces, starting from the names given, and prints the names chosen. The
@@ -111,7 +181,7 @@ choose_pieces() {
 }
 
 menu() {
-    local name saved=() chosen
+    local name saved=() gone=() chosen
     can_ask || fail "the menu needs a terminal. To put saved choices in place without one: dots apply --unattended"
     load_pieces
     read_saved
@@ -119,7 +189,7 @@ menu() {
     # Asked here once, and not in each subshell
     pretty || echo "This looks like $MACHINE."
     show_behind 5
-    for name in "${saved[@]}"; do [ -n "${ABOUT[$name]-}" ] || echo "$name is not a piece any more, so it counts as turned off."; done
+    for name in "${gone[@]}"; do echo "$name is not a piece any more, so it counts as turned off."; done
     ready_to_change
     if [ ! -f "$CONFIG" ]; then
         for name in "${OFFERED[@]}"; do [ -z "${SUGGESTED[$name]-}" ] || saved+=("$name"); done
@@ -128,20 +198,27 @@ menu() {
     chosen=$(choose_pieces "${saved[@]}") || { echo "Stopped. Nothing was changed."; return 1; }
     [ -n "$chosen" ] || fail "no piece was chosen, so nothing was changed"
     mapfile -t saved <<< "$chosen"
+    for name in "${OFFERED[@]}"; do note_asked "$name"; done
     put_in_place "${saved[@]}"
 }
 
 apply_again() {
-    local saved=() name
+    local saved=() gone=() name code=0
     [ -f "$CONFIG" ] || fail "no pieces were chosen on this machine yet. Run dots first."
     can_ask || [ "$UNATTENDED" = yes ] || fail "there is no terminal to ask at. To skip what needs an answer: dots apply --unattended"
     load_pieces
     read_saved
-    [ ${#saved[@]} -gt 0 ] || fail "the saved choice of pieces is empty, so nothing was changed: $CONFIG"
-    for name in "${saved[@]}"; do
-        [ -n "${ABOUT[$name]-}" ] || fail "no piece is called $name, so nothing was changed. The choices are in $CONFIG"
+    [ -s "$WORK/chosen" ] || fail "the saved choice of pieces is empty, so nothing was changed: $CONFIG"
+    # A name that was a piece once is a retired one. Any other is a slip of the pen.
+    for name in "${gone[@]}"; do
+        [[ -s $WORK/asked-before && $ASKED == *" $name "* ]] || fail "no piece is called $name, so nothing was changed. The choices are in $CONFIG"
+        echo "$name is not a piece any more, so it counts as turned off."
     done
+    [ ${#saved[@]} -gt 0 ] || fail "none of the pieces chosen here is left, so nothing was changed. Run dots to choose."
+    guess "${saved[@]}"
     show_behind
     ready_to_change
-    put_in_place "${saved[@]}"
+    put_in_place "${saved[@]}" || code=$?
+    say_new
+    return $code
 }

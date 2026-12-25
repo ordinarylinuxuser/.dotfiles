@@ -4,6 +4,7 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-027 | 2026-12-25 | The shell is five pieces: shell (basics), shell-addons (oh-my-zsh), search (fzf), jump (zoxide), and node (nvm). A machine with shell on starts with all five on. | A machine can leave out what it does not need, such as a server without Node, and nothing changes for one already set up. | active |
 | D-DOT-026 | 2026-12-25 | CH-09, which moves the existing machines over, comes after CH-13. Only CH-14 follows it. | All that can be tried on the virtual machine is finished before a machine in daily use changes. CH-14 needs the desktop. | active |
 | D-DOT-025 | 2026-12-25 | Every file that would change is one row in one list, with its difference beside it. The owner answers there, and a file without an answer stays theirs. | One question after another read like a book, and gave no overview with many files. | active |
 | D-DOT-024 | 2026-12-25 | dots offers to save and remove files under names the setup had before, once nothing here reads them. A file that is still read stays and is named. | Desktop and server hold the same leftovers, and a file nobody reads looks as if it still counts. | active |

@@ -7,7 +7,7 @@
 find_old_files() {
     local old new reader sure=yes
     empty old-here old-files old-shown old-read tidy
-    cm execute-template '{{ range $name, $p := .piece }}{{ if or (get $p "always") (has $name $.pieces) }}{{ range $old, $new := (get $p "moved" | default dict) }}{{ $old }}|{{ $new }}
+    cm execute-template '{{ $on := includeTemplate "pieces-on" . | fromJson }}{{ range $name, $p := .piece }}{{ if has $name $on }}{{ range $old, $new := (get $p "moved" | default dict) }}{{ $old }}|{{ $new }}
 {{ end }}{{ end }}{{ end }}' < /dev/null > "$WORK/moved" || fail "the list of pieces cannot be read, so nothing was changed"
     while IFS='|' read -r old new; do
         [ -f "$HOME/$old" ] || continue
@@ -22,7 +22,7 @@ find_old_files() {
         elif [ ! -f "$WORK/shared/$new" ] || listed "$new" leave; then
             note old-read "$old, since ~/$new is not the shared one here"
         elif reader=$(reader_of "$old"); then
-            reader=${reader//[[:cntrl:]]/?}
+            reader=${reader//$UNSAFE/?}
             note old-read "$old, named in ${reader/#"$HOME"/\~}"
         else
             note old-files "$old|$new"

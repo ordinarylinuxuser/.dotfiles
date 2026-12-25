@@ -15,10 +15,11 @@ What the setup keeps on each machine, and what removes it. There is no database:
 | What | Where | Written by | Kept until |
 | --- | --- | --- | --- |
 | Local settings, with `values.toml` for programs that have no include | `~/.config/dotfiles/local/` | The owner; the script makes a file only where a program needs one | The owner deletes them |
-| Chosen pieces, and later the pieces already offered and the private repo's address. The script changes only its own lines | `~/.config/dotfiles/chezmoi.toml` | The script, after the yes | The owner changes them |
+| Chosen pieces, the pieces already asked about, and later the private repo's address. The script changes only its own lines | `~/.config/dotfiles/chezmoi.toml` | The script, after the yes | The owner changes them |
 | chezmoi's record: each file it wrote, with a checksum | `~/.local/state/dotfiles/chezmoi.db` | chezmoi | The setup is removed |
 | The lock | On the home folder itself, so that it makes no file | The script | Held only during a run |
 | Dated backups | `~/.local/share/dotfiles/backups/<date>.tar` | The script, only when a run will replace or remove something, or takes over a file that was the same already | The owner deletes them; `dots check` (CH-07) will say how much room they take |
+| Which files in a backup were the owner's own, by name | `<date>.tar.yours` beside it | The script, with the backup | With the backup |
 
 - **No backup is deleted by itself.** A rule such as "keep the newest ten" can delete the only copy of a file of the owner's.
 - **Losing chezmoi's record is safe.** Every file that differs then counts as the owner's, so it is asked about and never removed. One that is the same as the shared one is saved once, and counts as the setup's again. Losing the backups folder loses the older files in it.

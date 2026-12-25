@@ -1,6 +1,7 @@
+# The basics, and the order in which the pieces of the shell are read. Each piece is a file in
+# ~/.config/zsh/pieces/, and one that this machine leaves out is not there.
+
 export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$HOME/go/bin:$HOME/.cargo/bin:$PATH
-# Path to your oh-my-zsh installation.
-export ZSH="$HOME/.oh-my-zsh"
 export MANPATH="/usr/local/man:$MANPATH"
 
 # You may need to manually set your language environment
@@ -15,59 +16,42 @@ fi
 
 setopt globdots
 
-#
-# Set name of the theme to load --- if set to "random", it will
-# load a random theme each time oh-my-zsh is loaded, in which case,
-# to know which specific one was loaded, run: echo $RANDOM_THEME
-# See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
-ZSH_THEME="robbyrussell"
-
-# Uncomment one of the following lines to change the auto-update behavior
-# zstyle ':omz:update' mode disabled  # disable automatic updates
-zstyle ':omz:update' mode auto # update automatically without asking
-# zstyle ':omz:update' mode reminder  # just remind me to update when it's time
-
-# Uncomment the following line to display red dots whilst waiting for completion.
-# You can also set it to another string to have that shown instead of the default red dots.
-# e.g. COMPLETION_WAITING_DOTS="%F{yellow}waiting...%f"
-# Caution: this setting can cause issues with multiline prompts in zsh < 5.7.1 (see #5765)
-COMPLETION_WAITING_DOTS="true"
-
-# fzf-tab setttings
-[ -f ~/.config/zsh/pieces/fzf-tab.zsh ] && source ~/.config/zsh/pieces/fzf-tab.zsh
-
-# Which plugins would you like to load?
-# Standard plugins can be found in $ZSH/plugins/
-# Custom plugins may be added to $ZSH_CUSTOM/plugins/
-# Example format: plugins=(rails git textmate ruby lighthouse)
-# Add wisely, as too many plugins slow down shell startup.
-plugins=(git nvm colored-man-pages command-not-found pip themes fzf-tab zsh-syntax-highlighting zsh-autosuggestions)
+# What the add-ons load. Forgotten first, since a shell inside another one inherits it.
+unset ZSH plugins
+[[ -r ~/.config/zsh/pieces/addons.zsh ]] && source ~/.config/zsh/pieces/addons.zsh
 
 # Settings for this machine only, read late enough to win over the theme and add-ons above
-[ -f ~/.config/dotfiles/local/zsh-early.zsh ] && source ~/.config/dotfiles/local/zsh-early.zsh
+[[ -r ~/.config/dotfiles/local/zsh-early.zsh ]] && source ~/.config/dotfiles/local/zsh-early.zsh
 
 # tmux takes over the shell here, before the slow part: its own shells do all of that again
-[ -f ~/.config/zsh/pieces/tmux.zsh ] && source ~/.config/zsh/pieces/tmux.zsh
+[[ -r ~/.config/zsh/pieces/tmux.zsh ]] && source ~/.config/zsh/pieces/tmux.zsh
 
-# source completion and config external files
-autoload -U +X compinit && compinit
-autoload -U +X bashcompinit && bashcompinit
-#[ -f ~/.nvm/init-nvm.sh ] && source ~/.nvm/init-nvm.sh # for fedora
-[ -f /usr/share/nvm/init-nvm.sh ] && source /usr/share/nvm/init-nvm.sh # for arch
-[ -f ~/.config/zsh/pieces/completion-az.zsh ] && source ~/.config/zsh/pieces/completion-az.zsh
-[ -f ~/.config/zsh/pieces/fzf.zsh ] && source ~/.config/zsh/pieces/fzf.zsh
-[ -f ~/.config/zsh/pieces/completion-dotnet.zsh ] && source ~/.config/zsh/pieces/completion-dotnet.zsh
-[ -f ~/.config/zsh/pieces/completion-helm.zsh ] && source ~/.config/zsh/pieces/completion-helm.zsh
-[ -f $ZSH/oh-my-zsh.sh ] && source $ZSH/oh-my-zsh.sh
-[ -f ~/.config/zsh/pieces/aliases.zsh ] && source ~/.config/zsh/pieces/aliases.zsh
-[ -f ~/.config/zsh/pieces/history.zsh ] && source ~/.config/zsh/pieces/history.zsh
+# zsh takes the keys of vi by itself, since EDITOR has "vi" in it. Set before fzf binds its keys.
+bindkey -e
 
-if command -v zoxide &>/dev/null; then
-  # start zoxide
-  eval "$(zoxide init --cmd cd zsh)"
+# Before the add-ons, so that Tab stays with them
+[[ -r ~/.config/zsh/pieces/fzf.zsh ]] && source ~/.config/zsh/pieces/fzf.zsh
+
+# The add-ons start completion themselves
+if [[ -n $ZSH && -r $ZSH/oh-my-zsh.sh ]]; then
+  source $ZSH/oh-my-zsh.sh
+else
+  # -i leaves out folders that others can write to, and does not stop to ask
+  autoload -Uz compinit && compinit -i
+  PROMPT='%n@%m %1~ %# '
+  # Home, End, Delete, and a word at a time with Ctrl, which the add-ons would set
+  bindkey '^[[H' beginning-of-line '^[OH' beginning-of-line '^[[1~' beginning-of-line
+  bindkey '^[[F' end-of-line '^[OF' end-of-line '^[[4~' end-of-line
+  bindkey '^[[3~' delete-char '^[[1;5C' forward-word '^[[1;5D' backward-word
 fi
+autoload -Uz bashcompinit && bashcompinit
 
-[ -f ~/.config/zsh/pieces/superfile.zsh ] && source ~/.config/zsh/pieces/superfile.zsh
+# Everything that adds keys, aliases, or completions, now that completion is there
+for piece in aliases history node completion-az completion-dotnet completion-helm zoxide superfile; do
+  [[ -r ~/.config/zsh/pieces/$piece.zsh ]] && source ~/.config/zsh/pieces/$piece.zsh
+done
+unset piece
 
 # Settings for this machine only, read last so that they win
-[ -f ~/.config/dotfiles/local/zsh.zsh ] && source ~/.config/dotfiles/local/zsh.zsh
+[[ -r ~/.config/dotfiles/local/zsh.zsh ]] && source ~/.config/dotfiles/local/zsh.zsh
+true # the prompt starts without an error when that file is not there
