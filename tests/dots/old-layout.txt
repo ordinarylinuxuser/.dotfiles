@@ -1,10 +1,10 @@
 # Files of the old layout whose copy in home/ differs on purpose, one on a line, with tabs between:
 # the checksum of the old file when that was decided, its path, and why its copy differs.
 # When an old file changes, look at its copy again, then write the new checksum here.
-8bde4f312a0c66d7779dc7a8982f135a8d123ec90129a0d36d2c722f31a9c29d	.zshrc	reads the local settings
-fff7ae426512112c996868242d74a72db3a0917b7b55cb9efacbbc30d018987e	.config/tmux/tmux.conf	reads the local settings
+8bde4f312a0c66d7779dc7a8982f135a8d123ec90129a0d36d2c722f31a9c29d	.zshrc	reads the local settings, finds the files that moved, starts tmux earlier, and has a safe key for the file manager
+fff7ae426512112c996868242d74a72db3a0917b7b55cb9efacbbc30d018987e	.config/tmux/tmux.conf	reads the local settings, and has the keys, clipboard, and sessions of CH-02
 5323b6869de58a5e8a647a498b1d5950cfbf41878648e7984a382cacf746f020	.config/nvim/init.lua	reads the local settings
-2a50a3ada8b0bfda6027c42bd6855202c5d420ab220fd8857add155b0c3de88c	.config/sesh/sesh.toml	reads the local settings, and the session of one machine moved there
+2a50a3ada8b0bfda6027c42bd6855202c5d420ab220fd8857add155b0c3de88c	.config/sesh/sesh.toml	reads the local settings, sets up sesh's own picker, and the session of one machine moved there
 3574af2663b508cf85f8533aabd142da16fe246089f5c5cf55269a7fdcfece87	.config/alacritty/alacritty.toml	is now shared.toml, so that the local settings can win
 abeecd10f9dce81f75c74a3c481163c639478ab9cc16487670cc33d916707d2c	.config/MangoHud/MangoHud.conf	keeps its logs in the home folder of whoever uses it
 d726ad05885f5f953c2628dbe5aa75977879a9b419636d6fe502d21550da4200	.config/nvim/lazy-lock.json	pins the versions this config works with
@@ -15,9 +15,10 @@ b6b80e1e2bb84ce68bb2d6091d274194732d64e4f5cd644f0d5b462316c62e67	.config/easyeff
 b930c5050f15e8980f4ba823ee9105a68293261c0aa0e91bb7d920be1079d9c6	.config/easyeffects/db/rnnoiserc	is left out: the app writes these itself. CH-14 brings the preset alone
 b9a5dcbe664b178d2fcbbf87b8ce8d250dbcae6a380c770492c1318c880c3fcb	.config/easyeffects/input_bk/Ken's Effects.json	is left out: the app writes these itself. CH-14 brings the preset alone
 1bc91f4f6dd2da1c0eb0d5bd9a67cb7f6ff2cf0c81db0eb83d04d31150690a67	.fzf-tab.conf.zsh	moved to ~/.config/zsh/pieces/fzf-tab.zsh
-c4257b1e9608e52ba9519568e63d1c20e078bcfd94c7a1ffd3ea94ccdf351705	.az.completion.zsh	moved to ~/.config/zsh/pieces/completion-az.zsh, which .zshrc now finds
-ad317d225f29ee8e212bdce2481022f062f126e5372b08f804ec66172dbc84d8	.fzf.conf.zsh	moved to ~/.config/zsh/pieces/fzf.zsh
+c4257b1e9608e52ba9519568e63d1c20e078bcfd94c7a1ffd3ea94ccdf351705	.az.completion.zsh	moved to ~/.config/zsh/pieces/completion-az.zsh
+f112fac13d0f7037d239aacf375561c461f76df1ce884727151d5a726ede902b	.fzf.conf.zsh	moved to ~/.config/zsh/pieces/fzf.zsh
 da3a3819e9b3f3f6ee33387a931a0721bd3561f1c7f98fb4d2ff02bcbbdc3d60	.dotnet.completion.zsh	moved to ~/.config/zsh/pieces/completion-dotnet.zsh
 cf7037b0be2e8c5baa8e13d2e0eeb90a5352d19ad65bd0caf19e699aad1c2757	.helm.completion.zsh	moved to ~/.config/zsh/pieces/completion-helm.zsh
 09f767d7666e0d42c7a22fcd28459ed6426927c64b2279540903c015d3114399	.aliases.zsh	moved to ~/.config/zsh/pieces/aliases.zsh
-c40539519fd9625ece6be4fc12f788bef6f403a42137506a2d7b2e686b565a4a	.hist.conf.zsh	moved to ~/.config/zsh/pieces/history.zsh
+28471d2a7cad2202c34ebee7515ab34eea1b9db97c2a2a8560c0cff7104c0e42	.hist.conf.zsh	moved to ~/.config/zsh/pieces/history.zsh
+33966dd1bed63d9de36fc80c15786c093837f8ca0bb701739a520337a1ca5e88	.config/tmux/sesh-list.sh	is replaced by sesh's own picker (D-ST-005)

@@ -140,7 +140,9 @@ case_shell_same_as_before() {
     zsh -i -c true >/dev/null 2>&1; zsh -i -c "$ask" > /tmp/was/shell 2>&1
     find ~ -maxdepth 1 -name '.*zsh*' -type f -exec mv {} /tmp/was/ \;
     git clone -q $UP "$DOTFILES"; mkdir -p ~/.local/state/dotfiles; write ~/.config/dotfiles/chezmoi.toml '[data]'; apply
-    zsh -i -c "$ask" 2>&1 | diff /tmp/was/shell - || die "the shell is not the same as before"
+    # The keys CH-02 changed on purpose: Ctrl-R, Ctrl-H, and Ctrl-/
+    keys='^"\^(R|H|_)" '
+    zsh -i -c "$ask" 2>&1 | grep -vE "$keys|self-insert" | diff <(grep -vE "$keys|self-insert" /tmp/was/shell) - || die "the shell is not the same as before"
     grep -q 'alias\|^ll=' /tmp/was/shell || die "the comparison is empty"
     says "$(zsh -i -c 'complete -p az' 2>&1)" az
 }
@@ -195,13 +197,143 @@ case_editor() {
     says "$(nvim --headless '+lua print("here=" .. tostring(vim.g.only_here) .. tostring(vim.o.number))' +qa 2>&1)" 'here=1false'
 }
 
+# A person at a terminal: a window of a tmux that only this test uses, which types and reads
+# shellcheck disable=SC2033 # the case that fakes tmux gives driver the real one
+driver() { tmux -L driver -f /dev/null "$@"; }
+window() { driver new-session -d -s "$1" -x 150 -y 40 "${@:2}" || die "no window"; driver set -s set-clipboard on; }
+press() { driver send-keys -t "$1" "${@:2}"; }
+types() { driver send-keys -t "$1" -l -- "$2"; }
+prompt() { local _; for _ in $(seq 40); do types "$1" 'echo $((40+2))ok'; press "$1" Enter; sleep 0.25; [[ $(screen "$1") != *42ok* ]] || return 0; done; die "no prompt in $1:"$'\n'"$(screen "$1")"; } # the shell reads keys now
+screen() { driver capture-pane -p -t "$1"; }
+until_shows() { local _; for _ in $(seq 150); do [[ $(screen "$1") == *"$2"* ]] && return; sleep 0.1; done; die "'$2' never showed in $1:"$'\n'"$(screen "$1")"; }
+until_true() { local _; for _ in $(seq 150); do eval "$1" && return; sleep 0.1; done; die "never came true: $1"; }
+sessions() { tmux list-sessions -F '#{session_name}' 2>/dev/null | sort | tr '\n' ' '; }
+# Programs that record what they were given, in place of the real ones
+fake() { mkdir -p /tmp/fake; printf '#!/bin/sh\n%s\n' "$2" > "/tmp/fake/$1"; chmod +x "/tmp/fake/$1"; export PATH=/tmp/fake:/usr/bin; }
+shell_add_ons() { [ -d /oh-my-zsh ] || skip "the shell's add-ons are not on this computer"; cp -R /oh-my-zsh ~/.oh-my-zsh; write "$LOCAL/zsh-early.zsh" "zstyle ':omz:update' mode disabled"; }
+
+# DOT-21.2, DOT-21.3
+search_history() { # with the config in place
+    fake wl-copy 'cat > /tmp/copied'; write ~/.zsh_history ': 1700000000:0;echo first command' ': 1700000001:0;echo "it'"'"'s second" | cat'
+    zsh -i -c true >/dev/null 2>&1; says "$(zsh -i -c 'bindkey "^R"; bindkey "^I"' 2>/dev/null)" $'"^R" fzf-history-widget\n"^I" fzf-tab-complete'
+    window w env WAYLAND_DISPLAY=x TERM=tmux-256color zsh -i; prompt w
+    press w C-r; until_shows w 'Press CTRL-Y to copy'; types w second; sleep 0.3; press w C-y
+    until_true '[ -s /tmp/copied ]'; [ "$(cat /tmp/copied)" = "echo \"it's second\" | cat" ] || die "copied: $(cat /tmp/copied)"
+    prompt w; press w C-r; until_shows w 'Press CTRL-Y to copy'; types w first; sleep 0.3; press w Enter; until_shows w 'echo first command'
+}
+case_search_history() { set_up; shell_add_ons; search_history; }
+case_search_history_on_the_old_layout() { mkdir -p ~/.config ~/.local/share; old_machine; publish /new new; sync; shell_add_ons; search_history; }
+
+# DOT-21.3
+case_copy_in_tmux() {
+    set_up; window w env -u TMUX -u TMUX_PANE TERM=tmux-256color tmux -f ~/.config/tmux/tmux.conf new-session -s inside 'echo copythisword; exec sleep 99'
+    until_shows w copythisword; tmux copy-mode -t inside; tmux send-keys -t inside -X history-top; tmux send-keys -t inside -X select-word; tmux send-keys -t inside -X copy-selection-and-cancel
+    until_true '[ "$(driver show-buffer 2>/dev/null)" = copythisword ]'
+    driver set-buffer nothing; tmux set-option -g default-terminal tmux-256color; printf 'from a pipe' | tmux load-buffer -w -; until_true '[ "$(driver show-buffer 2>/dev/null)" = "from a pipe" ]'
+}
+case_copy_in_the_editor() {
+    [ -d /plugins/lazy ] || skip "the editor's add-ons are not on this computer"
+    set_up; mkdir -p ~/.local/share; cp -R /plugins ~/.local/share/nvim; fake wl-copy 'cat > /tmp/copied'; fake wl-paste 'cat /tmp/copied'; write /tmp/text 'copy this line'
+    WAYLAND_DISPLAY=x nvim --headless /tmp/text '+doautocmd UIEnter' '+sleep 200m' '+normal yy' '+sleep 200m' +qa >/dev/null 2>&1; says "$(cat /tmp/copied)" 'copy this line'
+}
+
+# DOT-21.1: a tmux inside a tmux, each with its own key
+case_tmux_inside_tmux() {
+    set_up; start='tmux -f ~/.config/tmux/tmux.conf -L'
+    window w sh -c "unset TMUX TMUX_PANE; TERM=tmux-256color exec $start here new-session -s here \"env -u TMUX -u TMUX_PANE SSH_CONNECTION=1.2.3.4 $start far new-session -s far\""
+    until_true 'tmux -L far has-session 2>/dev/null'; sleep 0.5
+    far_look() { echo "$(tmux -L far show -Av -t far prefix) $(tmux -L far show -Av -t far status-position)"; }
+    [ "$(far_look)" = 'C-b bottom' ] || die "the far tmux has the same key or bar: $(far_look)"
+    count() { tmux -L "$1" list-windows | wc -l; }
+    press w C-b; press w c; until_true '[ "$(count far)" = 2 ]'; [ "$(count here)" = 1 ] || die "the far key reached this tmux"
+    press w 'M-`'; press w c; until_true '[ "$(count here)" = 2 ]'; [ "$(count far)" = 2 ] || die "this tmux's key reached the far one"
+    # Two with the same key: pressed twice, it goes to the inner one
+    tmux -L far set -t far prefix 'M-`'; press w 'M-`'; press w p; sleep 0.3; press w 'M-`'; press w 'M-`'; press w c; until_true '[ "$(count far)" = 3 ]'; [ "$(count here)" = 2 ] || die "the key pressed twice stayed here"
+}
+
+case_prefix_follows_how_you_come() {
+    set_up; tmux -f ~/.config/tmux/tmux.conf new-session -d -s Home; look() { echo "$(tmux show -Av -t Home prefix) $(tmux show -Av -t Home status-position)"; }
+    window far env -u TMUX -u TMUX_PANE SSH_CONNECTION=1.2.3.4 TERM=tmux-256color tmux attach; until_true '[ "$(look)" = "C-b bottom" ]'; driver kill-session -t far; until_true '[ "$(clients Home)" = 0 ]'
+    window here env -u TMUX -u TMUX_PANE -u SSH_CONNECTION TERM=tmux-256color tmux attach; until_true '[ "$(look)" = "M-\` top" ]'
+}
+
+# DOT-21.4: only the highlighted session ends, and one that is not running ends nothing
+case_end_a_session() {
+    command -v sesh >/dev/null || skip "sesh is not installed"
+    set_up; mkdir -p ~/.dotfiles-private; for name in Home dotfiles-private other; do tmux -f ~/.config/tmux/tmux.conf new-session -d -s $name; done
+    window w env -u TMUX -u TMUX_PANE TERM=tmux-256color tmux attach -t Home; until_shows w Home
+    # Enter goes to the highlighted one
+    press w 'M-`'; press w s; until_shows w 'dotfiles-private'; types w private; sleep 0.5; press w Enter; until_true '[ -n "$(tmux list-clients -t =dotfiles-private)" ]'
+    press w 'M-`'; press w s; until_shows w 'dotfiles-private'; types w other; sleep 0.5; press w C-d; until_shows w 'kill this'; press w n; sleep 0.3; [ "$(sessions)" = 'Home dotfiles-private other ' ] || die "it did not ask: $(sessions)"
+    press w C-d; until_shows w 'kill this'; press w y; until_true '[ "$(sessions)" = "Home dotfiles-private " ]'
+}
+case_end_a_session_on_the_old_layout() {
+    command -v sesh >/dev/null || skip "sesh is not installed"
+    mkdir -p ~/.config ~/.local/share; old_machine; publish /new new; sync; mkdir -p ~/.dotfiles-private
+    for name in Home dotfiles-private; do tmux -f ~/.config/tmux/tmux.conf new-session -d -s $name; done
+    window w env -u TMUX -u TMUX_PANE TERM=tmux-256color tmux attach -t Home; until_shows w Home
+    # The entry "dotfiles" is not running, and its name starts that of a session that is
+    press w 'M-`'; press w s; until_shows w '^t tmux'; press w C-g; sleep 0.5; types w "dotfiles !private"; sleep 0.5; press w C-d; sleep 0.7; [ "$(sessions)" = 'Home dotfiles-private ' ] || die "the wrong session ended: $(sessions)"
+    press w C-t; sleep 0.5; press w C-u; types w private; sleep 0.5; press w C-d; until_true '[ "$(sessions)" = "Home " ]'
+}
+
+# DOT-21.5: each window has its own session, or all share one
+terminal() { window "$1" env -u TMUX -u TMUX_PANE TERM=alacritty "${@:2}" zsh -i; }
+how_many() { tmux list-sessions 2>/dev/null | wc -l; }
+clients() { tmux list-clients -t "=$1" 2>/dev/null | wc -l; }
+case_a_session_for_each_window() {
+    set_up; terminal one; until_true '[ "$(clients Home)" = 1 ]'; terminal two; until_true '[ "$(how_many)" = 2 ]'
+    # Closed from outside, or left with exit: only its own session ends
+    prompt two; driver kill-session -t two; until_true '[ "$(sessions)" = "Home " ]'
+    terminal three; until_true '[ "$(how_many)" = 2 ]'; prompt three; press three 'exit' Enter
+    until_true '! driver has-session -t three 2>/dev/null'; until_true '[ "$(sessions)" = "Home " ]'; [ "$(clients Home)" = 1 ] || die "the window went on to Home"
+    # Gone to another session: its own ends, and the window can still close
+    terminal four; until_true '[ "$(how_many)" = 2 ]'; prompt four; tmux switch-client -c "$(tmux list-clients -F '#{client_name} #{session_name}' | sed -n 's/ window-.*//p')" -t =Home; until_true '[ "$(sessions)" = "Home " ]'
+    driver kill-session -t one; driver kill-session -t four; until_true '[ "$(clients Home)" = 0 ]'; terminal again; until_true '[ "$(clients Home)" = 1 ]'; [ "$(sessions)" = 'Home ' ] || die "Home was not opened again: $(sessions)"
+}
+case_windows_opened_at_once() { set_up; for name in a b c d; do terminal $name & done; wait; until_true '[ "$(how_many)" = 4 ]'; [ "$(clients Home)" = 1 ] || die "windows share Home"; }
+# Work in a window's session outlives the window
+outlives() { # what is typed, and what shows that it runs
+    terminal one; until_true '[ "$(clients Home)" = 1 ]'; terminal two; until_true '[ "$(how_many)" = 2 ]'; prompt two
+    press two "$1" Enter; until_true "$2"; eval "${3:-}"; driver kill-session -t two; sleep 1.2; [ "$(how_many)" = 2 ] || die "it ended with its window: $1"
+    tmux kill-server; driver kill-server; sleep 0.3
+}
+case_running_work_outlives_its_window() {
+    set_up; write /tmp/job '#!/bin/bash' 'touch /tmp/started' 'sleep 30; echo done'; chmod +x /tmp/job
+    outlives /tmp/job '[ -e /tmp/started ]'
+    outlives 'sleep 31 &' 'pgrep -f "sleep 31" >/dev/null'
+    outlives 'nvim -u NONE /tmp/doc' 'pgrep nvim >/dev/null' 'press two C-z; until_shows two suspended'
+    outlives 'tmux split-window "sleep 32"' 'pgrep -f "sleep 32" >/dev/null'
+    outlives 'tmux rename-session "my work"' '[[ $(sessions) == *"my work"* ]]'
+    outlives true true 'press two "M-\`"; press two d; sleep 0.3'
+}
+case_one_session_for_all_windows() {
+    set_up; write "$LOCAL/zsh-early.zsh" 'tmux_window=same'; terminal one; until_true '[ -n "$(tmux list-clients -t =Home 2>/dev/null)" ]'; terminal two; until_true '[ "$(tmux list-clients -t =Home | wc -l)" = 2 ]'; [ "$(sessions)" = 'Home ' ] || die "$(sessions)"
+    write "$LOCAL/zsh-early.zsh" 'tmux_start=no'; terminal three; press three 'echo plain$((1+1))' Enter; until_shows three plain2; [ "$(sessions)" = 'Home ' ] || die "tmux started all the same"
+}
+case_a_shell_when_tmux_fails() {
+    set_up; fake tmux 'echo broken; exit 1'
+    # shellcheck disable=SC2033 # as above
+    driver() { /usr/bin/tmux -L driver -f /dev/null "$@"; }
+    window one env -u TMUX -u TMUX_PANE TERM=alacritty zsh -i; press one 'echo still$((1+1))' Enter; until_shows one still2
+}
+
+# DOT-11.8, for the one key that broke it: a half-typed command is neither changed nor run
+case_file_manager_key() {
+    set_up; fake spf 'echo opened >> /tmp/spf'; window w env TERM=tmux-256color zsh -i; prompt w
+    types w 'touch /tmp/ran'; press w C-_; until_true '[ -s /tmp/spf ]'; sleep 0.3; [ ! -e /tmp/ran ] || die "the half-typed command ran"
+    types w '-later'; press w Enter; until_true '[ -e /tmp/ran-later ]'
+}
+
 # Machines in use are linked to the old layout: this version must not change them
 old_machine() {
     publish /old old; git clone -q $UP "$DOTFILES"; (cd "$DOTFILES" && stow .) || die "stow failed"
 }
 sync() { (cd /tmp && bash "$DOTFILES/sync-dotfiles.sh" > /tmp/sync 2>&1) || die "the sync failed: $(cat /tmp/sync)"; }
 links() { find "$HOME" -path "$DOTFILES" -prune -o -type l -printf '%p -> %l\n' | sort; }
-contents() { find -L "$HOME" -path "$DOTFILES" -prune -o -type f -print0 | sort -z | xargs -0 md5sum; }
+# Old files that got a fix since, because no machine in use has an edit of its own in them
+FIXED='/\.fzf\.conf\.zsh$|/\.hist\.conf\.zsh$|/\.config/tmux/sesh-list\.sh$'
+contents() { find -L "$HOME" -path "$DOTFILES" -prune -o -type f -print0 | sort -z | xargs -0 md5sum | grep -vE "$FIXED"; }
 stays() { links > /tmp/l1; contents > /tmp/c1; publish /new new; sync; sync; links | diff /tmp/l1 - || die "links changed"; contents | diff /tmp/c1 - || die "files changed"; }
 case_old_layout_stays() { mkdir -p ~/.config ~/.local/share; old_machine; stays; clean; }
 case_old_layout_linked_folders() {
@@ -227,6 +359,11 @@ case_old_layout_elsewhere() { # the checkout may be anywhere in the home folder
 case_copies_match() {
     publish /new one; git clone -q $UP "$DOTFILES"
     while IFS=$'\t' read -r sum path why; do [ -n "$why" ] || die "$path has no reason in old-layout.txt"; echo "$sum  $path"; done < <(grep -v '^#' /tests/old-layout.txt) > /tmp/known
+    # A file that only moved must still be the same as its old one
+    while IFS=$'\t' read -r _ path why; do
+        [[ $why != "moved to "* ]] || cmp -s "$DOTFILES/$path" "$DOTFILES/home/dot_config/${why#*.config/}" || echo "$path"
+    done < <(grep -v '^#' /tests/old-layout.txt) > /tmp/moved
+    [ ! -s /tmp/moved ] || die "not the same as the file it moved to: $(cat /tmp/moved)"
     git -C "$DOTFILES" ls-files | grep -vE '^(docs|home|bin|tests|system|scripts|\.workflow|\.claude)/|^(AGENTS|CLAUDE|README)\.md$|^(package\.json|pnpm-lock\.yaml|sync-dotfiles\.sh)$|^\.(git|stow|chezmoi)[a-z-]*$' > /tmp/files
     [ "$(wc -l < /tmp/files)" -gt 50 ] || die "too few old files found"
     while IFS= read -r file; do

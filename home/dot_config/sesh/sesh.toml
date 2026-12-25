@@ -1,6 +1,14 @@
 # Sessions for this machine only, such as a server it can reach
 import = ["~/.config/dotfiles/local/sesh.toml"]
 
+[picker]
+show_icons = true
+show_windows = true
+preview = true
+
+[picker.keys]
+kill = ["ctrl+d", "ctrl+x"]
+
 [[session]]
 name = "Home"
 path = "~"
