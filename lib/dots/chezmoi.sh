@@ -9,6 +9,6 @@ cm() {
     [ -f "$config" ] || config=/dev/null
     # Looking makes no record. Only a change does, and that one has to be kept.
     [ -s "$record" ] || [ "$CHANGING" = yes ] || record=$WORK/record.db
-    chezmoi --source "$REPO" --config "$config" --config-format toml --persistent-state "$record" \
+    chezmoi --source "$REPO" --working-tree "$CHECKOUT" --config "$config" --config-format toml --persistent-state "$record" \
         --cache "$WORK/cache" --no-pager "$@"
 }

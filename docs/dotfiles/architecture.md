@@ -99,10 +99,11 @@ Every command that changes the home folder goes through the same six steps, in t
 2. **Check.** Refuse when the pieces or the source cannot be read, or when the local, state, or backup folder is really inside a git checkout. A missing answer never means "remove it".
 3. **Show and ask.** One list holds every file that would be added, changed, or removed, with what it would change beside it (D-DOT-025, D-DOT-023). Then a summary, and one typed yes for all of it. Stopping here changes nothing.
    - A file in the way or changed here is answered in the list: take the shared one, or keep mine. Without an answer it stays the owner's.
-   - An update (CH-06) opens the same list with only what changed.
-4. **Back up.** Save every file about to be replaced or removed into one dated archive. No archive, no change.
+   - An update opens the same list, with what is new in words as its first row (D-DOT-031).
+4. **Back up.** Save every file about to be updated, replaced, or removed into one dated archive. No archive, no change.
 5. **Write.** chezmoi writes the accepted files, then all the others, and leaves alone any file in the way that was not accepted.
 6. **Remove.** Take out files of pieces now off, when they are unchanged since chezmoi wrote them. Name the rest, and any saved copy of what was there before, with the command that brings it back.
+   - One that a job here uses stays: a timer, a service, a cron job, or a program that starts with the session.
    - Files under a name the setup had before go here too, when the owner says so and nothing here reads them any more (D-DOT-024).
 
 | Command | Does | Built in |
@@ -110,14 +111,19 @@ Every command that changes the home folder goes through the same six steps, in t
 | `dots status`, `dots diff` | Says what differs here, what is still waiting from an update, and whether this machine is behind; shows a change | CH-01 |
 | `dots` | Opens the menu with today's choices ticked | CH-03, CH-04 |
 | `dots apply` | Puts the saved choices in place. With `--unattended` it asks nothing, leaves each file in the way, and lists them | CH-03 |
-| `dots update` | Fetches, shows the plan from the new version, and moves the checkout only after the yes. Then the new script carries on | CH-06 |
-| `dots restore` | Lists the backups, and brings back the files named, asking first when one was edited since | CH-06 |
-| `dots remove` | Takes the whole setup out | CH-06 |
+| `dots update` | Fetches, shows what the new version changes, and moves the clone only after the yes | CH-06 |
+| `dots restore` | Lists the saved copies with their files, and brings back the ones ticked or named (D-DOT-030). It says when one was edited since | CH-06 |
+| `dots remove` | Takes out every file dots put here that nobody changed since. Local settings, saved copies, and programs stay | CH-06 |
 | `dots check` | The health check | CH-07 |
 | `dots share` | From a changed file to a pull request | CH-08 |
 | `dots adopt` | Brings in a machine on the old layout: links become real files first, then each difference is kept, shared, or dropped | CH-09 |
 | `dots list`, `dots keys`, `dots run` | The catalogue, the shortcuts, and the helper scripts | CH-10, CH-12, CH-14 |
 
+- **The new version runs the update.** `dots update` unpacks it beside the clone and starts it from there, so its own rules read its own files. That is what lets a machine catch up over a change of the layout. The words `update --from <clone> <commit>` start it, so they can never change.
+- **The clone moves after the copy is saved** and before any file is written, out of reach of Ctrl-C. When git cannot finish, the clone goes back to how it was. When the power goes in between, the next run of `dots` names the command that sets it right.
+- **Jobs.** A file counts as used when a job names it with the home folder or the clone before it, or names its folder and its name. The scripts that go and that no job was found for are named before the yes.
+- **A stopped run** leaves a note in `~/.local/state/dotfiles`. `dots status` says so. The next run finishes a set-up, an update, or a removal, and makes each file of a restore whole.
+- **A restored file is the owner's.** The next run asks about it, also when it is as `dots` once wrote it.
 - **Which chezmoi options.** Writing without questions needs `--less-interactive`, `--error-on-conflict`, and `--keep-going` together. Without the first, chezmoi replaces files it never wrote and says nothing.
 - **A link to a folder** in the way, such as a linked `~/.config`, is treated as the folder it leads to and never replaced.
 - **What was put here** is chezmoi's own record, with a checksum for each file. The script keeps no second copy.

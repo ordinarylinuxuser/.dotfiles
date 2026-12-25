@@ -22,15 +22,15 @@ case_old_files_stay_when_something_fails() {
 # Every way a shell may still read an old file keeps it, and what no shell reads does not
 case_old_files_and_their_readers() {
     old_files; quietly >/dev/null || die "set-up failed"; cp -a ~ /tmp/ready
-    again() { find ~ -mindepth 1 -delete; cp -a /tmp/ready/. ~; }
+    afresh() { find ~ -mindepth 1 -delete; cp -a /tmp/ready/. ~; }
     for place in .oh-my-zsh/custom/mine.zsh .zshrc.d/10.zsh .config/shell/common .aliases .bashrc; do for text in 'source ~/.aliases.zsh' 'for f in ~/.*.zsh(N); do source $f; done' 'for f in ~/.{aliases,hist.conf}.zsh; do . $f; done' 'for f in aliases; do source ~/.$f.zsh; done' 'source $HOME/.alias*' $'print "caf\xe9"; source ~/.aliases.zsh'; do
-        again; write ~/"$place" '# a comment' "$text"; out=$(quietly); says "$out" ".aliases.zsh, named in ~/$place"
+        afresh; write ~/"$place" '# a comment' "$text"; out=$(quietly); says "$out" ".aliases.zsh, named in ~/$place"
     done; done
-    again; ln -sf ~/.aliases.zsh ~/.config/zsh/more.zsh; says "$(quietly)" '.aliases.zsh, named in ~/.config/zsh/more.zsh'
-    again; ln -s ../zsh ~/.config/zsh/loop; out=$(quietly) || die "a loop of links ends the run: $out"; says "$out" 'can be searched'
-    again; write "$LOCAL/leave-out" '.config/zsh/pieces/aliases.zsh'; says "$(quietly)" '.aliases.zsh, since ~/.config/zsh/pieces/aliases.zsh is not the shared one here'
-    for place in .zsh_history .zshrc.pre-oh-my-zsh .config/zsh/.zsh_history .zshrc.bak; do again; write ~/"$place" 'source ~/.aliases.zsh'; says "$(quietly)" '.aliases.zsh, which differs from'; done
-    again; rm ~/.aliases.zsh ~/.fzf.conf.zsh; mkdir -m 000 ~/.config/zsh/closed; out=$(quietly) || die "a closed folder ends the run: $out"; says_not "$out" 'Old files'
+    afresh; ln -sf ~/.aliases.zsh ~/.config/zsh/more.zsh; says "$(quietly)" '.aliases.zsh, named in ~/.config/zsh/more.zsh'
+    afresh; ln -s ../zsh ~/.config/zsh/loop; out=$(quietly) || die "a loop of links ends the run: $out"; says "$out" 'can be searched'
+    afresh; write "$LOCAL/leave-out" '.config/zsh/pieces/aliases.zsh'; says "$(quietly)" '.aliases.zsh, since ~/.config/zsh/pieces/aliases.zsh is not the shared one here'
+    for place in .zsh_history .zshrc.pre-oh-my-zsh .config/zsh/.zsh_history .zshrc.bak; do afresh; write ~/"$place" 'source ~/.aliases.zsh'; says "$(quietly)" '.aliases.zsh, which differs from'; done
+    afresh; rm ~/.aliases.zsh ~/.fzf.conf.zsh; mkdir -m 000 ~/.config/zsh/closed; out=$(quietly) || die "a closed folder ends the run: $out"; says_not "$out" 'Old files'
 }
 case_a_start_file_outside_the_home_folder() { # ZDOTDIR can be anywhere
     old_files; quietly >/dev/null || die "not set up"; write /tmp/zd/.zshrc 'source ~/.aliases.zsh'; export ZDOTDIR=/tmp/zd; says "$(quietly)" '.aliases.zsh, named in /tmp/zd/.zshrc'

@@ -9,9 +9,15 @@ umask 022
 {
     HOME=${HOME%/}
     REPO=$(dirname "$(dirname "$(readlink -f "$0")")")
+    # The clone on this machine. An update runs from a copy of the new version, beside it.
+    CHECKOUT=$REPO
+    NEWEST=''
+    ASKED_ALREADY=no
+    COMMAND=${1:-menu}
     CONFIG=$HOME/.config/dotfiles/chezmoi.toml
     LOCAL=$HOME/.config/dotfiles/local
     RECORD=$HOME/.local/state/dotfiles/chezmoi.db
+    STATE=$HOME/.local/state/dotfiles
     BACKUPS=$HOME/.local/share/dotfiles/backups
     REAL_HOME=$(readlink -f "$HOME")
     WORK=$(mktemp -d) || exit 1
@@ -19,11 +25,23 @@ umask 022
     CHECKOUTS=()
     UNATTENDED=no
 }
-trap 'rm -rf "$WORK"' EXIT
+# A saved folder can hold one that is write-protected, and nothing of it may stay behind
+clean_up() { rm -rf -- "${WORK:?}" 2>/dev/null || { chmod -R u+rwX -- "$WORK"; rm -rf -- "${WORK:?}"; }; }
+trap clean_up EXIT
 
 fail() { # a name in the message can hold anything, and must not draw on the terminal
     printf 'dots: %s\n' "${1//[^[:print:]$'\n']/?}" >&2
     exit 1
+}
+
+# A part of dots is not there or is not whole. That is so when the power went while git moved the
+# clone, so this needs no other part.
+cannot_start() {
+    local from to
+    if read -r from to 2>/dev/null < "$STATE/moving"; then
+        fail "the last update was cut off while git moved $REPO from ${from:0:7}. To set that right, and lose what you changed in that folder since: rm -f $REPO/.git/index.lock; git -C $REPO reset --hard $to. Then: $REPO/bin/dots apply"
+    fi
+    fail "a part of dots is missing in $REPO. To see what changed there: git -C $REPO status"
 }
 
 usage() {
@@ -33,6 +51,10 @@ Usage: dots [command]
   (none)        The menu: choose the pieces of the setup, and put them in place
   apply         Put the pieces chosen before in place again. With --unattended it asks
                 nothing, and leaves each file that needs an answer
+  update        Bring the newest version of the setup here, after showing what it changes
+  restore       Bring back files from the copies saved before each run. With names it goes
+                straight to those: dots restore [--from copy] [file...]
+  remove        Take the whole setup out of this machine again
   status        What differs on this machine, and whether it is behind
   diff [file]   The change itself, for one file or for all of them
   help          This text
@@ -45,27 +67,37 @@ TEXT
 # An option of tar set by somebody could leave files out of a backup
 unset TAR_OPTIONS
 # shellcheck source=lib/dots/terminal.sh
-source "$REPO/lib/dots/terminal.sh" || exit 1
+source "$REPO/lib/dots/terminal.sh" || cannot_start
 # shellcheck source=lib/dots/work-lists.sh
-source "$REPO/lib/dots/work-lists.sh" || exit 1
+source "$REPO/lib/dots/work-lists.sh" || cannot_start
 # shellcheck source=lib/dots/chezmoi.sh
-source "$REPO/lib/dots/chezmoi.sh" || exit 1
+source "$REPO/lib/dots/chezmoi.sh" || cannot_start
 # shellcheck source=lib/dots/compare.sh
-source "$REPO/lib/dots/compare.sh" || exit 1
+source "$REPO/lib/dots/compare.sh" || cannot_start
 # shellcheck source=lib/dots/pieces.sh
-source "$REPO/lib/dots/pieces.sh" || exit 1
+source "$REPO/lib/dots/pieces.sh" || cannot_start
 # shellcheck source=lib/dots/programs.sh
-source "$REPO/lib/dots/programs.sh" || exit 1
+source "$REPO/lib/dots/programs.sh" || cannot_start
 # shellcheck source=lib/dots/tree.sh
-source "$REPO/lib/dots/tree.sh" || exit 1
+source "$REPO/lib/dots/tree.sh" || cannot_start
 # shellcheck source=lib/dots/list.sh
-source "$REPO/lib/dots/list.sh" || exit 1
+source "$REPO/lib/dots/list.sh" || cannot_start
 # shellcheck source=lib/dots/old-files.sh
-source "$REPO/lib/dots/old-files.sh" || exit 1
+source "$REPO/lib/dots/old-files.sh" || cannot_start
 # shellcheck source=lib/dots/reports.sh
-source "$REPO/lib/dots/reports.sh" || exit 1
+source "$REPO/lib/dots/reports.sh" || cannot_start
+# shellcheck source=lib/dots/questions.sh
+source "$REPO/lib/dots/questions.sh" || cannot_start
+# shellcheck source=lib/dots/jobs.sh
+source "$REPO/lib/dots/jobs.sh" || cannot_start
+# shellcheck source=lib/dots/update.sh
+source "$REPO/lib/dots/update.sh" || cannot_start
+# shellcheck source=lib/dots/restore.sh
+source "$REPO/lib/dots/restore.sh" || cannot_start
+# shellcheck source=lib/dots/remove.sh
+source "$REPO/lib/dots/remove.sh" || cannot_start
 # shellcheck source=lib/dots/change.sh
-source "$REPO/lib/dots/change.sh" || exit 1
+source "$REPO/lib/dots/change.sh" || cannot_start
 
 if [ -t 1 ]; then set_colours; else NO_COLOR=1 set_colours; fi
 
@@ -86,6 +118,16 @@ case ${1:-menu} in
         esac
         apply_again
         ;;
+    update)
+        # The second form is how an older version starts the new one, so it can never change
+        case ${2:-} in
+            '') update ;;
+            --from) [ $# = 4 ] || fail "dots update takes no more words"; carry_on "$3" "$4" ;;
+            *) usage >&2; fail "no such option: $2" ;;
+        esac
+        ;;
+    restore) shift; restore "$@" ;;
+    remove) [ $# = 1 ] || { usage >&2; fail "dots remove takes the whole setup out, and no names"; }; remove_setup ;;
     status) status ;;
     diff) shift; diffs "$@" ;;
     *) usage >&2; fail "no such command: $1" ;;

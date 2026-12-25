@@ -22,28 +22,37 @@ show_restarts() {
 }
 
 # What the owner had where a file has now been removed: the newest copy that was theirs, and not
-# one of dots itself, with the command that brings it back. That command never replaces a file.
+# one of dots itself, with the command that brings it back.
 show_what_was_before() {
-    local archive path yours
-    local -A gone=() found=()
+    local archive path yours left
+    # The files that are gone, and for each of them and of its folders, which files that is about
+    local -A gone=() found=() about=()
     empty broken
     while IFS= read -r path; do
-        if [ ! -e "$HOME/$path" ] && [ ! -L "$HOME/$path" ]; then gone[$path]=1; fi
+        [ ! -e "$HOME/$path" ] && [ ! -L "$HOME/$path" ] || continue
+        gone[$path]=1 yours=$path
+        while true; do
+            about[$yours]+=$path$'\n'
+            [[ $yours == */* ]] || break
+            yours=${yours%/*}
+        done
     done < "$WORK/remove"
+    left=${#gone[@]}
     [ ${#gone[@]} -gt 0 ] || return 0
     if ! find -H "$BACKUPS" -maxdepth 1 -name '*.tar.yours' -type f > "$WORK/archives" || ! sort -r -o "$WORK/archives" "$WORK/archives"; then
         echo "Could not look for what you had before, in ${BACKUPS/#"$HOME"/\~}."
         return 0
     fi
     while IFS= read -r archive; do
+        [ "$left" -gt 0 ] || break
         archive=${archive%.yours}
         [ -e "$archive" ] || continue
         empty hits
         while IFS= read -r yours; do
-            [ ! -e "$HOME/$yours" ] && [ ! -L "$HOME/$yours" ] || continue
-            for path in "${!gone[@]}"; do
-                if [ "${gone[$path]}" = 1 ] && [[ $path == "$yours" || $path == "$yours"/* ]]; then note hits "$yours"; break; fi
-            done
+            [ -n "${about[$yours]-}" ] && [ ! -e "$HOME/$yours" ] && [ ! -L "$HOME/$yours" ] || continue
+            while IFS= read -r path; do
+                if [ "${gone[${path:-none}]-}" = 1 ]; then note hits "$yours"; break; fi
+            done <<< "${about[$yours]}"
         done < "$archive.yours"
         [ -s "$WORK/hits" ] || continue
         if ! tar -tf "$archive" >/dev/null 2>&1; then
@@ -52,12 +61,14 @@ show_what_was_before() {
         fi
         while IFS= read -r yours; do
             found[$archive]+=" $(printf %q "$yours")"
-            for path in "${!gone[@]}"; do [[ $path != "$yours" && $path != "$yours"/* ]] || gone[$path]=found; done
+            while IFS= read -r path; do
+                if [ "${gone[${path:-none}]-}" = 1 ]; then gone[$path]=found left=$((left - 1)); fi
+            done <<< "${about[$yours]}"
         done < "$WORK/hits"
     done < "$WORK/archives"
     say_list "These saved copies cannot be read, and may hold a newer file of yours:" "$WORK/broken"
     [ ${#found[@]} -gt 0 ] || return 0
     echo "${BOLD}What you had before is still saved. To bring it back:$PLAIN"
-    for archive in "${!found[@]}"; do printf '  tar -xkf %q -C ~%s\n' "$archive" "${found[$archive]}"; done
+    for archive in "${!found[@]}"; do printf '  %s restore --from %s%s\n' "$(dots_name)" "$(basename "$archive" .tar)" "${found[$archive]}"; done
     echo
 }

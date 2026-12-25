@@ -11,6 +11,8 @@ What the person waits for, and the most it may take on the computer the product 
 | A new shell is ready | 200 ms (D-DOT-019) | Not measured by a check yet; CH-07 adds one |
 | `dots status` answers, network aside | 1 s | `case_status_is_quick` in `tests/dots/cases/quick.sh`, with every file different and 2,000 packages |
 | The list of `dots` shows, network aside | 3 s, with 500 files that differ | `case_the_list_is_quick` in `tests/dots/cases/quick.sh` |
+| `dots restore` shows its list, or its question | 8 s, with 300 saved copies | `case_restore_many_copies` in `tests/dots/cases/restore.sh` |
+| What was there before is looked up at the end of a run | 5 s, with 100 saved copies | `case_the_way_back_is_quick` in `tests/dots/cases/pieces.sh` |
 
 ## How large the data gets
 
@@ -20,7 +22,8 @@ Each kind of data that grows with use, how much a typical person has, and the mo
 | --- | --- | --- |
 | Files the setup manages | About 60 | 500 |
 | Installed packages, listed once by `dots status` and `dots` | 1,500 | 2,000 |
-| Dated backups of replaced files | A few a month, small | Hundreds; none is deleted by itself |
+| Dated backups of replaced files | A few a month, about 100 KB each | Hundreds, and one can hold a whole folder; none is deleted by itself |
+| Timers, services, and cron jobs, read when a file goes | About 50 | Not measured yet |
 | Server backup sources | Not measured yet | Not measured yet |
 
 ## Hot paths
@@ -32,6 +35,8 @@ Each path that runs often, on a lot of data, or while the person waits. Files ar
 | Shell start | `.zshrc`, `.*.zsh`, `.bash_profile`, `home/dot_bash_profile`, `home/dot_zshrc`, `home/dot_config/zsh/**` | Every new terminal | Shell config and completions | A new shell is ready | `PERF-` |
 | `dots status` | `bin/dots`, `lib/dots/**` | When the owner asks | Every managed file, once each | `dots status` answers | `PERF-LOOP` |
 | `dots`, `dots apply` | `bin/dots`, `lib/dots/**` | When the owner sets up or changes a machine | Every managed file, and each start file of the shell when old files are there | The list of `dots` shows | `PERF-LOOP` |
+| `dots restore` | `lib/dots/restore.sh` | When the owner wants a file back | Every saved copy, or with names only those files | `dots restore` shows its list | `PERF-LOOP` |
+| `dots update`, `dots remove` | `lib/dots/**` | When the owner asks | As `dots apply`, and the jobs | The list of `dots` shows | `PERF-LOOP` |
 | Server backups | `scripts/server_backup/**` | On timers | Whole service folders | None set | `PERF-` |
 
 ## Known costs
@@ -42,3 +47,6 @@ Each cost accepted for now, with why and what would remove it. A cost listed her
 - **Taking the shared files one by one.** chezmoi is started once for each file of the owner's that is replaced, so 60 files take about 1.5 s. Each is looked at just before it goes, which protects an edit made during the run.
 - **Taking files out one by one.** chezmoi is started once for each file that is removed, since it cannot forget several at once. Turning off a piece of 24 files takes about 0.6 s.
 - **Local settings in `dots status`.** Four small programs are started for each file in `~/.config/dotfiles/local`, to show its notes. A machine has a handful.
+- **Looking at taken files several times.** Each file that is replaced is looked at before the question, after it, after it is saved, and just before it goes, with about nine small programs in all. That is a second for 60 files, and it is what protects an edit made during the run.
+- **Reading the choice of pieces.** chezmoi is started 7 to 12 times for it, about 0.2 to 0.3 s.
+- **Looking for jobs.** Each line of each job is held against each file that goes. Only `dots remove` has hundreds of those.

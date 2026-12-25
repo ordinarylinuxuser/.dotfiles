@@ -36,6 +36,12 @@ sudo pacman -S --needed git chezmoi fzf diffutils && git clone https://github.co
 
 It suggests the pieces that suit the machine, shows every file it would add, replace, or remove, and asks about each of yours that is in the way. Nothing changes before you say yes, and what it replaces is saved in `~/.local/share/dotfiles/backups/`. At the end it offers to install the programs your pieces still need: `y` for those, `a` for the useful ones too, and Enter for nothing. Run `dots` again to change the choice. Until the first run is done, and when `~/.dotfiles` is there already, start it with `~/.dotfiles/bin/dots`.
 
+## Update, go back, and remove
+
+- `dots update` brings the newest version. It shows what is new and what changes here, and does nothing before you say yes.
+- `dots restore` brings back files from the copies that each run saves first. You pick them from a list, or name them: `dots restore .zshrc`.
+- `dots remove` takes the setup out again. Your local settings, the files you changed, the saved copies, and the programs stay.
+
 ## See what is different on a machine
 
 `bin/dots status` lists what differs from the shared setup, and `bin/dots diff` shows the changes. Neither changes a file. It needs chezmoi: `sudo pacman -S chezmoi`.

@@ -52,11 +52,11 @@ flowchart TD
   askForUpdate --> online{Network there?}
   online -- no --> stayAsItWas
   online -- yes --> showWhatWillChange
-  showWhatWillChange --> goAhead{Go ahead?}
+  showWhatWillChange --> clash{Does it clash with a change here?}
+  clash -- yes --> chooseVersion --> goAhead{Go ahead?}
+  clash -- no --> goAhead
   goAhead -- no --> nothingChanged
-  goAhead -- yes --> clash{Does it clash with a change here?}
-  clash -- yes --> chooseVersion --> applyUpdate
-  clash -- no --> applyUpdate
+  goAhead -- yes --> saveCopies --> applyUpdate
   applyUpdate --> removeWhatWasTakenOut
   removeWhatWasTakenOut --> askAboutNewPieces
   askAboutNewPieces --> checkHealth

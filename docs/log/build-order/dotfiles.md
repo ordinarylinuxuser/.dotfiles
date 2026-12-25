@@ -18,11 +18,6 @@ Done: the new layout in `home/`, `dots status` and `dots diff`, and the sandbox 
 
 Done: history search, copying, and sessions. Three old files got their fixes too, since no machine has edits of its own in them. The rest is in `home/` only and arrives with CH-09.
 
-### CH-05
-
-- **Reuses.** The programs listed in CH-03. It adds versions that are too old, where each program comes from, and installing after a yes.
-- **Needs care.** Its tests use a stand-in for the package manager and never the real one.
-
 ### CH-06
 
 - **Reuses.** The list from CH-03, which already has rows for what an update changes and takes out.

@@ -41,6 +41,10 @@ None.
 
 None.
 
+## CH-06: Safe updates and saved copies
+
+None.
+
 ## Not tied to a chunk yet
 
 | ID | Question | Needs | From | Story | Raised |

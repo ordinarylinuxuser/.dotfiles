@@ -10,7 +10,7 @@ case_set_up_a_server() {
     [ ! -e ~/.config/alacritty ] && [ ! -e ~/.config/environment.d/ssh_askpass.conf ] || die "a desktop piece arrived"
     # The first run's record is what later tells an update from a change made here
     echo '# newer' >> $WORK/home/dot_zshrc; mv /tmp/away $UP; commit two; git -C "$DOTFILES" pull -q; says "$(dots status)" $'Waiting from an update:\n  .zshrc'; quietly >/dev/null || die "the update did not arrive by itself"
-    says "$(dots status)" 'Nothing differs'; [ "$(readlink -f ~/.local/bin/dots)" = "$DOTFILES/bin/dots" ] || die "dots is not on the path"; [ -z "$(backups)" ] || die "a backup of nothing"
+    says "$(dots status)" 'Nothing differs'; [ "$(readlink -f ~/.local/bin/dots)" = "$DOTFILES/bin/dots" ] || die "dots is not on the path"; [ "$(tar -tf "$(backups)")" = .zshrc ] || die "not what the update replaced: $(backups)"
     [ "$(stat -c %a ~/.config/dotfiles ~/.config/dotfiles/chezmoi.toml ~/.local/share/dotfiles/backups | tr '\n' ' ')" = '700 600 700 ' ] || die "others can read what dots keeps"
 }
 case_guesses() {
