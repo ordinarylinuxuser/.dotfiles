@@ -4,13 +4,13 @@
   "D-DOT": 22,
   "D-ST": 5,
   "DOT": 21,
-  "ERR": 11,
-  "MOD": 20,
+  "ERR": 15,
+  "MOD": 21,
   "NAME": 1,
   "PERF": 8,
   "Q": 11,
-  "SEC": 22,
+  "SEC": 23,
   "STD": 8,
-  "TEST": 3,
+  "TEST": 4,
   "UI": 4
 }
