@@ -20,22 +20,17 @@ Done: history search, copying, and sessions. Three old files got their fixes too
 
 ### CH-03
 
-- **Why here.** The menu writes down choices, and a separate step carries them out. The later chunks reuse both.
-- **Stand-in.** A clean Arch container for the first start, and made-up machine facts for the guesses.
-- **Removal.** The steps can add, replace, and remove. Removing takes out only files unchanged since they were put there, and is tested with a made-up piece taken out of the saved choices.
-- **Riskiest chunk.** It writes the six steps every later command uses. Its tests put a file, a folder, a dead link, and a linked `~/.config` in the way, stop at each question and at each step, and run with no terminal.
-- **First real use.** At the end, the owner sets up the virtual machine with it, after a snapshot. Each later chunk is tried there before it is done. This does not finish DOT-10, which CH-09 ships whole.
-- **Folders keep their modes.** chezmoi sets the mode of a folder that is already there, so a private `~/.config` would open up. Writing only files and links avoids it, and a test checks.
-- **Leaves behind.**
-  - The list of pieces, with each one's files and programs, a check that every shared file belongs to one, and a check for a missing program.
-  - The six steps, with the dated backup, and chezmoi's record of what it wrote.
+Built: the menu and its guesses, the list of pieces, and the six steps with their backup. Two attacks by agents that did not write it found what its tests now hold.
+
+- **First real use.** The owner sets up the virtual machine with it, after a snapshot. Each later chunk is tried there before it is done. This does not finish DOT-10, which CH-09 ships whole.
+- **Look at first there.** How the menu reads on a real screen, and the README's one line on a clean Arch install. The menu ran with the real gum in a test only, and the one line not at all.
 
 ### CH-04
 
 - **The largest change to the shell.** `.zshrc` holds many pieces in one file today, and DOT-07 needs them apart. CH-01 already moved seven of its files to `~/.config/zsh/pieces/`. The Ctrl-R keys sit with the history settings and belong with fzf.
 - **The old file stays.** The split shell is built in new files, and the old `.zshrc` is untouched until CH-09 switches a machine over.
 - **Reuses.** The remove step and the backups from CH-03. It names the saved copy of what was there before a piece, with the command that brings it back.
-- **Retired and new pieces.** A piece the repo no longer lists counts as turned off. A new one is asked about once.
+- **Retired and new pieces.** A piece the repo no longer lists counts as turned off. The menu says so already; `dots apply` still refuses, since it cannot tell a retired name from a mistyped one. A renamed piece needs its old name in the list. A new one is asked about once.
 
 ### CH-05
 

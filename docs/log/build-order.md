@@ -6,7 +6,7 @@ The order every area's stories are built in, chunk by chunk. How it is made, and
 
 | Area | Stories | Frames | Architecture | Build |
 | --- | --- | --- | --- | --- |
-| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | In progress 2026-12-25: CH-01 and CH-02 done; next CH-03 |
+| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | In progress 2026-12-25: CH-03 waits on its first real run; next CH-04 |
 
 ## Chunks
 
@@ -16,7 +16,9 @@ None.
 
 ### Waiting
 
-None.
+| Chunk | Title | Who | Stories | Area | What it builds | Waits on | Likely new libraries | Status | Detail |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| CH-03 | Set-up menu with a preview | developer | DOT-05, DOT-06 | dotfiles | The menu, its guesses, saved choices, the preview, and a saved copy before each change | CH-01 | gum (D-ST-003) | Waiting | Built 2026-12-25. Left: the owner's first run on the virtual machine, after a snapshot |
 
 ### Not started
 
@@ -24,7 +26,6 @@ In build order, checked against the architecture on 2026-12-25. CH-05 and CH-06 
 
 | Chunk | Title | Who | Stories | Area | What it builds | Waits on | Likely new libraries | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| CH-03 | Set-up menu with a preview | developer | DOT-05, DOT-06 | dotfiles | The menu, its guesses, saved choices, the preview, and a saved copy before each change | CH-01 | gum (D-ST-003) | Not started |
 | CH-04 | Pieces on and off | developer | DOT-07 | dotfiles | Switching one piece without touching the others, and the shell split into pieces | CH-03 | None | Not started |
 | CH-05 | What a piece needs | developer | DOT-08 | dotfiles | Missing programs named and installed after a yes, and the private values still needed | CH-04 | None | Not started |
 | CH-06 | Safe updates and saved copies | developer | DOT-09, DOT-19 | dotfiles | An update that never damages a live file, bringing saved files back, and removing the whole setup | CH-04 | None | Not started |

@@ -22,3 +22,4 @@ cf7037b0be2e8c5baa8e13d2e0eeb90a5352d19ad65bd0caf19e699aad1c2757	.helm.completio
 09f767d7666e0d42c7a22fcd28459ed6426927c64b2279540903c015d3114399	.aliases.zsh	moved to ~/.config/zsh/pieces/aliases.zsh
 28471d2a7cad2202c34ebee7515ab34eea1b9db97c2a2a8560c0cff7104c0e42	.hist.conf.zsh	moved to ~/.config/zsh/pieces/history.zsh
 33966dd1bed63d9de36fc80c15786c093837f8ca0bb701739a520337a1ca5e88	.config/tmux/sesh-list.sh	is replaced by sesh's own picker (D-ST-005)
+689a1badfe56724de4a75d511181cc431a58123ab0bafd27c690fa5d7cbd9a3c	.bash_profile	loads nvm only when it is there, and drops Fedora (D-DOT-015)

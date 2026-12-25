@@ -1,3 +1,15 @@
-{{- /* Files this machine leaves out: one path or pattern on a line, # starts a note. */ -}}
+{{- /* The files of each piece that is off. Before any are chosen, every piece counts as on. */ -}}
+{{- if hasKey . "pieces" }}
+{{- range $name, $piece := .piece }}
+{{- if not (or (get $piece "always") (has $name $.pieces)) }}
+{{- range $piece.files }}
+{{ . }}
+{{ . }}/**
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{/* Files this machine leaves out: one path or pattern on a line, # starts a note. */ -}}
 {{- $leaveOut := joinPath .chezmoi.homeDir ".config/dotfiles/local/leave-out" -}}
-{{- if stat $leaveOut }}{{ include $leaveOut }}{{ end }}
+{{- if stat $leaveOut }}
+{{ include $leaveOut }}{{ end }}

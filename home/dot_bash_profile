@@ -20,9 +20,5 @@ export LIBVIRT_DEFAULT_URI='qemu:///system'
 export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$HOME/go/bin:$HOME/.cargo/bin:$PATH
 
 if grep -q '^ID=arch$' /etc/os-release; then
-    source /usr/share/nvm/init-nvm.sh # for arch
-fi
-
-if grep -q '^ID=fedora$' /etc/os-release; then
-    source $HOME/.nvm/init-nvm.sh # for fedora
+    [ -f /usr/share/nvm/init-nvm.sh ] && source /usr/share/nvm/init-nvm.sh # for arch
 fi

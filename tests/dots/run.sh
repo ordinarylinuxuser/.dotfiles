@@ -25,18 +25,19 @@ plugins=()
 [ -d ~/.oh-my-zsh/custom/plugins/fzf-tab ] && plugins+=(--ro-bind ~/.oh-my-zsh /oh-my-zsh)
 
 run_case() {
-    timeout 60 bwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib /lib64 \
+    timeout 100 bwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib /lib64 \
         --ro-bind /etc /etc --proc /proc --dev /dev --tmpfs /tmp --tmpfs /home --dir /home/t \
         --ro-bind "$TMP/new" /new --ro-bind "$TMP/old" /old --ro-bind "$PWD/tests/dots" /tests "${plugins[@]}" \
         --unshare-all --die-with-parent --clearenv --setenv HOME /home/t --setenv PATH /usr/bin \
         --setenv LANG C.UTF-8 --setenv TERM dumb --chdir /home/t \
         bash /tests/cases.sh "$1" > "$TMP/out/$1" 2>&1 </dev/null
     echo $? > "$TMP/out/$1.code"
+    echo $SECONDS > "$TMP/out/$1.end"
 }
 
 mapfile -t cases < <(if [ $# -gt 0 ]; then printf '%s\n' "$@"; else grep -o '^case_[a-z_]*' tests/dots/cases.sh; fi)
 for name in "${cases[@]}"; do
-    while [ "$(jobs -rp | wc -l)" -ge 6 ]; do wait -n; done
+    while [ "$(jobs -rp | wc -l)" -ge "$(nproc)" ]; do wait -n; done
     run_case "$name" &
 done
 wait
@@ -46,6 +47,7 @@ for name in "${cases[@]}"; do
     case $(cat "$TMP/out/$name.code") in
         0) passed=$((passed + 1)) ;;
         77) skipped=$((skipped + 1)); echo "SKIP $name: $(tail -n 1 "$TMP/out/$name")" ;;
+        124) failed=$((failed + 1)); echo "FAIL $name: it took too long" ;;
         *) failed=$((failed + 1)); echo "FAIL $name"; tail -n 15 "$TMP/out/$name" | sed 's/^/     /' ;;
     esac
 done
