@@ -26,8 +26,18 @@
     stow .
     ```
 
+## Set up a machine with the new layout
+
+Not for a machine that is linked with stow yet: `dots` refuses there. On a new Arch machine:
+
+```sh
+sudo pacman -S --needed git chezmoi gum diffutils && git clone https://github.com/ordinarylinuxuser/.dotfiles ~/.dotfiles && ~/.dotfiles/bin/dots
+```
+
+It suggests the pieces that suit the machine, shows every file it would add, replace, or remove, and asks about each of yours that is in the way. Nothing changes before you say yes, and what it replaces is saved in `~/.local/share/dotfiles/backups/`. Run `dots` again to change the choice. Until the first run is done, and when `~/.dotfiles` is there already, start it with `~/.dotfiles/bin/dots`.
+
 ## See what is different on a machine
 
 `bin/dots status` lists what differs from the shared setup, and `bin/dots diff` shows the changes. Neither changes a file. It needs chezmoi: `sudo pacman -S chezmoi`.
 
-Settings for one machine only go in `~/.config/dotfiles/local/`, which git never sees. The new layout in `home/` reads them; it is not in use yet. The table in [the architecture](docs/dotfiles/architecture.md#local-settings) says which file is for which program.
+Settings for one machine only go in `~/.config/dotfiles/local/`, which git never sees. The new layout in `home/` reads them. The table in [the architecture](docs/dotfiles/architecture.md#local-settings) says which file is for which program.

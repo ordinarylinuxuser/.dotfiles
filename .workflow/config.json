@@ -60,7 +60,7 @@
         },
         {
           "name": "shellcheck",
-          "run": "git ls-files -z --cached --others --exclude-standard '*.sh' bin/dots .bash_profile home/dot_bash_profile | xargs -0 shellcheck -s bash -f gcc > $SCAN/shellcheck.txt"
+          "run": "git ls-files -z --cached --others --exclude-standard '*.sh' bin/dots .bash_profile home/dot_bash_profile | xargs -0 shellcheck -x -s bash -f gcc > $SCAN/shellcheck.txt"
         }
       ],
       "deps": [

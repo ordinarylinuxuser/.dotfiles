@@ -27,7 +27,7 @@ publish() { # a new shared version, from a folder
 }
 commit() { git -C $WORK add -A -f; git -C $WORK commit -qm "$1"; git -C $WORK push -q origin HEAD:master; }
 
-apply() { # what dots apply will do in CH-03, without its questions
+apply() { # chezmoi on its own: a quick way to a home with everything in place, for the cases about looking
     chezmoi --source "$DOTFILES" --config "$HOME/.config/dotfiles/chezmoi.toml" \
         --persistent-state "$HOME/.local/state/dotfiles/chezmoi.db" --force apply "$@"
 }
@@ -203,9 +203,17 @@ driver() { tmux -L driver -f /dev/null "$@"; }
 window() { driver new-session -d -s "$1" -x 150 -y 40 "${@:2}" || die "no window"; driver set -s set-clipboard on; }
 press() { driver send-keys -t "$1" "${@:2}"; }
 types() { driver send-keys -t "$1" -l -- "$2"; }
-prompt() { local _; for _ in $(seq 40); do types "$1" 'echo $((40+2))ok'; press "$1" Enter; sleep 0.25; [[ $(screen "$1") != *42ok* ]] || return 0; done; die "no prompt in $1:"$'\n'"$(screen "$1")"; } # the shell reads keys now
+prompt() { # the shell reads keys now, and has done all that was typed while it started
+    local _
+    for _ in $(seq 40); do
+        types "$1" 'echo $((40+2))ok'; press "$1" Enter; sleep 0.25
+        [[ $(screen "$1") != *42ok* ]] || { types "$1" 'echo $((40+3))ok'; press "$1" Enter; until_shows "$1" 43ok; sleep 0.2; return 0; }
+    done
+    die "no prompt in $1:"$'\n'"$(screen "$1")"
+}
 screen() { driver capture-pane -p -t "$1"; }
 until_shows() { local _; for _ in $(seq 150); do [[ $(screen "$1") == *"$2"* ]] && return; sleep 0.1; done; die "'$2' never showed in $1:"$'\n'"$(screen "$1")"; }
+said() { driver capture-pane -p -S - -t "$1"; } # all of it, also what scrolled away
 until_true() { local _; for _ in $(seq 150); do eval "$1" && return; sleep 0.1; done; die "never came true: $1"; }
 sessions() { tmux list-sessions -F '#{session_name}' 2>/dev/null | sort | tr '\n' ' '; }
 # Programs that record what they were given, in place of the real ones
@@ -296,17 +304,13 @@ case_windows_opened_at_once() { set_up; for name in a b c d; do terminal $name &
 outlives() { # what is typed, and what shows that it runs
     terminal one; until_true '[ "$(clients Home)" = 1 ]'; terminal two; until_true '[ "$(how_many)" = 2 ]'; prompt two
     press two "$1" Enter; until_true "$2"; eval "${3:-}"; driver kill-session -t two; sleep 1.2; [ "$(how_many)" = 2 ] || die "it ended with its window: $1"
-    tmux kill-server; driver kill-server; sleep 0.3
 }
-case_running_work_outlives_its_window() {
-    set_up; write /tmp/job '#!/bin/bash' 'touch /tmp/started' 'sleep 30; echo done'; chmod +x /tmp/job
-    outlives /tmp/job '[ -e /tmp/started ]'
-    outlives 'sleep 31 &' 'pgrep -f "sleep 31" >/dev/null'
-    outlives 'nvim -u NONE /tmp/doc' 'pgrep nvim >/dev/null' 'press two C-z; until_shows two suspended'
-    outlives 'tmux split-window "sleep 32"' 'pgrep -f "sleep 32" >/dev/null'
-    outlives 'tmux rename-session "my work"' '[[ $(sessions) == *"my work"* ]]'
-    outlives true true 'press two "M-\`"; press two d; sleep 0.3'
-}
+case_a_script_outlives_its_window() { set_up; write /tmp/job '#!/bin/bash' 'touch /tmp/started' 'sleep 30; echo done'; chmod +x /tmp/job; outlives /tmp/job '[ -e /tmp/started ]'; }
+case_a_background_job_outlives_its_window() { set_up; outlives 'sleep 31 &' 'pgrep -f "sleep 31" >/dev/null'; }
+case_a_suspended_editor_outlives_its_window() { set_up; outlives 'nvim -u NONE /tmp/doc' 'pgrep nvim >/dev/null' 'until_shows two "0,0-1"; press two C-z; until_shows two suspended'; }
+case_a_second_pane_outlives_its_window() { set_up; outlives 'tmux split-window "sleep 32"' 'pgrep -f "sleep 32" >/dev/null'; }
+case_a_renamed_session_outlives_its_window() { set_up; outlives 'tmux rename-session "my work"' '[[ $(sessions) == *"my work"* ]]'; }
+case_a_detached_session_outlives_its_window() { set_up; outlives true true 'press two "M-\`"; press two d; sleep 0.3'; }
 case_one_session_for_all_windows() {
     set_up; write "$LOCAL/zsh-early.zsh" 'tmux_window=same'; terminal one; until_true '[ -n "$(tmux list-clients -t =Home 2>/dev/null)" ]'; terminal two; until_true '[ "$(tmux list-clients -t =Home | wc -l)" = 2 ]'; [ "$(sessions)" = 'Home ' ] || die "$(sessions)"
     write "$LOCAL/zsh-early.zsh" 'tmux_start=no'; terminal three; press three 'echo plain$((1+1))' Enter; until_shows three plain2; [ "$(sessions)" = 'Home ' ] || die "tmux started all the same"
@@ -323,6 +327,282 @@ case_file_manager_key() {
     set_up; fake spf 'echo opened >> /tmp/spf'; window w env TERM=tmux-256color zsh -i; prompt w
     types w 'touch /tmp/ran'; press w C-_; until_true '[ -s /tmp/spf ]'; sleep 0.3; [ ! -e /tmp/ran ] || die "the half-typed command ran"
     types w '-later'; press w Enter; until_true '[ -e /tmp/ran-later ]'
+}
+
+# The menu and the six steps, answered as a person would, in a window (DOT-05, DOT-06)
+machine() { # how the guesses see this one: a kind, with or without a screen
+    mkdir -p /tmp/system/sys/class/dmi/id /tmp/system/usr/share; echo 3 > /tmp/system/sys/class/dmi/id/chassis_type; rm -f /tmp/system/usr/share/wayland-sessions/x.desktop
+    [ "$1" != laptop ] || echo 10 > /tmp/system/sys/class/dmi/id/chassis_type
+    [ "$1" = vm ] && fake systemd-detect-virt 'exit 0' || fake systemd-detect-virt 'exit 1'
+    [ "$1" = server ] || write /tmp/system/usr/share/wayland-sessions/x.desktop x
+}
+new_machine() { publish /new one; git clone -q $UP "$DOTFILES"; machine "${1:-server}"; }
+asks() { window "$1" env DOTS_PLAIN=yes DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:2}"; }
+# Only when the question is the last thing there, since what is typed before it is forgotten
+answer() { until_shows "$1" "$2"; until_true "[[ \$(screen $1 | grep . | tail -n 1) =~ (stop:|file\])\$ ]]"; press "$1" "${3:-}" ${4:-Enter}; }
+quietly() { DOTS_TEST_SYSTEM=/tmp/system dots apply --unattended; }
+choose() { mkdir -p ~/.config/dotfiles; chmod 700 ~/.config/dotfiles; printf '[data]\npieces = [%s]\n' "$1" > ~/.config/dotfiles/chezmoi.toml; }
+backups() { find ~/.local/share/dotfiles/backups -name '*.tar' 2>/dev/null | sort; }
+saved() { tar -xOf "$(backups | tail -n "${2:-1}" | head -n 1)" "$1"; }
+
+case_set_up_a_server() {
+    new_machine server; mv $UP /tmp/away; asks w; until_shows w 'Enter to go on'; out=$(screen w)
+    says "$out" 'This looks like a server without a screen'; says "$out" '(suits it)'; says_not "$out" terminal; says_not "$out" kde-password; says_not "$out" gaming
+    says "$out" 'Could not reach the shared setup'; [ ! -e ~/.config ] || die "something changed before the yes: $(find ~ -newer /tmp/fake -not -path '*/.dotfiles/*')"
+    press w '' Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'
+    grep -q theme ~/.config/nvim/lua/plugins/catppuccin.lua && [ -f ~/.zshrc ] && [ -x ~/.config/tmux/end-idle-sessions.sh ] && [ -f "$LOCAL/sesh.toml" ] || die "not everything arrived"
+    [ ! -e ~/.config/alacritty ] && [ ! -e ~/.config/environment.d/ssh_askpass.conf ] || die "a desktop piece arrived"
+    # The first run's record is what later tells an update from a change made here
+    echo '# newer' >> $WORK/home/dot_zshrc; mv /tmp/away $UP; commit two; git -C "$DOTFILES" pull -q; says "$(dots status)" $'Waiting from an update:\n  .zshrc'; quietly >/dev/null || die "the update did not arrive by itself"
+    says "$(dots status)" 'Nothing differs'; [ "$(readlink -f ~/.local/bin/dots)" = "$DOTFILES/bin/dots" ] || die "dots is not on the path"; [ -z "$(backups)" ] || die "a backup of nothing"
+    [ "$(stat -c %a ~/.config/dotfiles ~/.config/dotfiles/chezmoi.toml ~/.local/share/dotfiles/backups | tr '\n' ' ')" = '700 600 700 ' ] || die "others can read what dots keeps"
+}
+case_guesses() {
+    new_machine desktop; sed -i 's/^found = "helm"/found = "no-such-program"/' $WORK/home/.chezmoidata/pieces.toml; commit guess; git -C "$DOTFILES" pull -q; fake mangohud true; ask_guess() { driver kill-server 2>/dev/null; sleep 0.3; asks w; until_shows w 'Enter to go on'; screen w; press w q Enter; }
+    out=$(ask_guess); says "$out" 'like a desktop.'; says "$out" 'mangohud is here'; [[ $out =~ \[x\]\ +[0-9]+\ gaming ]] || die "$out"; [[ $out =~ \[\ \]\ +[0-9]+\ helm ]] || die "$out"; says "$out" 'no-such-program is not here'
+    machine laptop; says "$(ask_guess)" 'like a laptop.'; machine vm; out=$(SSH_CONNECTION=1 ask_guess); says "$out" 'like a virtual machine.'; says "$out" terminal; [[ $out =~ \[\ \]\ +[0-9]+\ helpers ]] || die "$out"
+}
+case_change_the_suggestion() {
+    new_machine server; asks w; until_shows w 'Enter to go on'; n=$(screen w | sed -nE 's/.*\] +([0-9]+) info .*/\1/p'); answer w 'q to stop' "$n 99"; until_shows w 'No piece has the number 99'; answer w 'q to stop'; answer w 'Go ahead?' y; until_shows w 'ended with 0'
+    [ ! -e ~/.config/fastfetch ] || die "a piece that was turned off arrived"; driver kill-server; sleep 0.3
+    asks w; until_shows w 'Enter to go on'; [[ $(screen w) =~ \[\ \]\ +[0-9]+\ info ]] || die "the answer was not remembered"; press w '' Enter; until_shows w 'ended with 0'
+}
+# DOT-05.5, DOT-06.5: stopping at any question leaves every file as it was
+case_stopping_changes_nothing() {
+    new_machine server; write ~/.zshrc 'mine'; write ~/.bash_profile 'mine too'; before=$(picture | grep -v "$DOTFILES")
+    same_as_before() { until_shows w 'ended with 1'; [ "$before" = "$(picture | grep -v "$DOTFILES")" ] || die "stopping $1 changed something"; driver kill-server; sleep 0.3; }
+    asks w; answer w 'Enter to go on' q; same_as_before 'at the menu'
+    asks w; answer w 'Enter to go on'; answer w 'q stop' q; same_as_before 'at the first file'
+    asks w; answer w 'Enter to go on'; answer w '.bash_profile was here' t; answer w '.zshrc was here' q; same_as_before 'at the second file'
+    asks w; answer w 'Enter to go on'; answer w 'q stop' T; answer w 'Go ahead?' n; same_as_before 'at the yes'
+    asks w; until_shows w 'Enter to go on'; press w C-c; sleep 0.5; [ "$before" = "$(picture | grep -v "$DOTFILES")" ] || die "Ctrl-C changed something"
+}
+# DOT-06.1 to 06.4: whatever is in the way is shown, asked about, and saved before it goes
+case_what_is_in_the_way() {
+    new_machine server; write ~/.zshrc 'mine-file'; write ~/.bash_profile 'keep-me'; mkdir -p ~/.config/tmux/tmux.conf; write ~/.config/tmux/tmux.conf/inner 'mine-folder'; ln -s /nowhere ~/.config/tmux/end-idle-sessions.sh
+    write ~/other 'mine-other'; mkdir -p ~/.config/sesh ~/.config/zsh; ln -s ~/other ~/.config/sesh/sesh.toml; write ~/.config/zsh/pieces 'a file for a folder'; write ~/.config/unrelated x
+    choose '"shell", "sessions"'; asks w apply; answer w 'pieces is in the way' t; answer w '.bash_profile was here' d; until_shows w '+keep-me'; until_shows w 'q stop'; answer w 'q stop' k; answer w 'q stop' T; answer w 'Go ahead?' l; until_true '[[ $(said w | grep -c "Go ahead?") -ge 2 ]]'
+    out=$(said w); for name in .zshrc .config/tmux/tmux.conf .config/tmux/end-idle-sessions.sh .config/sesh/sesh.toml .config/zsh/pieces; do says "$out" "  $name"; done
+    press w y Enter; until_shows w 'ended with 0'; says "$(driver capture-pane -p -S - -t w)" 'Your files from before are saved in ~/.local/share/dotfiles/backups/'
+    grep -q mine-file ~/.zshrc && die ".zshrc was not replaced"; [ "$(cat ~/.bash_profile)" = keep-me ] || die "the kept file changed"; [ -f ~/.config/tmux/tmux.conf ] && [ -x ~/.config/tmux/end-idle-sessions.sh ] && [ ! -L ~/.config/sesh/sesh.toml ] && [ -f ~/.config/zsh/pieces/aliases.zsh ] || die "not everything arrived"
+    [ "$(cat ~/other)" = mine-other ] || die "a file was written through a link"
+    [ "$(saved .zshrc) $(saved .config/tmux/tmux.conf/inner) $(saved .config/zsh/pieces)" = 'mine-file mine-folder a file for a folder' ] || die "the backup is not whole"; tar -tvf "$(backups)" | grep -q 'end-idle-sessions.sh -> /nowhere' || die "the dead link was not saved"
+    [ "$(stat -c %a "$(backups)")" = 600 ] || die "others can read the backup"
+}
+# DOT-05.6: with nobody to answer, what needs an answer is left and listed
+case_unattended() {
+    new_machine server; write ~/.zshrc 'mine'; quietly 2>/dev/null && die "it ran with no pieces chosen"; choose '"shell", "info"'
+    out=$(quietly 2>&1) && die "it hid that a file was left"; says "$out" $'Left as it is, and different from the shared setup:\n  .zshrc'; [ "$(cat ~/.zshrc)" = mine ] || die "it replaced a file"; [ -f ~/.config/fastfetch/config.jsonc ] || die "it did not do the rest"
+    [ -z "$(backups)" ] || die "it saved something for nothing"; for _ in 1 2 3; do quietly >/dev/null 2>&1; done; [ -z "$(backups)" ] || die "an idle run saved something"
+    out=$("$DOTFILES/bin/dots" apply 2>&1 </dev/null) && die "it went on without a terminal"; says "$out" 'no terminal'
+    mkdir -p /tmp/few; for tool in bash readlink dirname mktemp rm cat; do ln -s /usr/bin/$tool /tmp/few/; done; out=$(PATH=/tmp/few "$DOTFILES/bin/dots" 2>&1) && die "it started without chezmoi"; says "$out" 'sudo pacman -S --needed git chezmoi gum'
+}
+case_programs_that_are_missing() {
+    new_machine server; sed -i 's/^needs = { spf = /needs = { no-such-program = /' $WORK/home/.chezmoidata/pieces.toml; commit needs; git -C "$DOTFILES" pull -q; choose '"files", "shell"'
+    out=$(quietly 2>&1); says "$out" $'Nothing was installed:\n  superfile, for files'; says "$out" 'oh-my-zsh (its own installer), for shell'
+}
+case_twice() { new_machine server; choose '"shell", "editor", "sessions"'; quietly >/dev/null || die "failed: $(quietly 2>&1)"; before=$(picture | grep -v '/.local/state/'); quietly >/dev/null || die "the second run failed"; [ "$before" = "$(picture | grep -v '/.local/state/')" ] || die "the second run changed something"; }
+# The folders that were here keep their modes, and a linked one stays a link
+case_folders_are_left_alone() {
+    new_machine server; mkdir -m 700 ~/.config; choose '"info"'; quietly >/dev/null; [ "$(stat -c %a ~/.config)" = 700 ] || die "a private folder was opened"
+    rm -rf ~/.config ~/.local; mkdir -p ~/sync/fastfetch; ln -s ~/sync ~/.config; write ~/sync/app 'other'; write ~/sync/fastfetch/config.jsonc 'mine'; choose '"info"'; quietly >/dev/null; [ -L ~/.config ] && [ "$(cat ~/.config/app) $(cat ~/sync/fastfetch/config.jsonc)" = 'other mine' ] || die "the linked folder was replaced"
+}
+# A piece that is off: its files go, one changed here stays and is named, the rest is untouched
+case_remove_a_piece() {
+    new_machine server; write ~/.config/fastfetch/config.jsonc "$(cat /new/home/dot_config/fastfetch/config.jsonc)"; choose '"info", "sessions", "shell"'; quietly >/dev/null || die "set-up failed"
+    [ "$(saved .config/fastfetch/config.jsonc | md5sum)" = "$(md5sum < ~/.config/fastfetch/config.jsonc)" ] || die "a file that was already the same was not saved"
+    echo '# mine' >> ~/.config/tmux/tmux.conf; choose '"shell"'; out=$(quietly 2>&1) || die "failed: $out"
+    [ ! -e ~/.config/fastfetch ] && [ ! -e ~/.config/sesh ] || die "a file of a piece that is off is still here"; grep -q '# mine' ~/.config/tmux/tmux.conf || die "a changed file was removed"
+    says "$out" $'kept because you changed it:\n  .config/tmux/tmux.conf'; says "$(dots status)" $'and still here:\n  .config/tmux/tmux.conf'; [ -f ~/.zshrc ] && [ -f "$LOCAL/sesh.toml" ] || die "too much was removed"
+}
+# Whatever dots cannot be sure of, it refuses, and removes nothing
+case_refuses() {
+    new_machine server; choose '"shell", "info"'; quietly >/dev/null; config=~/.config/dotfiles/chezmoi.toml
+    refuses() { before=$(picture | grep -v "$DOTFILES"); out=$(quietly 2>&1) && die "it did not refuse: $1"; says "$out" "$2"; [ "$before" = "$(picture | grep -v "$DOTFILES")" ] || die "it refused, and changed something: $1"; }
+    : > $config; refuses 'an empty config' 'choice of pieces is empty'; write $config '[data]' 'pieces = []'; refuses 'no pieces' 'choice of pieces is empty'; write $config '[data'; refuses 'a broken config' 'nothing was changed'; choose '"shel"'; refuses 'an unknown piece' 'no piece is called shel'
+    choose '"shell", "info"'; echo x >> "$DOTFILES/home/dot_zshrc"; refuses 'unshared changes' 'home/dot_zshrc'; git -C "$DOTFILES" checkout -q -- .; git -C "$DOTFILES" switch -qc other; refuses 'another branch' 'is on other, not master'; git -C "$DOTFILES" switch -q master
+    mv "$DOTFILES/home/.chezmoidata" /tmp/; git -C "$DOTFILES" update-index --assume-unchanged home/.chezmoidata/pieces.toml; refuses 'a list that is gone' 'cannot be read'; mv /tmp/.chezmoidata "$DOTFILES/home/"
+    (flock 9; sleep 3) 9< ~ & sleep 0.3; refuses 'a second run' 'in another window'; wait
+    rm -r ~/.local/share/dotfiles; : > ~/.local/share/dotfiles; chmod 500 ~/.local/share; write ~/.zshrc mine; asks w apply; answer w 'q stop' t; answer w 'Go ahead?' y; until_shows w 'ended with 1'; [ "$(cat ~/.zshrc)" = mine ] || die "it replaced a file it could not save"
+}
+case_refuses_the_old_layout() { mkdir -p ~/.config ~/.local/share; old_machine; publish /new new; sync; machine server; choose '"shell"'; before=$(links; contents); out=$(quietly 2>&1) && die "it went on"; says "$out" 'old layout'; [ "$before" = "$(links; contents)" ] || die "it changed a linked machine"; }
+case_a_file_changes_while_asked() {
+    new_machine server; write ~/.zshrc 'mine'; choose '"shell"'; asks w apply; answer w 'q stop' t; until_shows w 'Go ahead?'; echo 'saved by an app' >> ~/.zshrc; press w y Enter; until_shows w 'ended with 1'; says "$(screen w)" 'changed in the meantime'; grep -q 'saved by an app' ~/.zshrc || die "it was lost"
+}
+# DOT-09.3, for later: a run stopped anywhere is finished by the next, with every original saved
+stopped_at() { # one of the steps, by its name in change.sh
+    new_machine server; write ~/.zshrc 'mine-file'; write ~/.config/tmux/tmux.conf 'mine-tmux'; write ~/.config/fastfetch/config.jsonc 'mine-info'; mkdir /tmp/start; cp -a ~/. /tmp/start/; script=$DOTFILES/lib/dots/change.sh
+    step=$1; for when in before after; do
+        find ~ -mindepth 1 -maxdepth 1 -exec rm -rf {} +; cp -a /tmp/start/. ~/; choose '"shell", "sessions", "info"'
+        # The answers are given in place of a person, and the run dies at one step
+        sed -e 's/answer=keep-all; else/answer=take-all; else/' "$script" > /tmp/change.sh
+        python3 - "$step" $when <<'PY'
+import re,sys
+step,when=sys.argv[1:]; s=open('/tmp/change.sh').read(); m=[x for x in re.finditer(r'^( +)'+re.escape(step)+r'( [^\n]*)?$',s,re.M)][-1]
+kill='kill -9 $$ $BASHPID'; line=m.group(0)
+s=s[:m.start()]+(m[1]+kill+'\n'+line if when=='before' else m[1]+'{ '+line.strip()+'; } || true\n'+m[1]+kill)+s[m.end():]
+open('/tmp/change.sh','w').write(s)
+PY
+        [ -s /tmp/change.sh ] && ! cmp -s /tmp/change.sh "$script" || die "the step $step was not found"
+        cp "$script" /tmp/real.sh; cp /tmp/change.sh "$script"; git -C "$DOTFILES" update-index --assume-unchanged lib/dots/change.sh; quietly >/dev/null 2>&1; [ $? = 137 ] || die "the run did not stop $when $step"; cp /tmp/real.sh "$script"
+        sed -i 's/answer=keep-all; else/answer=take-all; else/' "$script"; quietly > /tmp/out 2>&1; cp /tmp/real.sh "$script"
+        says "$(dots status)" 'Nothing differs'; for want in .zshrc:mine-file .config/tmux/tmux.conf:mine-tmux .config/fastfetch/config.jsonc:mine-info; do for tar in $(backups); do tar -xOf "$tar" "${want%%:*}" 2>/dev/null; done | grep -q "${want#*:}" || die "stopped $when $step: ${want%%:*} was lost"; done
+    done
+}
+case_stopped_at_the_backup() { stopped_at back_up; }
+case_stopped_at_the_writing() { stopped_at write_files; }
+case_stopped_in_the_writing() { stopped_at 'apply_files careful'; }
+case_stopped_at_the_removal() { stopped_at remove_files; }
+case_stopped_at_the_end() { stopped_at show_missing_programs; }
+# Edits made while dots runs are never taken for its own, nor lost
+case_edits_during_a_run() {
+    new_machine server; mkdir -p ~/.config/fastfetch; cp /new/home/dot_config/fastfetch/config.jsonc ~/.config/fastfetch/; write ~/.bash_profile 'mine'; choose '"shell", "info"'; asks w apply; answer w 'q stop' T; until_shows w 'Go ahead?'
+    echo '// an edit just now' >> ~/.config/fastfetch/config.jsonc; press w y Enter; until_shows w 'ended with'; says "$(dots status)" $'Changed here:\n  .config/fastfetch/config.jsonc'
+    echo '// newer' >> $WORK/home/dot_config/fastfetch/config.jsonc; commit two; git -C "$DOTFILES" pull -q; quietly >/dev/null 2>&1; grep -q 'an edit just now' ~/.config/fastfetch/config.jsonc || die "an update took the edit"
+    # One that comes after the archive was made
+    driver kill-server; sleep 0.3; write ~/.zshrc 'mine too'; fake tar '/usr/bin/tar "$@"; code=$?; case "$*" in *.part*-T*) echo "after the archive" >> ~/.zshrc;; esac; exit $code'
+    choose '"shell"'; asks w apply; answer w 'q stop' T; answer w 'Go ahead?' y; until_shows w 'ended with 1'; says "$(screen w)" 'changed in the meantime'; grep -q 'after the archive' ~/.zshrc || die "it was lost"
+}
+# A change that was shared from here is not taken for a change made here afterwards
+case_shared_from_here() {
+    new_machine server; choose '"info"'; quietly >/dev/null; echo '// mine' >> ~/.config/fastfetch/config.jsonc; echo '// mine' >> $WORK/home/dot_config/fastfetch/config.jsonc; commit shared; git -C "$DOTFILES" pull -q; quietly >/dev/null || die "$(quietly 2>&1)"
+    echo '// newer' >> $WORK/home/dot_config/fastfetch/config.jsonc; commit newer; git -C "$DOTFILES" pull -q; quietly >/dev/null || die "it asks about a file nobody changed: $(quietly 2>&1)"; grep -q newer ~/.config/fastfetch/config.jsonc || die "the update did not arrive"
+}
+# A full disk ends the run, and never counts as an answer
+case_no_room() {
+    new_machine server; write ~/.zshrc mine; choose '"shell", "info"'; before=$(picture | grep -v "$DOTFILES")
+    for room in 0 4 8 12 16 20 24 28 32 40 48 64; do
+        mkdir -p /tmp/small; out=$(unshare -rm sh -c 'mount -t tmpfs -o size="$1"k none /tmp/small && TMPDIR=/tmp/small DOTS_TEST_SYSTEM=/tmp/system "$2" apply --unattended' _ $((room + 4)) "$DOTFILES/bin/dots" 2>&1); code=$?
+        [[ $out != *"Operation not permitted"* && $out != *"permission denied"* ]] || skip "this sandbox cannot mount"
+        [ $code != 0 ] || die "with $room KB it said all is well: $out"; [ "$(cat ~/.zshrc)" = mine ] || die "with $room KB it replaced a file"; grep -q '"shell", "info"' ~/.config/dotfiles/chezmoi.toml || die "with $room KB the choices are gone"
+        [ "$before" = "$(picture | grep -v "$DOTFILES")" ] || { [ -f ~/.config/fastfetch/config.jsonc ] || die "with $room KB it did half: $out"; break; }
+    done
+}
+case_the_config_is_the_owners() {
+    new_machine server; mkdir -p ~/elsewhere ~/.config/dotfiles; write ~/elsewhere/c.toml '# my note' '[data]' 'pieces = ["info"]' 'privateRepo = "somewhere"'; ln -s ~/elsewhere/c.toml ~/.config/dotfiles/chezmoi.toml
+    asks w; until_shows w 'Enter to go on'; n=$(screen w | sed -nE 's/.*\] +([0-9]+) helpers .*/\1/p'); answer w 'q to stop' "$n"; sleep 0.3; press w '' Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'
+    [ -L ~/.config/dotfiles/chezmoi.toml ] && [ "$(cat ~/elsewhere/c.toml)" = $'# my note\n[data]\npieces = ["helpers", "info"]\nprivateRepo = "somewhere"' ] || die "$(cat ~/elsewhere/c.toml)"; [ "$(stat -c %a ~/.config/dotfiles)" = 700 ] || die "the folder is open to others"
+}
+# An answer of the owner counts for more than a guess
+case_chosen_before() { new_machine desktop; choose '"terminal"'; quietly >/dev/null; machine server; asks w; until_shows w 'Enter to go on'; [[ $(screen w) =~ \[x\]\ +[0-9]+\ terminal ]] || die "$(screen w)"; press w '' Enter; until_shows w 'ended with 0'; [ -f ~/.config/alacritty/shared.toml ] || die "it was removed"; }
+case_an_update_makes_a_folder() {
+    new_machine server; write $WORK/home/dot_config/fastfetch/thing a; commit file; git -C "$DOTFILES" pull -q; choose '"info"'; quietly >/dev/null; rm $WORK/home/dot_config/fastfetch/thing; write $WORK/home/dot_config/fastfetch/thing/inner b; commit folder; git -C "$DOTFILES" pull -q
+    quietly >/dev/null || die "$(quietly 2>&1)"; [ "$(cat ~/.config/fastfetch/thing/inner)" = b ] || die "it did not arrive"
+    write $WORK/home/dot_config/fastfetch/other a; commit file; git -C "$DOTFILES" pull -q; quietly >/dev/null; echo mine > ~/.config/fastfetch/other; rm $WORK/home/dot_config/fastfetch/other; write $WORK/home/dot_config/fastfetch/other/inner b; commit folder; git -C "$DOTFILES" pull -q
+    quietly >/dev/null && die "it did not say that a file was left"; [ "$(cat ~/.config/fastfetch/other)" = mine ] || die "a changed file went"
+}
+# A folder in the way is shown with what is in it, and old names are named
+case_folders_and_old_names_are_shown() {
+    new_machine desktop; write ~/scripts/myown.sh 'mine'; write ~/.aliases.zsh 'alias work=1'; cp /old/.hist.conf.zsh ~/; cp /new/home/dot_config/zsh/pieces/fzf.zsh ~/.fzf.conf.zsh; choose '"shell", "helpers"'; asks w apply; answer w 'scripts was here' d; until_shows w 'myown.sh'
+    out=$(driver capture-pane -p -S - -t w); says "$out" '.aliases.zsh, which differs from ~/.config/zsh/pieces/aliases.zsh'; says "$out" '.fzf.conf.zsh, the same as'; answer w 'q stop' t; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(saved scripts/myown.sh)" = mine ] || die "the folder was not saved"; [ "$(cat ~/.aliases.zsh)" = 'alias work=1' ] || die "an old name was touched"
+}
+case_enter_is_not_a_yes() { new_machine server; choose '"info"'; asks w apply; answer w 'Go ahead?' ''; until_shows w 'ended with 1'; [ ! -e ~/.config/fastfetch ] || die "Enter alone went ahead"; }
+# ERR-022: a slow cat once made the last question be skipped
+case_always_asks_before_a_change() {
+    new_machine server; choose '"info"'; quietly >/dev/null; choose '"helpers", "shell"'
+    fake cat 'for file in "$@"; do /usr/bin/cat "$file" || exit 141; sleep 0.2; done; [ $# -gt 0 ] || /usr/bin/cat'
+    asks w apply; answer w 'Go ahead?' n; until_shows w 'ended with 1'; [ -f ~/.config/fastfetch/config.jsonc ] && [ ! -e ~/.zshrc ] || die "it changed files without a yes"
+}
+case_menu_fits() { set_up; chezmoi --source "$DOTFILES" --config /dev/null --config-format toml --persistent-state /tmp/s.db execute-template '{{ range $n, $p := .piece }}{{ printf "%-13s %s (%s is not here)" $n $p.about (get $p "found" | default "" | base) }}{{ "\n" }}{{ end }}' | awk 'length > 78 { print; wide = 1 } END { exit wide }' || die "too wide for a window of 80"; }
+# One linked folder is enough to tell the old layout, also when all its files are the same
+case_refuses_one_linked_folder() {
+    mkdir -p ~/.config/environment.d ~/.local/share; old_machine; publish /new new; sync; machine server; choose '"info"'; [ -L ~/.config/fastfetch ] || die "the folder is not linked"; cp /new/home/dot_config/fastfetch/config.jsonc "$DOTFILES/.config/fastfetch/" ; out=$(quietly 2>&1) && die "it went on"; says "$out" 'old layout'
+}
+
+# Found by a second attack: a drive in the way, odd configs, and links of pieces that are off
+case_a_mounted_drive() {
+    new_machine server; mkdir -p ~/scripts/"my drive" /tmp/drive; write /tmp/drive/precious x; write ~/scripts/own y; choose '"helpers"'
+    out=$(unshare -rm sh -c 'mount --bind /tmp/drive "$HOME/scripts/my drive" && sed -i "s/answer=keep-all; else/answer=take-all; else/" "$1/lib/dots/change.sh" && git -C "$1" update-index --assume-unchanged lib/dots/change.sh && DOTS_TEST_SYSTEM=/tmp/system "$1/bin/dots" apply --unattended' _ "$DOTFILES" 2>&1) && die "it went on: $out"
+    says "$out" 'something is mounted in scripts'; [ -f /tmp/drive/precious ] && [ -f ~/scripts/own ] || die "the drive was emptied"
+}
+case_odd_configs() {
+    new_machine server; config=~/.config/dotfiles/chezmoi.toml; put() { mkdir -p ~/.config/dotfiles; printf '%s\n' "$@" > $config; }
+    turn_on_helpers() { driver kill-server 2>/dev/null; sleep 0.3; asks w; until_shows w 'Enter to go on'; n=$(screen w | sed -nE 's/.*\] +([0-9]+) helpers .*/\1/p'); answer w 'q to stop' "$n"; sleep 0.3; press w '' Enter; }
+    put '[data] # mine' 'pieces = ["info"]' '[data.work]' 'pieces = ["mine", "other"]' 'x = 1'; turn_on_helpers; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(cat $config)" = $'[data] # mine\npieces = ["helpers", "info"]\n[data.work]\npieces = ["mine", "other"]\nx = 1' ] || die "$(cat $config)"
+    put '[data]' 'note = """' 'pieces = none of this' '"""' 'pieces = ["info"]'; before=$(cat $config); turn_on_helpers; until_shows w 'ended with 1'; [ "$before" = "$(cat $config)" ] || die "the owner's text was changed"
+}
+case_a_link_of_a_piece_that_is_off() {
+    new_machine server; choose '"info", "helpers"'; quietly >/dev/null || die "set-up failed"; rm -r ~/.config/fastfetch; ln -s "$DOTFILES/.config/fastfetch" ~/.config/fastfetch; choose '"helpers"'
+    out=$(quietly 2>&1) && die "it went on: $out"; says "$out" 'old layout'; [ -f "$DOTFILES/.config/fastfetch/config.jsonc" ] || die "a file in the checkout was removed"
+}
+case_a_folder_becomes_a_file() {
+    new_machine server; write $WORK/home/dot_config/fastfetch/th/in a; commit folder; git -C "$DOTFILES" pull -q; choose '"info"'; quietly >/dev/null; write ~/.config/fastfetch/th/own mine; rm -r $WORK/home/dot_config/fastfetch/th; write $WORK/home/dot_config/fastfetch/th b; commit file; git -C "$DOTFILES" pull -q
+    asks w apply; answer w 'q stop' t; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(cat ~/.config/fastfetch/th) $(saved .config/fastfetch/th/own)" = 'b mine' ] || die "not as it should be"
+}
+case_a_link_of_a_file_left_out() {
+    new_machine server; choose '"info", "helpers"'; quietly >/dev/null || die "set-up failed"; rm -r ~/.config/fastfetch; ln -s "$DOTFILES/.config/fastfetch" ~/.config/fastfetch; write "$LOCAL/leave-out" '.config/fastfetch/**'
+    out=$(quietly 2>&1) && die "it went on: $out"; says "$out" 'old layout'; [ -f "$DOTFILES/.config/fastfetch/config.jsonc" ] || die "a file in the checkout was removed"
+}
+case_a_folder_becomes_a_link() {
+    new_machine server; write $WORK/home/dot_config/fastfetch/th/in a; commit folder; git -C "$DOTFILES" pull -q; choose '"info"'; quietly >/dev/null; rm -r $WORK/home/dot_config/fastfetch/th; write $WORK/shared-th/in a; write $WORK/home/dot_config/fastfetch/symlink_th.tmpl '{{ .chezmoi.workingTree }}/shared-th'; commit link; git -C "$DOTFILES" pull -q
+    asks w apply; answer w 'q stop' t; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ -L ~/.config/fastfetch/th ] && [ -f "$DOTFILES/shared-th/in" ] || die "a file behind the new link was removed"
+}
+case_configs_that_cannot_be_compared() {
+    new_machine server; config=~/.config/dotfiles/chezmoi.toml; mkdir -p ~/.config/dotfiles
+    for text in $'[data]\nlimit = inf\nnote = """\npieces = of cake\n"""\npieces = ["info"]' $'[diff]\npager = """\n[data]\nmine\n"""\n[data]\npieces = ["info"]'; do
+        driver kill-server 2>/dev/null; sleep 0.3; printf '%s\n' "$text" > $config; asks w; until_shows w 'Enter to go on'; n=$(screen w | sed -nE 's/.*\] +([0-9]+) helpers .*/\1/p'); answer w 'q to stop' "$n"; sleep 0.3; press w '' Enter; until_shows w 'ended with 1'; [ "$(cat $config)" = "$text" ] || die "the owner's text was changed"
+    done
+}
+# ERR-023: each program dots uses is made to fail, one call at a time. Then dots says so, or has
+# done everything all the same. It never says Done over something it could not see.
+what_is_here() { find ~ \( -path "$DOTFILES" -o -path ~/.local/state -o -path ~/.local/share/dotfiles \) -prune -o ! -type d -printf '%p %l ' -exec sh -c '[ -L "$1" ] && echo || md5sum < "$1"' _ {} \; | sort; }
+when_it_fails() { # the programs
+    new_machine server; choose '"info", "files"'; quietly >/dev/null; echo '// newer' >> $WORK/home/dot_config/fastfetch/config.jsonc; commit newer; git -C "$DOTFILES" pull -q
+    mkdir -p ~/.config/sesh; cp /new/home/dot_config/sesh/sesh.toml ~/.config/sesh/; choose '"info", "sessions"'; cp -a ~ /tmp/before
+    quietly >/tmp/said 2>&1 || die "it does not work with every program well: $(cat /tmp/said)"; what_is_here > /tmp/good
+    for program in "$@"; do
+        fake "$program" 'n=$(($(/usr/bin/cat /tmp/calls) + 1)); echo $n > /tmp/calls; [ $n != "$(/usr/bin/cat /tmp/nth)" ] || exit 1; exec /usr/bin/'"$program"' "$@"'
+        # Of a program that is started very often, some 25 calls spread over the run
+        PATH=/usr/bin; find ~ -mindepth 1 -delete; cp -a /tmp/before/. ~; echo 0 > /tmp/calls; echo 0 > /tmp/nth; PATH=/tmp/fake:/usr/bin quietly > /tmp/said 2>&1; calls=$(/usr/bin/cat /tmp/calls)
+        for nth in $(PATH=/usr/bin seq 1 $((calls / 25 + 1)) "$calls"); do
+            PATH=/usr/bin; find ~ -mindepth 1 -delete; cp -a /tmp/before/. ~; echo 0 > /tmp/calls; echo "$nth" > /tmp/nth
+            if PATH=/tmp/fake:/usr/bin quietly > /tmp/said 2>&1; then PATH=/usr/bin; what_is_here | diff /tmp/good - > /tmp/differs || die "$program failed in call $nth, and dots said all is well: $(cat /tmp/differs /tmp/said)"; fi
+            PATH=/usr/bin
+        done
+        echo "$program: $calls calls"; rm "/tmp/fake/$program"
+    done
+}
+case_when_cat_or_cp_fails() { when_it_fails cat cp mv cmp; }
+case_when_readlink_fails() { when_it_fails readlink; }
+case_when_tr_or_xargs_fails() { when_it_fails tr xargs wc; }
+case_when_sort_or_awk_fails() { when_it_fails sort awk cut find; }
+case_when_sum_fails() { when_it_fails sha256sum; }
+case_when_stat_or_tar_fails() { when_it_fails stat tar date mkdir; }
+case_when_dirname_fails() { when_it_fails dirname; }
+case_when_git_fails() { when_it_fails git; }
+case_when_chezmoi_fails() { when_it_fails chezmoi; }
+case_what_git_hides() { new_machine server; choose '"info"'; git config --global status.showUntrackedFiles no; write "$DOTFILES/home/dot_newthing" x; out=$(quietly 2>&1) && die "it went on"; says "$out" dot_newthing; rm "$DOTFILES/home/dot_newthing"; mkdir -p "$LOCAL"; ln -s /gone "$LOCAL/leave-out"; out=$(quietly 2>&1) && die "it went on"; says "$out" 'leads nowhere'; }
+case_a_piece_that_is_gone() { new_machine server; choose '"info", "oldpiece"'; asks w; until_shows w 'Enter to go on'; says "$(said w)" 'oldpiece is not a piece any more'; }
+
+case_with_gum() { # what gum is asked, since it is not on every computer
+    new_machine server; write ~/.zshrc mine
+    fake gum 'echo "$@" >> /tmp/gum; case "$*" in "choose --no-limit"*) for l in "$@"; do case $l in shell*|info*) echo "$l";; esac; done;; *"Go ahead?"*) echo "Yes, go ahead";; choose*) echo "Take the shared one, and save mine";; esac'
+    window w env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots"; until_shows w 'ended with 0'
+    says "$(cat /tmp/gum)" '--selected '; says "$(cat /tmp/gum)" ',editor'; awk -F ' -- ' '/no-limit/ { print $2 }' /tmp/gum | grep -q . || die 'no labels'; [ -f ~/.config/fastfetch/config.jsonc ] && [ ! -e ~/.config/nvim ] && [ "$(saved .zshrc)" = mine ] || die "the answers of gum were not followed"
+}
+case_with_the_real_gum() { # its keys, and what they lead to, in a small window
+    command -v gum >/dev/null || skip "gum is not installed"
+    new_machine server; write ~/.zshrc mine
+    driver new-session -d -s w -x 80 -y 24 env DOTS_TEST_SYSTEM=/tmp/system bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots"
+    until_shows w 'x ticks a piece'; until_shows w '✓ info'; for _ in $(seq 20); do [[ $(screen w) != *'> ✓ info'* ]] || break; press w Down; sleep 0.2; done; press w x; until_shows w '• info'; press w Enter
+    # The difference is longer than the window, so it stops after a page
+    until_shows w 'See the difference'; press w Enter; until_shows w '+++ here/.zshrc'; sleep 0.3; says_not "$(screen w)" 'Keep mine'; press w q; until_shows w 'Keep mine'
+    press w Down Enter; until_shows w '> See every file'; press w Enter; until_shows w 'Will be added:'; sleep 0.3; says_not "$(screen w)" 'Yes, go ahead'; press w q; until_shows w '> See every file'; press w Down Down Enter; until_shows w 'ended with 0'
+    [ "$(saved .zshrc)" = mine ] && [ -f ~/.config/tmux/tmux.conf ] || die "not set up"; says_not "$(cat ~/.config/dotfiles/chezmoi.toml)" '"info"'; [ ! -e ~/.config/fastfetch ] || die "a piece that was unticked came"
+}
+gum_window() { command -v gum >/dev/null || skip "gum is not installed"; driver new-session -d -s w -x "$1" -y "$2" env DOTS_TEST_SYSTEM=/tmp/system bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:3}"; }
+# UI-007: gum takes an Enter that came too early as a step down, which once led to a yes
+only_enter() { new_machine server; choose '"info"'; gum_window 80 24 apply; for _ in $(seq 60); do press w Enter; sleep "$1"; done; [ ! -e ~/.config/fastfetch ] || die "Enter alone went ahead"; }
+case_only_enter_slowly() { only_enter 0.15; }
+case_only_enter_quickly() { only_enter 0.04; }
+case_the_menu_in_a_low_window() { new_machine desktop; gum_window 60 15; until_shows w 'x toggle'; says "$(screen w)" 'x ticks a piece'; says "$(screen w)" '> '; }
+# DOT-17.2, the list itself: each file of home/ is in one piece
+case_every_file_has_a_piece() {
+    set_up; chezmoi --source "$DOTFILES" --config /dev/null --config-format toml --persistent-state /tmp/s.db managed --include files,symlinks > /tmp/all
+    chezmoi --source "$DOTFILES" --config /dev/null --config-format toml --persistent-state /tmp/s.db execute-template '{{ range $n, $p := .piece }}{{ range $p.files }}{{ $n }}|{{ . }}{{ "\n" }}{{ end }}{{ end }}' > /tmp/owned
+    while IFS= read -r file; do owners=$(while IFS='|' read -r name path; do [[ $file != "$path" && $file != "$path"/* ]] || echo "$name"; done < /tmp/owned | sort -u); [ "$(wc -w <<< "$owners")" = 1 ] || echo "$file: ${owners:-no piece}"; done < /tmp/all > /tmp/wrong
+    [ ! -s /tmp/wrong ] || die "$(cat /tmp/wrong)"; while IFS='|' read -r name path; do grep -qE "^$(sed 's/[.]/\\./g' <<< "$path")(/|$)" /tmp/all || echo "$name names $path, which is not there"; done < /tmp/owned > /tmp/wrong; [ ! -s /tmp/wrong ] || die "$(cat /tmp/wrong)"
+    ! grep -E '^about = .*,' "$DOTFILES/home/.chezmoidata/pieces.toml" || die "a comma in about would confuse the menu"
 }
 
 # Machines in use are linked to the old layout: this version must not change them
@@ -364,7 +644,7 @@ case_copies_match() {
         [[ $why != "moved to "* ]] || cmp -s "$DOTFILES/$path" "$DOTFILES/home/dot_config/${why#*.config/}" || echo "$path"
     done < <(grep -v '^#' /tests/old-layout.txt) > /tmp/moved
     [ ! -s /tmp/moved ] || die "not the same as the file it moved to: $(cat /tmp/moved)"
-    git -C "$DOTFILES" ls-files | grep -vE '^(docs|home|bin|tests|system|scripts|\.workflow|\.claude)/|^(AGENTS|CLAUDE|README)\.md$|^(package\.json|pnpm-lock\.yaml|sync-dotfiles\.sh)$|^\.(git|stow|chezmoi)[a-z-]*$' > /tmp/files
+    git -C "$DOTFILES" ls-files | grep -vE '^(docs|home|bin|lib|tests|system|scripts|\.workflow|\.claude)/|^(AGENTS|CLAUDE|README)\.md$|^(package\.json|pnpm-lock\.yaml|sync-dotfiles\.sh)$|^\.(git|stow|chezmoi)[a-z-]*$' > /tmp/files
     [ "$(wc -l < /tmp/files)" -gt 50 ] || die "too few old files found"
     while IFS= read -r file; do
         chezmoi --source "$DOTFILES" --persistent-state /tmp/s.db cat "$HOME/$file" 2>/dev/null | cmp -s - "$DOTFILES/$file" && continue

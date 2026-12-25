@@ -50,6 +50,7 @@ sync-dotfiles.sh # script to sync dotfiles
 # The new layout, which bin/dots puts in place. This list goes when the old layout does.
 ^/home
 ^/bin
+^/lib
 ^/\.chezmoiroot
 
 # Settings of one machine, when a linked folder puts them in here

@@ -27,11 +27,11 @@ flowchart LR
 | `home/.chezmoidata/pieces.toml` | The list of pieces |
 | `home/.chezmoiignore` | Leaves out the files of pieces that are off, and folders no chosen piece uses |
 | `.chezmoiroot` | Tells chezmoi that its source is `home/`, so nothing else in the repo can reach the home folder |
-| `bin/dots` | The script |
+| `bin/dots`, `lib/dots/` | The script: comparing, the pieces and their menu, and the six steps |
 | `tests/dots/` | Its tests, each in a sandbox with an empty home folder and no network |
 
 - **The checkout.** Each machine keeps the repo at `~/.dotfiles`, on `master`. Work on the repo happens in another folder.
-  - chezmoi reads files as they are there, committed or not. So `dots` refuses to change anything while the checkout is on another branch or has changes under `home/` or `bin/`, and names them.
+  - chezmoi reads files as they are there, committed or not. So `dots` refuses to change anything while the checkout is on another branch or has changes under `home/`, `bin/`, or `lib/`, and names them.
 - **The first command** on a new machine installs git, chezmoi, and gum, clones the repo, and starts `dots`. gum draws the menu (D-ST-003), and without it `dots` asks plain questions. It is one line in the README. The core piece then puts `dots` on the path.
 - **The old layout.** Files at the top of the repo stay as they are until CH-09.
   - Each new path at the top of the repo is named in `.stow-local-ignore`, or today's sync would link it. This was tried with the real sync script: with those lines nothing in the home folder changed.
@@ -46,17 +46,20 @@ A piece is one entry in `pieces.toml`. Nothing else decides what a machine gets.
 | --- | --- |
 | `about` | What it is for, in one line |
 | `files` | The files it owns, as paths in the home folder |
-| `needs`, `better_with` | Programs it cannot work without, and optional ones, each with the oldest version that works and where it comes from |
-| `wants` | Other pieces it cannot work without |
+| `needs`, `better_with` | Programs it cannot work without, and optional ones, each with its package. CH-05 adds the oldest version that works |
+| `wants` | Other pieces it cannot work without (CH-04) |
+| `always` | Part of every machine, and not in the menu |
 | `suits` | The kinds of machine it is suggested for: desktop, server, virtual machine, laptop |
+| `screen`, `found` | Never offered without a screen; suggested only where a program is there |
 | `local` | The local settings file it reads, if any |
 | `private` | Names of the private values it needs, never the values |
-| `restart` | What to restart after a change |
+| `restart` | What to restart after a change (CH-04) |
 | `suggested`, `decision` | What the research suggests, with its gain and cost, and the owner's decision |
 
 - **One owner per file.** A test fails when a file belongs to no piece or to two.
 - **Plain names where there is a choice.** chezmoi needs `dot_` for a name that starts with a dot, so our own files live in folders such as `~/.config/zsh/pieces/`, and only what a program insists on keeps the dot.
 - **The shell is many pieces.** `.zshrc` only loads each file in `~/.config/zsh/pieces/`, so a tool's aliases, keys, and completions come and go as one file.
+- **The kind of machine is guessed** from what is installed and from the firmware, never from the session, so being on SSH changes nothing. The menu says what it took the machine for, and the reason beside each piece.
 - **A new piece is asked about once.** The machine keeps which pieces it has already been offered.
 - **A retired piece** is one a machine has on and the repo no longer lists. It counts as turned off, and is named. A mistyped name is refused.
 
@@ -153,7 +156,6 @@ What this design leaves open, and the chunk that settles it.
 
 | Open | Chunk |
 | --- | --- |
-| How the kind of machine is guessed, and that being on SSH does not change it | CH-03 |
 | A plain shell when config is broken, and session variables for a shell that signs in over SSH | CH-07 |
 | Finding jobs that run from the checkout, and work set aside there | CH-07, CH-09 |
 | Suggested changes and keys in the catalogue | CH-10 |
