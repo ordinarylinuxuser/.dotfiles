@@ -46,12 +46,9 @@ case_an_older_zshrc_keeps_its_keys() { # one that was kept, with an edit of the 
     set_up; shell_add_ons; printf '%s\n' 'export ZSH="$HOME/.oh-my-zsh"' 'plugins=(git fzf-tab)' '[ -f ~/.config/zsh/pieces/fzf.zsh ] && source ~/.config/zsh/pieces/fzf.zsh' 'source $ZSH/oh-my-zsh.sh' '[ -f ~/.config/zsh/pieces/history.zsh ] && source ~/.config/zsh/pieces/history.zsh' > ~/.zshrc
     says "$(zsh -ic 'bindkey "^R"' 2>/dev/null)" fzf-history-widget
 }
-case_shell_without_its_programs() {
-    set_up; mkdir /tmp/few; for tool in /usr/bin/*; do case ${tool##*/} in fzf | zoxide | spf | nvm | tmux) ;; *) ln -s "$tool" /tmp/few/ ;; esac; done
-    out=$(PATH=/tmp/few zsh -c 'PATH=/tmp/few; exec /tmp/few/zsh -i -c true' 2>&1 | grep -v "option: zle"); [ -z "$out" ] || [[ $out != *'not found'* ]] || die "$out"
-}
 case_nvm_elsewhere() { # NVM_DIR of this machine is kept
     set_up; piece=~/.config/zsh/pieces/node.zsh; sed -i 's|/usr/share/nvm/init-nvm.sh|/none|' $piece; write ~/.config/nvm/nvm.sh 'nvm() { echo config; }'; says "$(zsh -ic nvm 2>/dev/null)" config; write ~/tools/nvm/nvm.sh 'nvm() { echo tools; }'; write "$LOCAL/zsh-early.zsh" 'NVM_DIR=~/tools/nvm'; says "$(zsh -ic nvm 2>/dev/null)" tools
+    choose '"shell", "node"'; sed -i 's|/usr/share/nvm/init-nvm.sh|/none|' $DOTFILES/home/.chezmoidata/pieces.toml; mv ~/.config/nvm /tmp/; says "$(dots status 2>&1)" 'no nvm'; says_not "$(NVM_DIR=~/tools/nvm dots status 2>&1)" 'no nvm' # dots looks there too
 }
 case_login_bash_and_node() { # with the piece node, and without it
     set_up; write ~/.nvm/nvm.sh 'nvm() { echo here; }'; sed -i 's|/usr/share/nvm/init-nvm.sh|/none|' ~/.bash_profile

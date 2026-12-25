@@ -9,7 +9,7 @@ What the person waits for, and the most it may take on the computer the product 
 | What | Budget | How it is measured |
 | --- | --- | --- |
 | A new shell is ready | 200 ms (D-DOT-019) | Not measured by a check yet; CH-07 adds one |
-| `dots status` answers, network aside | 1 s | `case_status_is_quick` in `tests/dots/cases/quick.sh`, with every file different |
+| `dots status` answers, network aside | 1 s | `case_status_is_quick` in `tests/dots/cases/quick.sh`, with every file different and 2,000 packages |
 | The list of `dots` shows, network aside | 3 s, with 500 files that differ | `case_the_list_is_quick` in `tests/dots/cases/quick.sh` |
 
 ## How large the data gets
@@ -19,6 +19,7 @@ Each kind of data that grows with use, how much a typical person has, and the mo
 | Data | Typical | Largest it must handle |
 | --- | --- | --- |
 | Files the setup manages | About 60 | 500 |
+| Installed packages, listed once by `dots status` and `dots` | 1,500 | 2,000 |
 | Dated backups of replaced files | A few a month, small | Hundreds; none is deleted by itself |
 | Server backup sources | Not measured yet | Not measured yet |
 

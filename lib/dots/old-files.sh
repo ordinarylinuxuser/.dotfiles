@@ -40,6 +40,7 @@ find_old_files() {
 # searched, and then every old file stays. No list of such places can be complete, so an old
 # file is only ever offered, and saved first.
 list_readers() {
+    local -A going=()
     local path places=("$HOME/.config/zsh" "$HOME/.config/bash" "$HOME/.config/shell" "$HOME/.zsh" "$HOME/.bash" "$HOME/.zshrc.d" "$HOME/.bashrc.d" "$LOCAL")
     # Copies and histories, which no shell reads as commands
     local not=(! -name '*history*' ! -name '.zcompdump*' ! -name '*.zwc' ! -name '*.pre-oh-my-zsh*' ! -name '*.bak' ! -name '*.orig' ! -name '*~' ! -name .viminfo ! -name .lesshst)
@@ -53,12 +54,14 @@ list_readers() {
     done
     path=$HOME/.oh-my-zsh/custom
     [ ! -d "$path" ] || find -L "$path/" \( -path '*/plugins' -o -path '*/themes' \) -prune -o -type f "${not[@]}" -print >> "$WORK/start-files" || return 1
+    cat "$WORK/take" "$WORK/update" "$WORK/remove" > "$WORK/going" || return 1
+    while IFS= read -r path; do going[$path]=yes; done < "$WORK/going"
     while IFS= read -r path; do
         path=${path//\/\//\/}
         # A name with a line break in it arrives here in parts
         [ -e "$path" ] || [ -L "$path" ] || return 1
-        path=${path#"$HOME"/}
-        listed "$path" take || listed "$path" update || listed "$path" remove || note readers "$HOME/$path"
+        # Not under the home folder when ZDOTDIR is elsewhere
+        [ -n "${going[${path#"$HOME"/}]-}" ] || note readers "$path"
     done < "$WORK/start-files"
 }
 

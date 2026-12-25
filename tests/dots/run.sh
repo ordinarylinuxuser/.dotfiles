@@ -48,7 +48,7 @@ for name in "${cases[@]}"; do
         0) passed=$((passed + 1)) ;;
         77) skipped=$((skipped + 1)); echo "SKIP $name: $(tail -n 1 "$TMP/out/$name")" ;;
         124) failed=$((failed + 1)); echo "FAIL $name: it took too long" ;;
-        *) failed=$((failed + 1)); echo "FAIL $name"; tail -n 15 "$TMP/out/$name" | sed 's/^/     /' ;;
+        *) failed=$((failed + 1)); echo "FAIL $name"; { grep -m 1 '^NOT MET' "$TMP/out/$name"; tail -n 15 "$TMP/out/$name"; } | sed 's/^/     /' ;;
     esac
 done
 echo "$passed passed, $failed failed, $skipped skipped"

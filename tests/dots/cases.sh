@@ -62,6 +62,8 @@ until_true() { local _; for _ in $(seq 150); do eval "$1" && return; sleep 0.1; 
 sessions() { tmux list-sessions -F '#{session_name}' 2>/dev/null | sort | tr '\n' ' '; }
 # Programs that record what they were given, in place of the real ones
 fake() { mkdir -p /tmp/fake; printf '#!/bin/sh\n%s\n' "$2" > "/tmp/fake/$1"; chmod +x "/tmp/fake/$1"; export PATH=/tmp/fake:/usr/bin; }
+# A folder of links to every program but those named, since the sandbox has the real ones
+most_programs() { local tool; mkdir /tmp/most; for tool in /usr/bin/*; do [[ " $* " == *" ${tool##*/} "* ]] || ln -s "$tool" /tmp/most/; done; }
 shell_add_ons() { [ -d /oh-my-zsh ] || skip "the shell's add-ons are not on this computer"; cp -R /oh-my-zsh ~/.oh-my-zsh; write "$LOCAL/zsh-early.zsh" "zstyle ':omz:update' mode disabled"; }
 
 # The menu and the six steps, answered as a person would, in a window (DOT-05, DOT-06)
@@ -73,7 +75,7 @@ machine() { # how the guesses see this one: a kind, with or without a screen
 }
 new_machine() { publish /new one; git clone -q $UP "$DOTFILES"; machine "${1:-server}"; }
 # dots in a window of its own: its name, width, and height, then what dots is given
-open_dots() { driver new-session -d -s "$1" -x "$2" -y "$3" env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" ${LIST_ENV:-A=b} bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:4}" || die "no window"; }
+open_dots() { driver new-session -d -s "$1" -x "$2" -y "$3" env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" DOTS_INSTALL=no ${LIST_ENV:-A=b} bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:4}" || die "no window"; }
 asks() { LIST_ENV=DOTS_PLAIN=yes open_dots "$1" 150 40 "${@:2}"; }
 # Only when the question is the last thing there, since what is typed before it is forgotten
 answer() { until_shows "$1" "$2"; until_true "[[ \$(screen $1 | grep . | tail -n 1) =~ (stop|stops):\$ ]]"; press "$1" "${3:-}" ${4:-Enter}; }

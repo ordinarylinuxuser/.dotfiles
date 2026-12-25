@@ -46,6 +46,8 @@ looks() {
 
 # The same for less work, kept from the moment a file is compared until the owner has answered
 declare -A SHOWN
+# How each file about to be replaced or removed looked when it was decided on
+declare -A LOOKS
 quick_look() {
     if [ -d "$1" ] && [ ! -L "$1" ]; then
         (cd "$1" && find . -printf '%p %y %s %T@ %C@\n' | sort | sha256sum)
@@ -291,14 +293,14 @@ ask_about_each() {
 # What was answered was about each file as it was shown, so one that changed since ends the run
 note_looks() {
     local path now
-    empty looks
+    LOOKS=()
     cat "$WORK/take" "$WORK/tidy" > "$WORK/to-look-at" || no_room
     while IFS= read -r path; do
         ! mounted_in "$HOME/$path" || fail "something is mounted in $path, and would be emptied. Unmount it first; nothing was changed"
         now=$(looks "$HOME/$path") || fail "$path cannot be read, so it cannot be saved; nothing was changed"
         [ -z "${SHOWN[$path]-}" ] || [ "${SHOWN[$path]}" = "$(quick_look "$HOME/$path")" ] ||
             fail "$path changed in the meantime, so nothing was changed. Run dots again."
-        note looks "$path"$'\t'"$now"
+        LOOKS[$path]=$now
     done < "$WORK/to-look-at"
 }
 # Whether a drive or a share is mounted in a folder. The kernel writes a space in a name as \040.
@@ -315,13 +317,11 @@ mounted_in() {
 }
 is_as_shown() {
     local now
-    now=$(looks "$HOME/$1") && listed "$1"$'\t'"$now" looks
+    now=$(looks "$HOME/$1") && [ "${LOOKS[$1]-}" = "$now" ]
 }
 still_as_shown() {
-    local path before
-    while IFS=$'\t' read -r path before; do
-        [ "$before" = "$(looks "$HOME/$path")" ] || fail "$path changed in the meantime, so nothing was changed. Run dots again."
-    done < "$WORK/looks"
+    local path
+    for path in "${!LOOKS[@]}"; do is_as_shown "$path" || fail "$path changed in the meantime, so nothing was changed. Run dots again."; done
 }
 
 # Step 4: everything about to be replaced or removed, and what was the same already, in one
@@ -402,6 +402,11 @@ write_files() {
             # A file where a folder has to be. It has been saved, so its place can be freed,
             # and the files that go under it can be added.
             if [ -d "$HOME/$path" ] && [ ! -L "$HOME/$path" ]; then continue; fi
+            if ! is_as_shown "$path"; then
+                echo "$(clean "$path") changed just now, so it was left as it is."
+                failed=1
+                continue
+            fi
             rm -f -- "${HOME:?}/${path:?}" || failed=1
             while IFS= read -r below; do [[ $below != "$path"/* ]] || note freed "$below"; done < "$WORK/managed"
         else
@@ -456,8 +461,9 @@ nothing_to_do() {
 
 # All six steps, for the pieces named. ready_to_change has done the first two.
 put_in_place() {
-    local failed=0 saved_config nothing=no
+    local failed=0 saved_config config_was nothing=no
     saved_config=$(readlink -m "$CONFIG") && [[ $saved_config == /* ]] || fail "cannot tell where $CONFIG is, so nothing was changed"
+    config_was=$(looks "$saved_config") || fail "cannot read $saved_config, so nothing was changed"
     write_choices "$WORK/chezmoi.toml" "$saved_config" "$@"
     unmet "$@" > "$WORK/unmet" || no_room
     CONFIG=$WORK/chezmoi.toml
@@ -489,6 +495,8 @@ put_in_place() {
     back_up || fail "could not save your files in $BACKUPS, so nothing was changed"
     # Saving can take a while, and a program may have written in the meantime
     still_as_shown
+    # Most of its lines are the owner's, who can have written one since
+    [ "$(looks "$saved_config")" = "$config_was" ] || fail "$saved_config changed in the meantime, so nothing was changed. Run dots again."
     # Saved before the files are written, so that a run that is stopped can be finished by the next
     if ! cmp -s "$WORK/chezmoi.toml" "$saved_config" &&
         ! (umask 077 && cp "$WORK/chezmoi.toml" "$saved_config.part" && mv -- "$saved_config.part" "$saved_config"); then
@@ -509,9 +517,14 @@ put_in_place() {
     say_list "Not part of your setup any more, and kept because you changed it:" "$WORK/kept"
     say_list "Could not be removed, or changed just now:" "$WORK/not-removed"
     show_what_was_before
-    [ "$UNATTENDED" = no ] || say_list "Pieces that need another one:" "$WORK/unmet"
-    show_missing_programs
+    # Otherwise it was said at the last question
+    [ "$UNATTENDED$nothing" = nono ] || say_list "Pieces that need another one. To turn it on: dots" "$WORK/unmet"
+    private_missing "$@" > "$WORK/private-missing" || echo "Could not tell which private values are missing."
+    say_list "Private values these pieces still need:" "$WORK/private-missing"
     show_restarts
+    # Last, since Ctrl-C at its question ends the run. First things first when a step failed.
+    [ $failed = 0 ] || DOTS_INSTALL=no
+    show_missing_programs core "$@"
     [ $failed = 0 ] || fail "not everything could be done; the lines above say what. Run dots apply to finish"
     [ "$UNATTENDED" = no ] || [ ! -s "$WORK/leave" ] || return 1
     if [ "$nothing" = yes ]; then echo "$GOOD✓$PLAIN Done. Nothing had to change."; else echo "$GOOD✓$PLAIN Done."; fi

@@ -14,3 +14,5 @@ Questions from [open-questions.md](open-questions.md) that are settled, oldest f
 | Q-013 | Should dots offer to save and remove old files that nothing reads any more? | owner | owner | DOT-06 | 2026-12-25 | 2026-12-25 | D-DOT-024 |
 | Q-014 | How should the dots menu look? | owner | owner | DOT-05, DOT-06 | 2026-12-25 | 2026-12-25 | D-DOT-025, D-ST-006 |
 | Q-015 | How finely is the shell split into pieces? | owner | owner | DOT-07 | 2026-12-25 | 2026-12-25 | D-DOT-027 |
+| Q-016 | How does the menu show that a piece depends on another? | owner | owner | DOT-07, DOT-08 | 2026-12-25 | 2026-12-25 | D-DOT-028 |
+| Q-017 | How does dots install missing programs, those from the AUR too? | owner | owner | DOT-08 | 2026-12-25 | 2026-12-25 | D-DOT-029 |

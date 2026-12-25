@@ -51,4 +51,4 @@ None.
 
 - **Q-007.** Revisit when: CH-09 is done
 - **Q-008.** Revisit when: CH-09 is done
-- **Q-009.** Revisit when: CH-03 is done
+- **Q-009.** Revisit when: CH-09 is done
