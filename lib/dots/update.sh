@@ -3,7 +3,7 @@
 # shellcheck shell=bash
 
 update() {
-    local newest code=0
+    local newest
     can_ask || fail "an update asks before it changes anything, so it needs a terminal"
     [ -f "$CONFIG" ] || fail "no pieces were chosen on this machine yet. Run dots first."
     ready_to_change
@@ -23,6 +23,10 @@ update() {
     fi
     git -C "$CHECKOUT" merge-base --is-ancestor HEAD "$newest" ||
         fail "$CHECKOUT has commits that are not shared, beside new ones that are, so nothing was changed. To see them: git -C $(printf %q "$CHECKOUT") log FETCH_HEAD..HEAD"
+    start_new_version "$newest"
+}
+start_new_version() { # its commit
+    local newest=$1 code=0
     # As git itself would write the files, and with an index of its own
     mkdir "$WORK/next" && GIT_INDEX_FILE=$WORK/next-index git -C "$CHECKOUT" read-tree "$newest" &&
         GIT_INDEX_FILE=$WORK/next-index git -C "$CHECKOUT" checkout-index --all --prefix="$WORK/next/" && [ -f "$WORK/next/bin/dots" ] ||
@@ -35,10 +39,17 @@ update() {
 
 # The rest of an update, run by the new version
 KEPT=()
+# Yes when the new version is only what the owner just shared from here, and said yes to
+FOLLOWS=no
 carry_on() { # the clone, and the commit it is to move to
     local path
     CHECKOUT=$(readlink -e -- "$1") && NEWEST=$(git -C "$CHECKOUT" rev-parse --verify --quiet "$2^{commit}") && MOVES_FROM=$(git -C "$CHECKOUT" rev-parse HEAD) ||
         fail "there is no such version, so nothing was changed"
+    if [ -n "${DOTS_FOLLOW:-}" ]; then
+        [ "$(git -C "$CHECKOUT" rev-parse "$NEWEST^{tree}")" = "$DOTS_FOLLOW" ] || fail "there is more that is new, so nothing was changed"
+        # shellcheck disable=SC2034 # for the parts
+        FOLLOWS=yes UNATTENDED=yes
+    fi
     git -C "$CHECKOUT" log --format='%s' "$MOVES_FROM..$NEWEST" > "$WORK/news" || fail "git cannot read $CHECKOUT, so nothing was changed"
     # What the clone has now and will not have. A job can run a script from there.
     git -C "$CHECKOUT" -c core.quotePath=false diff --name-only --no-renames --diff-filter=D "$MOVES_FROM" "$NEWEST" -- . ':!home' ':!docs' > "$WORK/leaving" ||

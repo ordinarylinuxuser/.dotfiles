@@ -44,7 +44,9 @@ It suggests the pieces that suit the machine, shows every file it would add, rep
 
 ## Share a change you made
 
-`dots share` lists what you changed on this machine, in parts. You tick the ones to share, see every line that becomes public, and after your yes it opens a pull request for you to merge. The rest stays local.
+`dots share` lists what you changed on this machine, in parts. You tick the ones to share, and see every line that becomes public. After your yes it opens a pull request, GitHub merges that once its check passes, and this machine is up to date again. The rest stays local.
+
+For a repo of your own, GitHub needs two settings for that: "Allow auto-merge", and a ruleset for `master` that requires the check `No private details`. Without them, you merge it yourself.
 
 Private details are stopped on the way, and at each commit in the clone: keys, tokens, passwords, addresses of a private network, and login names with their machine. Sharing needs gitleaks, and gh to open the pull request: `sudo pacman -S gitleaks github-cli`. The private values the setup reads go in `~/.dotfiles-private/`; [their names](docs/dotfiles/private.example) are listed without values.
 

@@ -1,5 +1,6 @@
-# dots share: from a change made here to a pull request (DOT-03). It touches neither the home
-# folder nor the files of the clone: the commit is made beside them, and only a branch comes of it.
+# dots share: from a change made here to a commit the owner said yes to (DOT-03). This half touches
+# neither the home folder nor the files of the clone, since the commit is made beside them. The way
+# from there to GitHub and back is in send.sh.
 # Read by bin/dots, and by list.sh when fzf runs it.
 # shellcheck shell=bash
 
@@ -106,7 +107,7 @@ guard_the_clone() {
 
 share() {
     local newer answer code=0
-    STEPS=(Changes Check)
+    STEPS=(Changes Check) MERGES=unknown
     case ${1:-} in
         --send) [ $# = 2 ] || { usage >&2; exit 1; } ;;
         -*) usage >&2; exit 1 ;;
@@ -165,6 +166,11 @@ share() {
     printf '  %s✓ No private details found%s\n\n' "$GOOD" "$PLAIN"
     ask_title || { echo "Stopped. Nothing left this machine."; return 1; }
     aside make_commit "$TITLE" || fail "the change could not be put together, so nothing left this machine"
+    if [ $OFFLINE = no ]; then
+        code=0
+        github_merges || code=$?
+        case $code in 0) MERGES=yes ;; 1) MERGES=no ;; esac
+    fi
     aside typed_yes "Share \"$TITLE\"." say_where say_public || { echo "Stopped. Nothing left this machine."; return 1; }
     [ $OFFLINE = yes ] || taken_names || true
     BRANCH=$(free_branch "$TITLE")
@@ -476,121 +482,12 @@ ask_title() {
     done
 }
 say_where() {
-    local who
+    local who merger
+    case $MERGES in
+        yes) merger="GitHub merges once its check passes" ;;
+        no) merger="you merge yourself" ;;
+        *) merger="GitHub merges once its check passes, where it is set up for that. Anywhere else you merge it" ;;
+    esac
     who=$(git -C "$CHECKOUT" log -1 --format='%an <%ae>' "$COMMIT")
-    printf '\n  It goes on a branch, with a pull request that you merge yourself.\n  Public with it: %s\n\n' "${who//$UNSAFE/?}"
+    printf '\n  It goes on a branch, with a pull request that %s.\n  Public with it: %s\n\n' "$merger" "${who//$UNSAFE/?}"
 }
-# The branches that GitHub has, since this clone only knows of master
-taken_names() { GIT_TERMINAL_PROMPT=0 timeout --foreground 20 git -C "$CHECKOUT" ls-remote --heads origin > "$WORK/taken" 2> "$WORK/push" 8<&- || { : > "$WORK/taken"; return 1; }; }
-free_branch() { # the title
-    local slug number=1 name
-    slug=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | LC_ALL=C sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g' | cut -c1-32 | sed 's/-$//')
-    name=dotfiles/${slug:-change}
-    while git -C "$CHECKOUT" show-ref --verify --quiet "refs/heads/$name" || { [ -f "$WORK/taken" ] && grep -q $'\t'"refs/heads/$name\$" "$WORK/taken"; }; do
-        number=$((number + 1))
-        name=dotfiles/${slug:-change}-$number
-    done
-    printf '%s' "$name"
-}
-
-# What was shared here and is not in a pull request yet: the branch, the commit the owner said yes
-# to, and whether it is on GitHub already
-note_unsent() { # with a third word, that it is on GitHub
-    (umask 077 && mkdir -p "$STATE") && write_unsent "$1" "$(printf '%s\t%s\t%s' "$1" "$2" "${3:-here}")"
-}
-forget_unsent() { [ ! -f "$STATE/unsent" ] || write_unsent "$1"; }
-# The whole list anew in one move, so that a run that is stopped leaves the old or the new one
-write_unsent() { # the branch, and its line, or nothing to take it out
-    (umask 077 && { [ ! -f "$STATE/unsent" ] || awk -F '\t' -v b="$1" '$1 != b' "$STATE/unsent"; [ -z "${2:-}" ] || printf '%s\n' "$2"; } > "$STATE/unsent.new") && mv -f -- "$STATE/unsent.new" "$STATE/unsent" || return 1
-    [ -s "$STATE/unsent" ] || rm -f -- "${STATE:?}/unsent"
-}
-# Those that still wait: the branch is there, and master does not have its change yet
-still_unsent() {
-    local branch commit where
-    [ -f "$STATE/unsent" ] || return 0
-    while IFS=$'\t' read -r branch commit where; do
-        git -C "$CHECKOUT" show-ref --verify --quiet "refs/heads/$branch" && ! in_master "$branch" || continue
-        printf '%s\t%s\t%s\n' "$branch" "$commit" "$where"
-    done < "$STATE/unsent"
-}
-# Lets go of those whose change is in master, and of a note without a branch
-forget_done() {
-    local branch
-    [ -f "$STATE/unsent" ] || return 0
-    still_unsent | cut -f 1 > "$WORK/still" || no_room
-    while IFS=$'\t' read -r branch _; do listed "$branch" still || done_with; done < <(cat -- "$STATE/unsent")
-}
-in_master() { # whether putting this branch into master would change nothing
-    local tree
-    tree=$(git -C "$CHECKOUT" merge-tree --write-tree refs/remotes/origin/master "refs/heads/$1" 2>/dev/null) && [ "$tree" = "$(git -C "$CHECKOUT" rev-parse 'refs/remotes/origin/master^{tree}' 2>/dev/null)" ]
-}
-
-# Pushes a branch that dots share made, and opens its pull request. What cannot be sent stays
-# here, and can be sent later. No other branch goes this way, since nobody saw what is in it.
-send() {
-    local branch=$1 noted where title url remote there state code=0
-    IFS=$'\t' read -r noted where < <(awk -F '\t' -v b="$branch" '$1 == b { print $2 "\t" $3 }' "$STATE/unsent" 2>/dev/null)
-    [ -n "$noted" ] || fail "$branch is no change that dots share left here. dots check lists those"
-    if ! git -C "$CHECKOUT" show-ref --verify --quiet "refs/heads/$branch"; then
-        forget_unsent "$branch"
-        fail "the branch $branch is gone from $CHECKOUT, so there is nothing to send"
-    fi
-    [ "$(git -C "$CHECKOUT" rev-parse "refs/heads/$branch")" = "$noted" ] || fail "$branch changed since you said yes to it. To send it as it is now, use git"
-    echo "Sending it..."
-    if ! GIT_TERMINAL_PROMPT=0 timeout --foreground 20 git -C "$CHECKOUT" fetch --quiet origin '+refs/heads/master:refs/remotes/origin/master' 2> "$WORK/push" 8<&- || ! taken_names; then not_sent; fi
-    there=$(awk -F '\t' -v r="refs/heads/$branch" '$2 == r { print $1 }' "$WORK/taken")
-    if in_master "$branch"; then
-        done_with "The shared setup has this change already."
-        return
-    fi
-    # An older pull request can have had the same name of a branch, so it has to hold this commit.
-    # It was there, and its pull request came to an end, also when that was merged with an edit
-    if [ "$where" = sent ]; then
-        state=$(cd "$CHECKOUT" && timeout --foreground 30 gh pr view "$branch" --json state,commits -q "select(any(.commits[]; .oid == \"$noted\")) | .state" 2>/dev/null < /dev/null 8<&-)
-        if [ "$state" = MERGED ] || [ "$state" = CLOSED ] || { [ -z "$state" ] && [ -z "$there" ]; }; then
-            done_with "Its pull request is ${state:-over}${state:+ on GitHub}, so there is nothing to send. What still differs here can be shared anew: dots share"
-            return
-        fi
-    fi
-    # Looked at once more, since the rules can be newer than the yes
-    if ! look_for_private "$noted~..$noted" >&2; then
-        [ -z "$there" ] || fail "$branch is on GitHub already, so what is named above is public. Change that value, and take the branch away: git -C $(printf %q "$CHECKOUT") push origin --delete $branch"
-        fail "$branch was not sent"
-    fi
-    title=$(git -C "$CHECKOUT" log -1 --format=%s "$noted")
-    if [ -n "$there" ] && [ "$there" != "$noted" ]; then
-        # Another machine took the name. Its change stays as it is
-        remote=$(free_branch "${title#dotfiles: }") && note_unsent "$remote" "$noted" && git -C "$CHECKOUT" branch -m "$branch" "$remote" && forget_unsent "$branch" || fail "git cannot rename the branch $branch, so it was not sent"
-        branch=$remote
-    fi
-    if ! GIT_TERMINAL_PROMPT=0 timeout --foreground 60 git -C "$CHECKOUT" -c core.hooksPath=/dev/null push --quiet --no-follow-tags origin "refs/heads/$branch:refs/heads/$branch" 2> "$WORK/push" 8<&-; then not_sent; fi
-    note_unsent "$branch" "$noted" sent
-    echo "Opening the pull request..."
-    git -C "$CHECKOUT" diff --name-only "$noted~" "$noted" | sed 's/^/- /; 1i Shared from a machine with dots share:\n' > "$WORK/body"
-    if command -v gh >/dev/null; then
-        url=$(cd "$CHECKOUT" && { timeout --foreground 30 gh pr view "$branch" --json url,state -q 'select(.state == "OPEN") | .url' 2>/dev/null < /dev/null | grep . ||
-            timeout --foreground 60 gh pr create --head "$branch" --base master --title "$title" --body-file "$WORK/body" 2> "$WORK/gh" < /dev/null; } 8<&-) || code=1
-    else
-        code=1
-        echo "gh is missing, which opens a pull request. To install it: sudo pacman -S --needed github-cli" > "$WORK/gh"
-    fi
-    if [ $code != 0 ]; then
-        say_trouble "$WORK/gh"
-        remote=$(git -C "$CHECKOUT" remote get-url origin | sed -E 's#^(git@|ssh://git@)github\.com[:/]#https://github.com/#; s#\.git$##')
-        fail "the branch $branch is on GitHub, and has no pull request yet. To open one:"$'\n'"  dots share --send $branch$([[ $remote != https://github.com/* ]] || printf '\n  or %s' "$remote/compare/$branch?expand=1")"
-    fi
-    done_with
-    printf '\n%s✓%s Shared. The pull request is for you to merge:\n  %s\n\nUntil it is merged and this machine is updated, the change stays here as yours. Do both before you share more of the same file.\n' "$GOOD" "$PLAIN" "$url"
-}
-not_sent() {
-    say_trouble "$WORK/push"
-    [ "$where" != sent ] || fail "GitHub cannot be reached. The branch $branch is there already, and has no pull request yet. To try again:"$'\n'"  dots share --send $branch"
-    fail "it could not be sent. It is safe on the branch $branch here, and nothing was changed. To try again:"$'\n'"  dots share --send $branch"
-}
-done_with() { # what to say
-    forget_unsent "$branch"
-    git -C "$CHECKOUT" branch -q -D "$branch" 2>/dev/null
-    [ $# = 0 ] || echo "$1"
-}
-# What git or gh said, without its hints, and without a sign-in that stands in an address
-say_trouble() { grep -v '^hint:' "$1" | tail -n 4 | sed -E 's#([a-z]+://)[^/@ ]*@#\1#g' | readable >&2; }

@@ -144,15 +144,18 @@ Every command that changes the home folder goes through the same six steps, in t
 
 ## Sharing a change
 
-`dots share` touches neither the home folder nor the files of the clone. It lists each changed file with its parts, and the owner ticks the parts to share (D-DOT-035).
+Making a change touches neither the home folder nor the files of the clone, and only the merged version moves the clone. `dots share` lists each changed file with its parts, and the owner ticks the parts to share (D-DOT-035).
 
 1. Look for the newest version. A machine that is behind has to update first, since its files are compared with the version it has.
 2. Put the ticked parts into the shared version of each file, in the order they come.
 3. Make a commit of the result with an index of its own, on the newest `master`. It is in no branch yet.
 4. Show every line that becomes public, and run the private check on that commit. When it finds something, go back to the list.
 5. Ask for a few words, which become the title and are checked too, then for the yes.
-6. Make the branch, push it, and open the pull request. The merge is the owner's.
+6. Make the branch, push it, open the pull request, and ask GitHub to merge it once its check passes (D-DOT-038).
+7. Wait for the merge, and move the clone to it. It is the version the owner just said yes to, so nothing is asked again.
 
+- **Merged only after the check.** `dots share` asks GitHub for that only where `master` requires the check, since GitHub would merge at once anywhere else. Without it, the merge is the owner's, and the last question says which of the two it is.
+- **When there is more**, such as a newer change from another machine, a file here that waits, or a run that was stopped, the clone stays where it is, and `dots update` shows all of it.
 - **The change stays here as the owner's own** until it is merged and the machine is updated, since chezmoi's record is never touched.
 - **What cannot be sent** stays on its branch in the clone, and a note has its name and the commit the owner said yes to. `dots check` lists it until `master` has the change, and `dots share --send <branch>` finishes it. No other branch goes that way.
 - **A file made from a template** cannot be copied back. Named to `dots share`, its template opens in the editor beside the difference, and what was changed there is shared.

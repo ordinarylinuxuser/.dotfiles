@@ -415,9 +415,9 @@ remove_files() {
 
 # Whether the last question can be left out. Each test has to say so by itself, so that one
 # that fails for another reason leads to the question and never past it.
+nothing_to_write() { [ ! -s "$WORK/add" ] && [ ! -s "$WORK/update" ] && [ ! -s "$WORK/remove" ] && [ ! -s "$WORK/take" ] && [ ! -s "$WORK/tidy" ]; }
 nothing_to_do() {
-    [ ! -s "$WORK/add" ] && [ ! -s "$WORK/update" ] && [ ! -s "$WORK/remove" ] && [ ! -s "$WORK/take" ] && [ ! -s "$WORK/tidy" ] &&
-        [ -s "$1" ] && [ -z "$NEWEST" ] && [ -z "$TURNED_ON" ] && [ -z "$TURNED_OFF" ]
+    nothing_to_write && [ -s "$1" ] && [ -z "$NEWEST" ] && [ -z "$TURNED_ON" ] && [ -z "$TURNED_OFF" ]
 }
 
 # All six steps, for the pieces named. ready_to_change has done the first two.
@@ -430,8 +430,12 @@ put_in_place() {
     write_choices "$WORK/chezmoi.toml" "$saved_config" "$@"
     unmet "$@" > "$WORK/unmet" || no_room
     CONFIG=$WORK/chezmoi.toml
+    [ $FOLLOWS = no ] || [ -z "$(stopped_runs)" ] || fail "a run was stopped, so nothing was changed"
     settle_stopped_restore
     make_plan
+    if [ $FOLLOWS = yes ]; then
+        nothing_to_write && [ -z "$TURNED_ON" ] && [ -z "$TURNED_OFF" ] || fail "there is more to do here, so nothing was changed"
+    fi
     if [ "$UNATTENDED" = no ] && pretty; then
         decide_in_list || { echo "Stopped. Nothing was changed."; return 1; }
         ! nothing_to_do "$saved_config" || say_list "Old files that may still be read here, so they stay:" "$WORK/old-read"

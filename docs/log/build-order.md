@@ -6,7 +6,7 @@ The order every area's stories are built in, chunk by chunk. How it is made, and
 
 | Area | Stories | Frames | Architecture | Build |
 | --- | --- | --- | --- | --- |
-| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | In progress 2026-12-26: CH-08 waits for its merge; next CH-10 |
+| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | In progress 2026-12-26: CH-08 done; next CH-10 |
 
 ## Chunks
 
@@ -16,9 +16,7 @@ None.
 
 ### Waiting
 
-| Chunk | Title | Who | Stories | Area | What it builds | Waits on | Likely new libraries | Status | Detail |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| CH-08 | Sharing with a private check | developer | DOT-03, DOT-04 | dotfiles | One command from a local change to a pull request, and a check that stops private details | CH-07 | gitleaks, on each machine and on GitHub | Waiting | Built 2026-12-26. Left: the owner's update on the virtual machine, a first real `dots share`, and the check required on GitHub |
+None.
 
 ### Not started
 

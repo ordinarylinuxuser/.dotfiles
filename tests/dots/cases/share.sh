@@ -4,7 +4,7 @@
 # A machine that is set up, with a stand-in for gh that keeps what it was given
 sharing() { # the pieces
     have_gitleaks; new_machine server; choose "$1"; quietly >/dev/null 2>&1; : > /tmp/gh
-    fake gh 'case "$1 $2" in "pr view") exit 1 ;; "pr create") [ ! -e /tmp/gh-off ] || { echo "not signed in" >&2; exit 1; }; echo "$*" >> /tmp/gh; echo https://example.com/pull/1 ;; esac'
+    fake gh 'case "$1 $2" in "api "*) echo false ;; "pr view") exit 1 ;; "pr create") [ ! -e /tmp/gh-off ] || { echo "not signed in" >&2; exit 1; }; echo "$*" >> /tmp/gh; echo https://example.com/pull/1 ;; esac'
 }
 tmux_conf=.config/tmux/tmux.conf
 # Two changes far apart in one file: the first line, and one after the last
@@ -14,7 +14,7 @@ clone_state() { git -C "$DOTFILES" status --porcelain; git -C "$DOTFILES" rev-pa
 case_share_one_part() { # DOT-03.1 to 4: one of two parts, seen first, on a branch with a pull request
     sharing '"sessions"'; two_changes; mine=$(cat ~/$tmux_conf); before=$(clone_state); asks w share; answer w 'Numbers to tick' 2; until_shows w '[x]'; answer w 'Numbers to tick' ''
     until_shows w 'What does it do'; out=$(said w); says "$out" 'This becomes public'; says "$out" '+ # top of mine'; says_not "${out##*This becomes public}" 'end of mine'; says "$out" 'No private details found'; [ -z "$(branches)" ] || die "it left before the yes"
-    until_shows w 'q stops:'; sleep 0.3; types w 'a line at the top'; press w Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'; says "$(said w)" 'https://example.com/pull/1'; [ "$(branches)" = dotfiles/a-line-at-the-top ] || die "branches: $(branches)"
+    until_shows w 'q stops:'; sleep 0.3; types w 'a line at the top'; press w Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'; says "$(said w)" 'https://example.com/pull/1'; says "$(said w)" 'is for you to merge'; [ "$(branches)" = dotfiles/a-line-at-the-top ] || die "branches: $(branches)"
     diff <(git -C $UP show master:home/dot_config/tmux/tmux.conf) <(git -C $UP show dotfiles/a-line-at-the-top:home/dot_config/tmux/tmux.conf) > /tmp/d; [ "$(cat /tmp/d)" = $'0a1\n> # top of mine' ] || die "it shared $(cat /tmp/d)"
     [ "$(git -C $UP log -1 --format=%s dotfiles/a-line-at-the-top)" = 'dotfiles: a line at the top' ] && [ "$(git -C $UP diff --name-only master dotfiles/a-line-at-the-top | wc -l)" = 1 ] || die "not one file"; says "$(cat /tmp/gh)" '--base master'; says_not "$(cat /tmp/gh)" merge
     [ "$before" = "$(clone_state)" ] && [ "$mine" = "$(cat ~/$tmux_conf)" ] || die "the clone or the file here changed"; [ -z "$(git -C "$DOTFILES" branch --list 'dotfiles/*')" ] && [ -z "$(notes)" ] || die "something is left"
@@ -49,6 +49,46 @@ case_share_refuses() { # without a terminal, the check, or the newest version
     git -C "$DOTFILES" branch mine; again; asks w share --send mine; until_shows w 'ended with 1'; says "$(said w)" 'is no change that dots share left'; [ -z "$(branches)" ] && git -C "$DOTFILES" show-ref -q refs/heads/mine || die "a branch nobody looked at went out"
 }
 share_all() { asks w share; answer w 'Numbers to tick' 1; answer w 'Numbers to tick' ''; answer w 'What does it do' ''; answer w 'Go ahead?' y; until_shows w 'ended with'; }
+# A GitHub that merges by itself, where its check has to pass
+github_merges() { # what its check says: SUCCESS or FAILURE
+    fake gh 'cd ~/.dotfiles; case "$1 $2" in
+"api repos/{owner}/{repo}") echo true ;;
+"api repos/{owner}/{repo}/rules/branches/master") [ ! -e /tmp/silent ] || exit 1; [ -e /tmp/no-rule ] && echo false || echo true ;;
+"pr create") echo "$*" >> /tmp/gh; echo https://example.com/pull/1 ;;
+"pr merge") echo "$*" >> /tmp/gh; [ ! -e /tmp/not-allowed ] || exit 1; [ ! -e /tmp/lost ] || lost=yes; echo '"$1"' > /tmp/verdict; [ -z "$lost" ] || exit 1 ;;
+"pr view") [ -e /tmp/verdict ] || exit 1; case "$*" in *autoMergeRequest*) echo taken; exit ;; esac; [ "$(cat /tmp/verdict)" = SUCCESS ] || { echo "OPEN failed"; exit; }; [ -e /tmp/merged ] || { touch /tmp/merged; b=$(git -C '$UP' for-each-ref --format="%(refname:short)" refs/heads | grep -v "^master$"); git -C '$WORK' fetch -q; git -C '$WORK' merge -q --squash "origin/$b" >/dev/null; git -C '$WORK' commit -qm "merged (#1)"; [ ! -e /tmp/more ] || { echo x > '$WORK'/docs/more; git -C '$WORK' add -A; git -C '$WORK' commit -qm more; }; git -C '$WORK' push -q origin HEAD:master; [ ! -e /tmp/taken-again ] || git -C '$WORK' push -q -f origin HEAD~1:"$b"; }; echo "MERGED " ;;
+esac'
+}
+case_share_to_the_end() { # merged by GitHub and taken in here, with one yes; the rest of the file stays the owner's
+    sharing '"sessions"'; two_changes; mine=$(cat ~/$tmux_conf); github_merges SUCCESS; asks w share; answer w 'Numbers to tick' 2; answer w 'Numbers to tick' ''; answer w 'What does it do' ''; until_shows w 'that GitHub merges once its check passes'; says_not "$(said w)" 'set up'; answer w 'Go ahead?' y; until_shows w 'ended with 0'; says "$(said w)" 'This machine has it too'
+    grep -q -- '--auto --squash --match-head-commit' /tmp/gh || die "not by itself: $(cat /tmp/gh)"; [ "$(head_of "$DOTFILES")" = "$(git -C $UP rev-parse master)" ] || die "the clone did not move"; [ "$mine" = "$(cat ~/$tmux_conf)" ] && [ -z "$(notes)" ] && [ -z "$(branches)" ] || die "something is left: $(notes) $(branches)"; clean
+    quietly >/dev/null 2>&1; [ "$mine" = "$(cat ~/$tmux_conf)" ] || die "apply took the rest away"; rm -f /tmp/merged /tmp/verdict; again; asks w share; until_shows w 'Numbers to tick'; says "$(screen w)" '1 part'; says "$(screen w)" 'end of mine'; answer w 'Numbers to tick' 1; answer w 'Numbers to tick' ''; answer w 'What does it do' ''; answer w 'Go ahead?' y; until_shows w 'ended with 0'; says_not "$(dots status 2>&1)" "$tmux_conf"
+}
+case_share_when_github_does_not_merge() { # a check that fails, a repo that asks for none, one that does not allow it, and more that is new
+    sharing '"sessions"'; echo '# end of mine' >> ~/$tmux_conf; before=$(head_of "$DOTFILES"); github_merges FAILURE; share_all; says "$(said w)" 'a check on GitHub failed'; says "$(said w)" 'ended with 1'; git -C $UP branch -q -D "$(branches)"
+    rm -f /tmp/verdict /tmp/gh; touch /tmp/no-rule; again; share_all; says "$(said w)" 'is for you to merge'; ! grep -q 'pr merge' /tmp/gh || die "it would be merged unchecked"; says "$(said w)" 'that you merge yourself'; rm /tmp/no-rule; touch /tmp/not-allowed; git -C $UP branch -q -D "$(branches)"; again; share_all; says "$(said w)" 'did not say whether it will merge'; rm /tmp/not-allowed; git -C $UP branch -q -D "$(branches)"; touch /tmp/silent; rm -f /tmp/verdict; again; share_all; says "$(said w)" 'where it is set up for that'; says "$(said w)" 'did not say whether'; rm /tmp/silent; git -C $UP branch -q -D "$(branches)"
+    github_merges SUCCESS; touch /tmp/more; again; share_all; says "$(said w)" 'dots update'; [ "$before" = "$(head_of "$DOTFILES")" ] || die "it took in what nobody saw"; [ -z "$(notes)" ] || die "it is noted: $(notes)"
+}
+case_share_with_more_to_do_here() { # a file that waits for the owner's yes is not written along the way, nor one that was deleted
+    sharing '"sessions", "info"'; echo '# end of mine' >> ~/$tmux_conf; echo '// newer' >> $WORK/home/dot_config/fastfetch/config.jsonc; commit newer; git -C "$DOTFILES" pull -q; before=$(head_of "$DOTFILES"); github_merges SUCCESS; asks w share $tmux_conf; answer w 'Numbers to tick' 1; answer w 'Numbers to tick' ''; answer w 'What does it do' ''; answer w 'Go ahead?' y; until_shows w 'ended with 0'
+    ! grep -q newer ~/.config/fastfetch/config.jsonc || die "it was written"; [ "$before" = "$(head_of "$DOTFILES")" ] || die "the clone moved, with a file that waits"; says "$(said w)" 'dots update'
+    again; asks w update; yes_if_asked; until_shows w 'ended with 0'; rm ~/.config/fastfetch/config.jsonc /tmp/merged /tmp/verdict; echo '# more' >> ~/$tmux_conf; again; asks w share $tmux_conf; answer w 'Numbers to tick' 1; answer w 'Numbers to tick' ''; answer w 'What does it do' ''; answer w 'Go ahead?' y; until_shows w 'ended with 0'; says "$(said w)" 'has it too'; [ ! -e ~/.config/fastfetch/config.jsonc ] || die "a file that was deleted is back"
+}
+case_share_waits_for_github() { # not for ever, and what it says is what it knows
+    sharing '"sessions"'; echo '# end of mine' >> ~/$tmux_conf; for row in 'exit 1=could not be asked' 'echo "OPEN "=not merged yet' 'echo "CLOSED "=it was closed'; do
+        fake gh 'case "$1 $2" in "api "*) echo true ;; "pr create") echo https://example.com/pull/1 ;; "pr view") '"${row%%=*}"' ;; esac'; again; LIST_ENV="DOTS_PLAIN=yes DOTS_WAIT=5" open_dots w 150 40 share; answer w 'Numbers to tick' 1; answer w 'Numbers to tick' ''; answer w 'What does it do' ''; answer w 'Go ahead?' y; until_shows w 'ended with'; says "$(said w)" "${row#*=}"; git -C $UP branch -q -D "$(branches)"
+    done
+}
+case_share_asks_github_the_right_thing() { # its questions, on answers as GitHub gives them
+    command -v jq >/dev/null || skip "jq is not installed"; source /new/lib/dots/send.sh; grep -qx " *name: $CHECK_NAME" /new/.github/workflows/private-details.yml || die "the check has another name"
+    rule() { echo '[{"type":"deletion"},{"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"'"$1"'"}]}}]' | jq -r "$ASKS_FOR_CHECK"; }; [ "$(rule "$CHECK_NAME") $(rule other) $(echo '[{"type":"deletion"}]' | jq -r "$ASKS_FOR_CHECK")" = 'true false false' ] || die "the rule is misread"
+    goes() { echo '{"state":"'"$1"'","statusCheckRollup":[{"name":"other","conclusion":"FAILURE"},{"name":"'"$CHECK_NAME"'","conclusion":"'"$2"'"}]}' | jq -r "$HOW_IT_GOES"; }; [ "$(goes OPEN ''),$(goes OPEN SUCCESS),$(goes OPEN FAILURE),$(goes OPEN TIMED_OUT),$(goes MERGED SUCCESS)" = 'OPEN ,OPEN ,OPEN failed,OPEN failed,MERGED ' ] || die "the state is misread"
+    took() { echo "$1" | jq -r "$TOOK_THE_MERGE"; }; [ "$(took '{"state":"OPEN","autoMergeRequest":null}'),$(took '{"state":"OPEN","autoMergeRequest":{"enabledAt":"x"}}'),$(took '{"state":"MERGED","autoMergeRequest":null}')" = ',taken,taken' ] || die "the merge is misread"
+}
+case_share_takes_in_only_what_was_seen() { # scripts that are newer, a run that was stopped, a branch of another machine, an answer that got lost
+    sharing '"sessions", "helpers"'; echo '# end of mine' >> ~/$tmux_conf; echo 'echo never seen' >> $WORK/scripts/connect_vm.sh; commit 'another machine'; before=$(head_of "$DOTFILES"); github_merges SUCCESS; touch /tmp/taken-again; share_all; says "$(said w)" 'dots update'; [ "$before" = "$(head_of "$DOTFILES")" ] || die "it took in a script that nobody saw"; [ "$(branches)" = dotfiles/change-tmux-conf ] || die "the branch of another machine is gone"
+    git -C $UP branch -q -D dotfiles/change-tmux-conf; rm -f /tmp/taken-again /tmp/merged /tmp/verdict; again; asks w update; yes_if_asked; until_shows w 'ended with 0'; echo '# more' >> ~/$tmux_conf; echo .zshrc > ~/.local/state/dotfiles/unfinished-restore; touch /tmp/lost; before=$(head_of "$DOTFILES"); again; share_all; says "$(said w)" 'GitHub merges it once'; says "$(said w)" 'dots update'; [ -e ~/.local/state/dotfiles/unfinished-restore ] && [ "$before" = "$(head_of "$DOTFILES")" ] || die "the stopped restore is forgotten"
+}
 case_share_ends() { # DOT-03.6: nothing is left to do for ever: merged by hand, a branch that is gone, a name that is taken
     sharing '"sessions"'; echo '# end of mine' >> ~/$tmux_conf; touch /tmp/gh-off; share_all; says "$(said w)" 'has no pull request yet'; says "$(dots check 2>&1 </dev/null)" 'which is on GitHub'; git -C "$DOTFILES" config --unset core.hooksPath; says "$(dots check 2>&1 </dev/null)" 'which is on GitHub'; git -C "$DOTFILES" config core.hooksPath tools/hooks
     git -C $WORK fetch -q; git -C $WORK merge -q --squash origin/dotfiles/change-tmux-conf >/dev/null; git -C $WORK commit -qm merged; git -C $WORK push -q origin HEAD:master :dotfiles/change-tmux-conf; rm /tmp/gh-off; again; asks w share --send dotfiles/change-tmux-conf; until_shows w 'ended with 0'; says "$(said w)" 'has this change already'; [ -z "$(branches)" ] && [ ! -s /tmp/gh ] && [ -z "$(notes)" ] || die "it was sent again"
@@ -89,7 +129,7 @@ case_share_any_text() { # a letter that is cut, or that is none, and names that 
     asks w share; answer w 'Numbers to tick' '1 3'; says "$(screen w)" 'line 1  # éé'; answer w 'Numbers to tick' ''; answer w 'What does it do' ''; answer w 'Go ahead?' y; until_shows w 'ended with 0'; for name in 'a "b"' 'c\d'; do git -C $UP show "$(branches):home/dot_config/fastfetch/$name" | cmp - ~/.config/fastfetch/"$name" || die "$name is not the same"; done
 }
 case_share_hides_a_sign_in() { # that stands in the address of the repo
-    source /new/lib/dots/terminal.sh; source /new/lib/dots/share.sh; echo "fatal: could not read Password for 'https://abcdef@example.com/x'" > /tmp/said; out=$(say_trouble /tmp/said 2>&1); says "$out" https://example.com; says_not "$out" abcdef
+    source /new/lib/dots/terminal.sh; source /new/lib/dots/send.sh; echo "fatal: could not read Password for 'https://abcdef@example.com/x'" > /tmp/said; out=$(say_trouble /tmp/said 2>&1); says "$out" https://example.com; says_not "$out" abcdef
 }
 case_share_every_choice_of_parts() { # any of the parts gives the file with just those, also where lines go and come
     source /new/lib/dots/work-lists.sh; source /new/lib/dots/share.sh; WORK=/tmp/w CHECKOUT=/tmp/none; git init -q $CHECKOUT; mkdir -p $WORK; for seed in 1 2 3 4 5 6 51 52 53 56 61 62 63 64 65 66; do
