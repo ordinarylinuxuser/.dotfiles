@@ -14,17 +14,33 @@ lock_home() {
 }
 # Step 2, before any question. Nothing is changed when it fails.
 ready_to_change() {
-    local dirty branch
     lock_home
-    branch=$(git -C "$CHECKOUT" symbolic-ref --quiet --short HEAD)
-    say_cut_off
     keep_for_jobs
-    [ "$branch" = master ] || fail "$CHECKOUT is on ${branch:-no branch}, not master, so nothing was changed"
-    if [ -L "$LOCAL/leave-out" ] && [ ! -e "$LOCAL/leave-out" ]; then fail "$LOCAL/leave-out leads nowhere, so nothing was changed"; fi
-    # Asked in full, whatever the owner's git hides
-    kept_in_clone
-    dirty=$(git -C "$CHECKOUT" status --porcelain --untracked-files=all --ignored -- home bin lib .chezmoiroot "${KEPT[@]/#/:(exclude,literal)}") || fail "git cannot read $CHECKOUT, so nothing was changed"
-    [ -z "$dirty" ] || fail "$CHECKOUT has changes that are not shared, so nothing was changed:"$'\n'"$dirty"
+    ! cannot_change || fail "$REASON, so nothing was changed${DETAILS:+:$'\n'$DETAILS}${STEP:+$'\n'"$STEP"}"
+}
+# Whether something stops every change here. Into REASON, with the next step in STEP and the files
+# it is about in DETAILS. dots check asks the same.
+cannot_change() {
+    local place branch
+    REASON='' STEP='' DETAILS=''
+    if place=$(inside_a_checkout); then
+        REASON="${place%.}" STEP="Make the linked folder a real one first."
+    elif cut_off; then
+        return 0
+    elif branch=$(git -C "$CHECKOUT" symbolic-ref --quiet --short HEAD); [ "$branch" != master ]; then
+        REASON="$CHECKOUT is on ${branch:-no branch}, not master" STEP="git -C $(printf %q "$CHECKOUT") switch master"
+    elif [ -L "$LOCAL/leave-out" ] && [ ! -e "$LOCAL/leave-out" ]; then
+        REASON="$LOCAL/leave-out leads nowhere" STEP="rm $(printf %q "$LOCAL/leave-out")"
+    else
+        # Asked in full, whatever the owner's git hides
+        kept_in_clone
+        if ! DETAILS=$(git -C "$CHECKOUT" status --porcelain --untracked-files=all --ignored -- home bin lib .chezmoiroot "${KEPT[@]/#/:(exclude,literal)}"); then
+            REASON="git cannot read $CHECKOUT" DETAILS=''
+        elif [ -n "$DETAILS" ]; then
+            REASON="$CHECKOUT has changes that are not shared" STEP="git -C $(printf %q "$CHECKOUT") status --ignored --untracked-files=all"
+        fi
+    fi
+    [ -n "$REASON" ]
 }
 
 # A run that changes something leaves a note until it is done, so that the next one can say that
@@ -36,9 +52,17 @@ note_end() {
     for kind in "$@"; do rm -f -- "${STATE:?}/unfinished-$kind"; done
 }
 was_stopped() { [ -e "$STATE/unfinished-$1" ]; }
+# Each kind of run that was stopped: what to say of it, a tab, and the next step
+stopped_runs() {
+    local dots
+    dots=$(dots_name)
+    ! was_stopped setup || printf 'The last set-up was stopped before it was done\t%s\n' "$dots apply"
+    ! was_stopped remove || printf 'The last dots remove was stopped before it was done\t%s\n' "$dots remove"
+    ! was_stopped restore || printf 'The last dots restore was stopped, so not every file may be back\t%s\n' "$dots restore"
+}
 say_stopped() {
-    ! was_stopped setup || printf '  %s!%s The last set-up was stopped before it was done.\n\n' "$WARN" "$PLAIN"
-    ! was_stopped remove || printf '  %s!%s The last dots remove was stopped before it was done.\n\n' "$WARN" "$PLAIN"
+    local what
+    while IFS=$'\t' read -r what _; do [ -z "$what" ] || printf '  %s!%s %s.\n\n' "$WARN" "$PLAIN" "$what"; done <<< "$(stopped_runs)"
 }
 # How to start dots here, also once its link is gone
 dots_name() { if [ -x "$HOME/.local/bin/dots" ]; then echo dots; else echo "${CHECKOUT/#"$HOME"/\~}/bin/dots"; fi; }
@@ -141,7 +165,7 @@ make_plan() {
     local kind path sum
     local -A differs=() sums=()
     empty settled unanswered old-left add update ask take leave same differing
-    differences > "$WORK/differences.new" || fail "could not compare this machine with the shared setup; nothing was changed"
+    differences > "$WORK/differences.new" || fail "${LOAD_SAYS:-could not compare this machine with the shared setup}; nothing was changed"
     mv -- "$WORK/differences.new" "$WORK/differences" || no_room
     [ ${#CHECKOUTS[@]} -eq 0 ] || fail "this machine is on the old layout, linked to ${CHECKOUTS[0]}. dots cannot move it over yet; nothing was changed"
     while IFS=$'\t' read -r kind path; do
@@ -475,6 +499,8 @@ put_in_place() {
     show_restarts
     # Last, since Ctrl-C at its question ends the run. First things first when a step failed.
     if [ $failed = 0 ]; then note_end setup remove; else DOTS_INSTALL=no; fi
+    # The files are new, so what failed before is no reason for a plain shell
+    rm -rf -- "${STATE:?}/shell-starts"
     show_missing_programs core "$@"
     [ $failed = 0 ] || fail "not everything could be done; the lines above say what. Run dots apply to finish"
     [ "$UNATTENDED" = no ] || [ ! -s "$WORK/leave" ] || return 1

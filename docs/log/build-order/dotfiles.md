@@ -18,14 +18,6 @@ Done: the new layout in `home/`, `dots status` and `dots diff`, and the sandbox 
 
 Done: history search, copying, and sessions. Three old files got their fixes too, since no machine has edits of its own in them. The rest is in `home/` only and arrives with CH-09.
 
-### CH-06
-
-- **Reuses.** The list from CH-03, which already has rows for what an update changes and takes out.
-- **Why together.** An update is the run most likely to need a saved copy, or to be stopped partway. Both use the steps from CH-03.
-- **DOT-02's line about updates** runs again here with the real update.
-- **Not built.** Undo by itself, merging, and putting back a failed update are left out (D-ST-002).
-- **Tests.** They replay a clash, a stopped run, a stopped run whose piece is then turned off, a lost network, stopping at the question, a new version of `dots` itself, and a machine months behind.
-
 ### CH-07
 
 - **nvm takes most of the start.** With a Node installed a new shell takes about 300 ms, and 65 ms without the piece `node`, against the 200 ms of D-DOT-019. An empty home hides it, so the check needs a Node.

@@ -31,8 +31,8 @@ case_an_install_that_fails() {
 case_no_way_to_install() { # nobody to ask, no tool for the AUR, or no pacman
     new_machine server; made_up_needs; choose '"info", "files"'; out=$(quietly 2>&1) || die "$out"; says "$out" 'x-info, for info'; says "$out" 'Nothing was installed.'; [ ! -s /tmp/ran ] || die "it ran without a yes"
     most_programs yay paru pacman vercmp
-    rm /tmp/fake/yay; out=$(PATH=/tmp/fake:/tmp/most DOTS_TEST_SYSTEM=/tmp/system "$DOTFILES/bin/dots" apply --unattended 2>&1); says "$out" 'yay or paru is needed: x-files'
-    rm /tmp/fake/pacman; out=$(PATH=/tmp/fake:/tmp/most DOTS_TEST_SYSTEM=/tmp/system "$DOTFILES/bin/dots" apply --unattended 2>&1) || die "without pacman: $out"; says "$out" 'x-info, for info'
+    rm /tmp/fake/yay; out=$(PATH=/tmp/fake:/most DOTS_TEST_SYSTEM=/tmp/system "$DOTFILES/bin/dots" apply --unattended 2>&1); says "$out" 'yay or paru is needed: x-files'
+    rm /tmp/fake/pacman; out=$(PATH=/tmp/fake:/most DOTS_TEST_SYSTEM=/tmp/system "$DOTFILES/bin/dots" apply --unattended 2>&1) || die "without pacman: $out"; says "$out" 'x-info, for info'
 }
 case_a_program_that_is_too_old() {
     new_machine server; made_up_needs; fake tmux 'exit 0'; printf '%s\n' 'tmux 3.1_c-1' > /tmp/packages; choose '"sessions"'; out=$(quietly 2>&1) || die "$out"; says "$out" 'Too old'; says "$out" 'tmux, for sessions: older than 3.2'; says "$(dots status)" 'tmux older than 3.2'
@@ -56,11 +56,11 @@ case_the_tree_in_plain_questions() {
 case_a_shell_without_the_optional_programs() {
     new_machine server; most_programs eza lazygit lazydocker fzf fd bat tree zoxide az dotnet helm spf nvm tmux
     choose '"shell", "search", "jump", "node", "azure", "dotnet", "helm", "shell-addons", "sessions"'; quietly >/dev/null 2>&1; touch ~/a-file
-    out=$(env PATH=/tmp/most zsh -ic 'path=(/tmp/most); ls ~; ll ~ >/dev/null && echo ll-works' 2>&1); says "$out" a-file; says "$out" ll-works; [[ $out != *'not found'* && $out != *rror* && $out != *'no such'* ]] || die "$out"
+    out=$(env PATH=/most zsh -ic 'path=(/most); ls ~; ll ~ >/dev/null && echo ll-works' 2>&1); says "$out" a-file; says "$out" ll-works; [[ $out != *'not found'* && $out != *rror* && $out != *'no such'* ]] || die "$out"
 }
 case_paru_and_root() { # the other tool for the AUR, and no sudo for root
     new_machine server; made_up_needs; most_programs yay paru; mv /tmp/fake/yay /tmp/fake/paru; sed -i 's/yay/paru/' /tmp/fake/paru; fake id 'echo 0'; choose '"info", "files"'
-    LIST_ENV="DOTS_PLAIN=yes DOTS_INSTALL=yes PATH=/tmp/fake:/tmp/most"; open_dots w 150 60 apply; answer w 'Go ahead?' y; until_shows w 'Install?'; press w y Enter; until_shows w 'ended with 0'
+    LIST_ENV="DOTS_PLAIN=yes DOTS_INSTALL=yes PATH=/tmp/fake:/most"; open_dots w 150 60 apply; answer w 'Go ahead?' y; until_shows w 'Install?'; press w y Enter; until_shows w 'ended with 0'
     [ "$(cat /tmp/ran)" = $'pacman -S --needed x-info\nparu -S --needed x-files' ] || die "it ran: $(cat /tmp/ran)"
 }
 case_where_to_get_the_rest() { # what dots cannot install says where it is from
@@ -75,7 +75,7 @@ case_ctrl_c_while_installing() { # it ends the installing, also when the program
 }
 case_only_what_can_run_is_offered() { # no y that does nothing
     new_machine server; made_up_needs; most_programs yay paru; rm /tmp/fake/yay
-    LIST_ENV="DOTS_PLAIN=yes DOTS_INSTALL=yes PATH=/tmp/fake:/tmp/most"; choose '"files"'; open_dots w 150 60 apply; answer w 'Go ahead?' y; until_shows w 'ended with 0'; out=$(said w); says "$out" 'yay or paru is needed: x-files'; says "$out" 'Nothing was installed.'; says_not "$out" 'Install?'
+    LIST_ENV="DOTS_PLAIN=yes DOTS_INSTALL=yes PATH=/tmp/fake:/most"; choose '"files"'; open_dots w 150 60 apply; answer w 'Go ahead?' y; until_shows w 'ended with 0'; out=$(said w); says "$out" 'yay or paru is needed: x-files'; says "$out" 'Nothing was installed.'; says_not "$out" 'Install?'
     again; fake x-info :; choose '"files", "info"'; open_dots w 150 60 apply; answer w 'Go ahead?' y; until_shows w 'Install?'; until_shows w 'a all of them'; says_not "$(said w)" 'y the needed'; press w y Enter; until_shows w 'ended with 0'; says "$(said w)" 'Nothing was installed.'; [ ! -s /tmp/ran ] || die "ran: $(cat /tmp/ran)"
 }
 case_pacman_cannot_say_the_versions() { # ERR-023: no answer is not "new enough"

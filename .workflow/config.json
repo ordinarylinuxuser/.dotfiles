@@ -44,6 +44,7 @@
         ".zshrc",
         "bin/*",
         "home/dot_bash_profile",
+        "home/dot_zprofile",
         "home/dot_zshrc"
       ]
     },
@@ -75,7 +76,7 @@
       "deps": [
         {
           "name": "osv",
-          "run": "osv-scanner scan source --format json --output $SCAN/osv.json ."
+          "run": "osv-scanner scan source --lockfile pnpm-lock.yaml --format json --output $SCAN/osv.json"
         }
       ]
     }

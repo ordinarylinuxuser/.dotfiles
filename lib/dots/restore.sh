@@ -310,7 +310,7 @@ restore() {
         else
             while true; do
                 { saved_rows plain; printf '\nNumbers to tick, Enter to go on, q to stop: '; } > /dev/tty
-                read -r answer < /dev/tty || answer=q
+                read_answer || answer=q
                 case $answer in '') break ;; q) echo "Stopped. Nothing was changed."; return 1 ;; esac
                 for number in ${answer//[!0-9 ]/ }; do saved_turn $((10#$number)) 2>/dev/null || echo "No file has the number $number." > /dev/tty; done
             done
@@ -351,6 +351,7 @@ bring_back() {
     echo
     [ -z "$SAVED" ] || printf '%sWhat was there until now is saved in%s\n  %s\n\n' "$BOLD" "$PLAIN" "${SAVED/#"$HOME"/\~}"
     note_end restore
+    rm -rf -- "${STATE:?}/shell-starts"
     [ $failed = 0 ] || fail "not every file could be put back; the lines above say which"
     echo "$GOOD✓$PLAIN Done. Where one differs from the shared setup, dots asks about it at the next run."
 }

@@ -9,7 +9,7 @@ ask_about() {
     while true; do
         forget_typed
         printf '%s %s\n  d see the difference, t take the shared one and save mine, k keep mine,\n  T take for all left, K keep for all left, q stop: ' "$BOLD$(clean "$path")$PLAIN" "$why" > /dev/tty
-        read -r answer < /dev/tty || answer=q
+        read_answer || answer=q
         case $answer in
             d) show_diffs "$path" 2>&1 | readable | in_colour | in_pages ;;
             t) echo take; return ;;
@@ -29,7 +29,7 @@ typed_yes() { # the question, what shows it all in short, and what lists every f
         "$2"
         forget_typed
         printf '%s%s Go ahead?%s   %sy%s yes   %sl%s list all   %sEnter%s stops: ' "$BOLD" "$1" "$PLAIN" "$TURN" "$PLAIN" "$TURN" "$PLAIN" "$TURN" "$PLAIN" > /dev/tty
-        read -r answer < /dev/tty || return 1
+        read_answer || return 1
         case $answer in
             l) "$3" | in_pages ;;
             [yY] | [yY][eE][sS]) return 0 ;;

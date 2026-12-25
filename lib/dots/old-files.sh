@@ -99,7 +99,7 @@ offer_to_tidy() {
     while true; do
         forget_typed
         printf 'These old files:\n  d see the differences, s save them in the backup and remove them,\n  k leave them where they are, q stop: ' > /dev/tty
-        read -r answer < /dev/tty || answer=q
+        read_answer || answer=q
         case $answer in
             d) show_old_files 2>&1 | readable | in_colour | in_pages ;;
             s)

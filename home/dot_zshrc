@@ -1,18 +1,16 @@
 # The basics, and the order in which the pieces of the shell are read. Each piece is a file in
 # ~/.config/zsh/pieces/, and one that this machine leaves out is not there.
 
-export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$HOME/go/bin:$HOME/.cargo/bin:$PATH
+# When the setup is broken, this shell stays a plain one, and nothing below is read
+# Read once: a shell that signs you in has done so in ~/.zprofile
+[[ -n $dots_plain || ! -r ~/.config/zsh/pieces/safe-start.zsh ]] || source ~/.config/zsh/pieces/safe-start.zsh
+[[ $dots_plain != yes ]] || return 0
+
+# Program folders, the editor, and the like, the same as in the apps of the desktop
+[[ -r ~/.config/zsh/pieces/session.sh ]] && source ~/.config/zsh/pieces/session.sh
+[[ -n $EDITOR ]] || export EDITOR=vim
+[[ -n $LANG ]] || export LANG=en_US.UTF-8
 export MANPATH="/usr/local/man:$MANPATH"
-
-# You may need to manually set your language environment
-export LANG=en_US.UTF-8
-
-# Preferred editor for local and remote sessions
-if [[ -n $SSH_CONNECTION ]]; then
-  export EDITOR='vim'
-else
-  export EDITOR='nvim'
-fi
 
 setopt globdots
 

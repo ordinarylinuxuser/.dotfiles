@@ -139,7 +139,7 @@ show_missing_programs() { # the pieces, and core
         [ ${#for_useful[@]} = 0 ] || printf '%sa%s all of them   ' "$TURN" "$PLAIN"
         printf '%sEnter%s nothing: ' "$TURN" "$PLAIN"
     } > /dev/tty
-    read -r answer < /dev/tty || answer=
+    read_answer || answer=
     case $answer in
         [yY] | [yY][eE][sS]) for_useful=() ;;
         [aA] | [aA][lL][lL]) ;;

@@ -22,6 +22,14 @@ say_list() {
 # Keys pressed before a question is there must not answer it
 forget_typed() { while read -rsn 1000 -t 0.05 _ < /dev/tty; do :; done; }
 
+# A line typed as an answer, into answer. Arrow keys and the like leave a code of their own in it,
+# which is no part of what was meant.
+read_answer() {
+    answer=
+    read -r answer < /dev/tty || return 1
+    while [[ $answer =~ $'\e'(\[[0-9\;]*[A-Za-z~]|O[A-Za-z])? ]]; do answer=${answer/"${BASH_REMATCH[0]}"/}; done
+}
+
 # Text of a file for the terminal, where a control character could hide or change a line
 readable() { tr '\000-\010\013-\037\177' '?' | LC_ALL=C sed 's/\xc2[\x80-\x9f]/?/g'; }
 

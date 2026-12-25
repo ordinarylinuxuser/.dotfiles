@@ -19,3 +19,5 @@ Questions from [open-questions.md](open-questions.md) that are settled, oldest f
 | Q-018 | What does bringing back saved files look like? | owner | owner | DOT-09 | 2026-12-25 | 2026-12-25 | D-DOT-030 |
 | Q-019 | Does an update say what is new in words, beside the files? | owner | owner | DOT-19 | 2026-12-25 | 2026-12-25 | D-DOT-031 |
 | Q-020 | Should Yakuake start tmux too? | owner | owner | DOT-21 | 2026-12-25 | 2026-12-25 | D-DOT-032 |
+| Q-021 | What does the health check look like, and when does it run? | owner | owner | DOT-18 | 2026-12-26 | 2026-12-26 | D-DOT-033 |
+| Q-022 | How does a broken setup still give a working shell? | owner | owner | DOT-13 | 2026-12-26 | 2026-12-26 | D-DOT-034 |

@@ -16,6 +16,11 @@
 # was_in       the piece it was a part of before: it is on where that one is, until the owner is asked
 # restart      what to do after a change, to see it
 # restart_off  the same once the piece is off, when that is something else
+# try          a command that starts it with the config that is here, in a throwaway copy of the home
+#              folder with no network, for dots check. One that is fine ends with 0 and says
+#              nothing. With 77, add-ons are not here yet: its last two lines say how to
+#              get them, in words and as a command
+# local        the files in ~/.config/dotfiles/local that it reads
 # always       true: part of every machine, and not in the menu
 
 [piece.core]
@@ -28,7 +33,8 @@ better_with = { fzf = "fzf >= 0.71" }
 [piece.shell]
 about = "zsh: paths, history, and aliases"
 suits = ["desktop", "laptop", "vm", "server"]
-files = [".zshrc", ".bash_profile", ".config/zsh/pieces/aliases.zsh", ".config/zsh/pieces/history.zsh"]
+files = [".zshrc", ".zprofile", ".bash_profile", ".config/environment.d/10-shell.conf", ".config/zsh/pieces/safe-start.zsh", ".config/zsh/pieces/session.sh", ".config/zsh/pieces/aliases.zsh", ".config/zsh/pieces/history.zsh"]
+local = ["zsh-early.zsh", "zsh.zsh", "environment.conf"]
 programs = { zsh = "zsh" }
 better_with = { eza = "eza", lazygit = "lazygit", lazydocker = "lazydocker", lazyssh = "lazyssh-bin (AUR)" }
 moved = { ".aliases.zsh" = ".config/zsh/pieces/aliases.zsh", ".hist.conf.zsh" = ".config/zsh/pieces/history.zsh" }
@@ -68,7 +74,7 @@ restart = "Open a new terminal window"
 about = "nvm: a Node version for each project"
 suits = ["desktop", "laptop", "vm"]
 found = "/usr/share/nvm/init-nvm.sh,$NVM_DIR/nvm.sh,~/.config/nvm/nvm.sh,~/.nvm/nvm.sh"
-files = [".config/zsh/pieces/node.zsh"]
+files = [".config/zsh/pieces/node.zsh", ".config/zsh/pieces/node.sh"]
 programs = { "/usr/share/nvm/init-nvm.sh,$NVM_DIR/nvm.sh,~/.config/nvm/nvm.sh,~/.nvm/nvm.sh" = "nvm" }
 needs_piece = "shell"
 was_in = "shell"
@@ -78,6 +84,8 @@ restart = "Open a new terminal window"
 about = "tmux and the session list"
 suits = ["desktop", "laptop", "vm", "server"]
 files = [".config/tmux", ".config/sesh", ".config/dotfiles/local/sesh.toml", ".config/zsh/pieces/tmux.zsh"]
+try = '''said=$(tmux -L dots-check -f /dev/null new-session -d \; source-file ~/.config/tmux/tmux.conf 2>&1 | grep -v 'plugins/tpm/tpm'); [ -z "$said" ] || { echo "$said"; exit 1; }; sesh list -c > /dev/null || exit 1; [ -x ~/.tmux/plugins/tpm/tpm ] || { echo "Get tpm, and then press the prefix key and Shift-I in tmux"; echo "git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm"; exit 77; }'''
+local = ["tmux.conf", "sesh.toml"]
 programs = { tmux = "tmux >= 3.2", sesh = "sesh-bin (AUR)" }
 restart = "In a tmux that runs already: tmux source-file ~/.config/tmux/tmux.conf"
 restart_off = "A tmux that runs already keeps the old settings until it ends"
@@ -87,12 +95,16 @@ about = "The Alacritty terminal"
 suits = ["desktop", "laptop", "vm"]
 screen = true
 files = [".config/alacritty"]
+try = 'alacritty migrate --dry-run --silent'
+local = ["alacritty.toml"]
 programs = { alacritty = "alacritty" }
 
 [piece.editor]
 about = "Neovim and its add-ons"
 suits = ["desktop", "laptop", "vm", "server"]
-files = [".config/nvim"]
+files = [".config/nvim", ".config/environment.d/10-editor.conf"]
+try = '''[ -d ~/.local/share/nvim/lazy/lazy.nvim ] && said=$(nvim --headless +qa 2>&1) && [[ $said != *"is not installed"* ]] || { echo "Start it once, and it gets them"; echo nvim; exit 77; }; [ -z "$said" ] || { echo "$said"; exit 1; }'''
+local = ["nvim.lua"]
 programs = { nvim = "neovim >= 0.10", rg = "ripgrep", cc = "gcc", tree-sitter = "tree-sitter-cli" }
 better_with = { lazygit = "lazygit" }
 restart = "Start Neovim again"
@@ -109,6 +121,7 @@ restart = "Open a new terminal window"
 about = "A summary of the machine with fastfetch"
 suits = ["desktop", "laptop", "vm", "server"]
 files = [".config/fastfetch"]
+try = 'fastfetch -c ~/.config/fastfetch/config.jsonc > /dev/null'
 programs = { fastfetch = "fastfetch" }
 
 [piece.helpers]

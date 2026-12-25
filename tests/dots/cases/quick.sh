@@ -16,3 +16,10 @@ case_the_list_is_quick() { # STD-009: 500 files, all of the owner's and differen
     start=$(date +%s%N); in_list 100 24 apply; until_shows w '500 to decide'; took=$((($(date +%s%N) - start) / 1000000)); echo "the list took $took ms"; [ $took -lt 3000 ] || die "the list took $took ms"
 }
 case_status_is_quick_on_the_old_layout() { mkdir -p ~/.config ~/.local/share; old_machine; publish /new new; sync; quick "every file is linked"; [ "$(grep -c '^  ' /tmp/out)" -gt 5 ] || die "too few files were linked"; }
+case_a_new_shell_is_quick() { # with the add-ons, and a nvm that takes its time
+    set_up; shell_add_ons; sed -i 's|/usr/share/nvm/init-nvm.sh|/none|' ~/.config/zsh/pieces/node.sh; nodes 24.2.0; echo 'sleep 0.3' >> /tmp/nvm/nvm.sh; zsh -ic true >/dev/null 2>&1
+    best=9999; for _ in 1 2 3 4 5; do start=$(date +%s%N); zsh -ic true >/dev/null 2>&1; took=$((($(date +%s%N) - start) / 1000000)); [ $took -ge $best ] || best=$took; done; echo "a new shell took $best ms"; [ $best -lt 200 ] || die "a new shell took $best ms"
+}
+case_the_check_is_quick() { # with 500 files and the add-ons
+    new_machine server; shell_add_ons; for n in $(seq 500); do write "$WORK/home/dot_config/fastfetch/d$((n % 40))/f$n" x; done; commit many; git -C "$DOTFILES" pull -q; choose '"info", "shell", "sessions"'; quietly >/dev/null 2>&1; start=$(date +%s%N); dots check > /tmp/out; took=$((($(date +%s%N) - start) / 1000000)); echo "the check took $took ms"; grep -q '✓ Shell' /tmp/out || die "$(cat /tmp/out)"; [ $took -lt 8000 ] || die "the check took $took ms"
+}

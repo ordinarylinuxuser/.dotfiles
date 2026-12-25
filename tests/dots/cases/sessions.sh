@@ -74,7 +74,7 @@ case_a_session_for_each_window() {
     set_up; terminal one; until_true '[ "$(clients Home)" = 1 ]'; terminal two; until_true '[ "$(how_many)" = 2 ]'
     # Closed from outside, or left with exit: only its own session ends
     prompt two; driver kill-session -t two; until_true '[ "$(sessions)" = "Home " ]'
-    terminal three; until_true '[ "$(how_many)" = 2 ]'; prompt three; press three 'exit' Enter
+    terminal three; until_true '[ "$(how_many)" = 2 ]'; prompt three; sleep 0.5; press three 'exit' Enter
     until_true '! driver has-session -t three 2>/dev/null'; until_true '[ "$(sessions)" = "Home " ]'; [ "$(clients Home)" = 1 ] || die "the window went on to Home"
     # Gone to another session: its own ends, and the window can still close
     terminal four; until_true '[ "$(how_many)" = 2 ]'; prompt four; tmux switch-client -c "$(tmux list-clients -F '#{client_name} #{session_name}' | sed -n 's/ window-.*//p')" -t =Home; until_true '[ "$(sessions)" = "Home " ]'
