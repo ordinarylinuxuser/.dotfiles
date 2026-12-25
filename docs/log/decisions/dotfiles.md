@@ -4,3 +4,11 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-016 | 2026-12-25 | Helper scripts, audio, gaming and video pieces, and config not in the repo yet are in this round. Server backups, Windows VM host files, and the Arch guides come later. | The installer must switch the first group on and off. The rest need the server or the host to test. | active |
+| D-DOT-015 | 2026-12-25 | The dotfiles serve Arch machines of four kinds: a desktop, a server, a virtual machine, and a laptop. Fedora is not supported. | These are the kinds in use. The login file's Fedora branch goes when that file is next changed. | active |
+| D-DOT-006 | 2026-12-25 | Values that belong to one machine or network live in local settings, not in the repo. Past commits are left as they are. | Rewriting would mean replacing every clone, for little gain. | active |
+| D-DOT-005 | 2026-12-25 | A terminal tool is replaced where another is clearly better, and each swap is put to the owner with its cost. | Some add-ons are archived or abandoned. Asking before each swap keeps the owner in control. | active |
+| D-DOT-004 | 2026-12-25 | Shell, tmux and Neovim add-ons have the same version on every machine, raised on purpose. | A new machine works like the others, and an upstream change cannot surprise anyone. | active |
+| D-DOT-003 | 2026-12-25 | The installer lists the programs a piece needs and installs them only after a yes. | One run gives a working machine, and each package is seen first. | active |
+| D-DOT-002 | 2026-12-25 | One command takes a shared change from a machine to a branch and a pull request. | It keeps the rule that nothing goes straight to master, without the hand work that lets changes drift today. | active |
+| D-DOT-001 | 2026-12-25 | A setting changed on one machine stays on that machine until it is shared on purpose. | The repo is public, and machine-specific settings should not be committed by accident. Sharing is one extra step. | active |

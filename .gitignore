@@ -9,3 +9,6 @@ node_modules/
 
 # The review ledger: it lists open weaknesses, and this repo is public.
 /docs/log/review/
+
+# Research notes: they describe the owner's machines, and this repo is public.
+/docs/research/
