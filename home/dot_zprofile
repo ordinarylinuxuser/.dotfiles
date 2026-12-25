@@ -1,0 +1,9 @@
+# Read by zsh when it signs you in: on a console, over SSH, or for the whole desktop session.
+# ~/.bash_profile does the same for bash.
+[[ -r ~/.config/zsh/pieces/safe-start.zsh ]] && source ~/.config/zsh/pieces/safe-start.zsh
+[[ $dots_plain != yes ]] || return 0
+for piece in session node; do
+  [[ -r ~/.config/zsh/pieces/$piece.sh ]] && source ~/.config/zsh/pieces/$piece.sh
+done
+unset piece
+true

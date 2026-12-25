@@ -8,9 +8,10 @@ What the person waits for, and the most it may take on the computer the product 
 
 | What | Budget | How it is measured |
 | --- | --- | --- |
-| A new shell is ready | 200 ms (D-DOT-019) | Not measured by a check yet; CH-07 adds one |
+| A new shell is ready | 200 ms (D-DOT-019) | `dots check` on each machine, and `case_a_new_shell_is_quick` in `tests/dots/cases/quick.sh` |
 | `dots status` answers, network aside | 1 s | `case_status_is_quick` in `tests/dots/cases/quick.sh`, with every file different and 2,000 packages |
 | The list of `dots` shows, network aside | 3 s, with 500 files that differ | `case_the_list_is_quick` in `tests/dots/cases/quick.sh` |
+| `dots check` answers, network aside | 8 s, with 500 files | `case_the_check_is_quick` in `tests/dots/cases/quick.sh` |
 | `dots restore` shows its list, or its question | 8 s, with 300 saved copies | `case_restore_many_copies` in `tests/dots/cases/restore.sh` |
 | What was there before is looked up at the end of a run | 5 s, with 100 saved copies | `case_the_way_back_is_quick` in `tests/dots/cases/pieces.sh` |
 
@@ -32,9 +33,10 @@ Each path that runs often, on a lot of data, or while the person waits. Files ar
 
 | Path | Files | Runs | Data it touches | Budget | Rules |
 | --- | --- | --- | --- | --- | --- |
-| Shell start | `.zshrc`, `.*.zsh`, `.bash_profile`, `home/dot_bash_profile`, `home/dot_zshrc`, `home/dot_config/zsh/**` | Every new terminal | Shell config and completions | A new shell is ready | `PERF-` |
+| Shell start | `.zshrc`, `.*.zsh`, `.bash_profile`, `home/dot_bash_profile`, `home/dot_zprofile`, `home/dot_zshrc`, `home/dot_config/zsh/**`, `home/dot_config/environment.d/**` | Every new terminal | Shell config and completions | A new shell is ready | `PERF-` |
 | `dots status` | `bin/dots`, `lib/dots/**` | When the owner asks | Every managed file, once each | `dots status` answers | `PERF-LOOP` |
 | `dots`, `dots apply` | `bin/dots`, `lib/dots/**` | When the owner sets up or changes a machine | Every managed file, and each start file of the shell when old files are there | The list of `dots` shows | `PERF-LOOP` |
+| `dots check` | `lib/dots/check.sh`, `lib/dots/jobs.sh` | When the owner asks, and at the end of `dots`, `dots apply`, and `dots update` | Every managed file once, each job, and seven shells | `dots check` answers | `PERF-LOOP` |
 | `dots restore` | `lib/dots/restore.sh` | When the owner wants a file back | Every saved copy, or with names only those files | `dots restore` shows its list | `PERF-LOOP` |
 | `dots update`, `dots remove` | `lib/dots/**` | When the owner asks | As `dots apply`, and the jobs | The list of `dots` shows | `PERF-LOOP` |
 | Server backups | `scripts/server_backup/**` | On timers | Whole service folders | None set | `PERF-` |

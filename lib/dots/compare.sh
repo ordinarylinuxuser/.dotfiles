@@ -15,7 +15,9 @@ real_places() {
     tr '\n' '\0' < "$WORK/$1" | xargs -0r readlink -m -- > "$WORK/$2" && [ "$(count "$1")" = "$(count "$2")" ]
 }
 
-# Everything the loop over the files needs, asked once and not for each file
+# Everything the loop over the files needs, asked once and not for each file. When it fails and
+# knows why, that is in LOAD_SAYS.
+LOAD_SAYS=
 load() {
     local top file shared sum
     local path folder targets=()
@@ -31,7 +33,7 @@ load() {
     done < "$WORK/managed"
     [ -s "$WORK/blocking" ] || [ -s "$WORK/unread" ] || targets=()
     if ! cm status --include files,symlinks "${targets[@]}" > "$WORK/status"; then
-        [ ! -s "$RECORD" ] || cm state dump >/dev/null 2>&1 || fail "chezmoi's record is damaged. It can be moved away safely: $RECORD"
+        [ ! -s "$RECORD" ] || cm state dump >/dev/null 2>&1 || LOAD_SAYS="chezmoi's record is damaged. It can be moved away safely: $RECORD"
         return 1
     fi
     # Where each of those files really is, one line each
@@ -70,7 +72,7 @@ load() {
         [ -z "${asked[git $folder]-}" ] || continue
         asked[git $folder]=1
         if ! top=$(LC_ALL=C git -C "$folder" rev-parse --show-toplevel 2>&1); then
-            [[ $top == *"not a git repository"* ]] || fail "git cannot tell whether $folder is in a checkout: $top"
+            [[ $top == *"not a git repository"* ]] || { LOAD_SAYS="git cannot tell whether $folder is in a checkout: $top"; return 1; }
             continue
         fi
         [ -f "$top/sync-dotfiles.sh" ] || continue
@@ -155,20 +157,31 @@ show_local() {
     [ -n "$title" ] || echo
 }
 
+# The changes that are shared and not here yet, by their titles, into the list behind. Fails with 1
+# when the shared setup cannot be reached, and with 2 when git cannot read the clone.
+OFFLINE=no
+find_behind() { # how long to wait for the network
+    if [ $ASKED_ALREADY != yes ]; then
+        OFFLINE=no
+        GIT_TERMINAL_PROMPT=0 timeout --foreground "${1:-15}" git -C "$CHECKOUT" fetch --quiet origin master 2>/dev/null 8<&- || OFFLINE=yes
+    fi
+    [ $OFFLINE = no ] && git -C "$CHECKOUT" rev-parse --verify --quiet 'FETCH_HEAD^{commit}' >/dev/null || return 1
+    empty behind
+    git -C "$CHECKOUT" log --format=%s HEAD..FETCH_HEAD -- home bin lib scripts .chezmoiroot > "$WORK/behind" 2>/dev/null || return 2
+}
 show_behind() {
-    local behind ahead dirty
-    if ! GIT_TERMINAL_PROMPT=0 timeout "${1:-15}" git -C "$CHECKOUT" fetch --quiet origin master 2>/dev/null; then
-        echo "Could not reach the shared setup, so this may not be the newest version."
-        echo
+    local ahead dirty code=0
+    find_behind "${1:-15}" || code=$?
+    if [ $code = 1 ]; then
+        printf 'Could not reach the shared setup, so this may not be the newest version.\n\n'
         return
     fi
-    if ! behind=$(git -C "$CHECKOUT" rev-list --count HEAD..FETCH_HEAD -- home bin lib scripts .chezmoiroot) ||
-        ! ahead=$(git -C "$CHECKOUT" rev-list --count FETCH_HEAD..HEAD -- home .chezmoiroot) ||
+    if [ $code != 0 ] || ! ahead=$(git -C "$CHECKOUT" rev-list --count FETCH_HEAD..HEAD -- home .chezmoiroot) ||
         ! dirty=$(git -C "$CHECKOUT" status --porcelain --untracked-files=all -- home .chezmoiroot); then
         printf 'git could not tell whether this machine is behind the shared setup.\n\n'
         return
     fi
-    [ "$behind" = 0 ] || printf 'This machine is behind the shared setup by %s change(s). To see and take them: dots update\n\n' "$behind"
+    [ ! -s "$WORK/behind" ] || printf 'This machine is behind the shared setup by %s change(s). To see and take them: dots update\n\n' "$(count behind)"
     if [ "$ahead" != 0 ] || [ -n "$dirty" ]; then
         printf 'The repo here has changes under home/ that are not shared yet, and files are compared with those.\n\n'
     fi
@@ -213,20 +226,22 @@ show_exposed() {
         echo
         return
     fi
-    if [ -d "$LOCAL" ] && [ -n "$(find -L "$HOME/.config/dotfiles" -maxdepth 0 -perm /077)" ]; then
+    if is_open; then
         echo "Careful: other users of this computer can read ~/.config/dotfiles. To close it: chmod 700 ~/.config/dotfiles"
         echo
     fi
 }
 
+is_open() { [ -d "$LOCAL" ] && [ -n "$(find -L "$HOME/.config/dotfiles" -maxdepth 0 -perm /077)" ]; }
+# The pieces that are on and not ready, and the private values that are missing, into two lists
+find_not_ready() { load_programs && not_ready "$@" > "$WORK/not-ready" && private_missing "$@" > "$WORK/private-missing"; }
+
 status() {
-    local pieces=() chosen
-    differences > "$WORK/differences" || fail "could not compare this machine with the shared setup"
+    local pieces=() chosen what step
+    differences > "$WORK/differences" || fail "${LOAD_SAYS:-could not compare this machine with the shared setup}"
     show_behind
     show_exposed
-    ! was_stopped setup || printf 'The last run was stopped before it was done. To finish it: %s apply\n\n' "$(dots_name)"
-    ! was_stopped remove || printf 'The last dots remove was stopped before it was done. To finish it: %s remove\n\n' "$(dots_name)"
-    ! was_stopped restore || printf 'The last dots restore was stopped, so not every file may be back. To look: %s restore\n\n' "$(dots_name)"
+    while IFS=$'\t' read -r what step; do [ -z "$what" ] || printf '%s. To go on: %s\n\n' "$what" "$step"; done <<< "$(stopped_runs)"
     # A config can also hold only lines of the owner's
     chosen=$(saved_pieces) || fail "the saved choice of pieces cannot be read: $CONFIG"
     [ -n "$chosen" ] || printf 'This machine is not set up yet, so it is compared with every piece.\n\n'
@@ -242,8 +257,7 @@ status() {
     show_kind linked "Linked to the old layout, not changed here:"
     if [ -n "$chosen" ]; then
         load_pieces
-        load_programs && pieces_on > "$WORK/on" && mapfile -t pieces < "$WORK/on" && not_ready "${pieces[@]}" > "$WORK/not-ready" &&
-            private_missing "${pieces[@]}" > "$WORK/private-missing" || fail "could not tell which pieces are ready"
+        pieces_on > "$WORK/on" && mapfile -t pieces < "$WORK/on" && find_not_ready "${pieces[@]}" || fail "could not tell which pieces are ready"
         say_unsure "${pieces[@]}"
         say_list "On, but not ready. What to do about it: dots apply" "$WORK/not-ready"
         say_list "Private values that are still needed:" "$WORK/private-missing"
@@ -333,7 +347,7 @@ diffs() {
             paths+=("$path")
         done
     else
-        differences > "$WORK/differences" || fail "could not compare this machine with the shared setup"
+        differences > "$WORK/differences" || fail "${LOAD_SAYS:-could not compare this machine with the shared setup}"
         while IFS=$'\t' read -r kind path; do
             case $kind in
                 linked) ;; # a file of the old layout that nobody changed here is only older

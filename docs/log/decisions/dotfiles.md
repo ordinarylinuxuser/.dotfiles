@@ -4,6 +4,8 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-034 | 2026-12-26 | After two starts in a row that did not get to their end, a new shell is a plain one. It says why, and how to try the setup again. | Nobody has to remember a command while locked out, and closing one window too early does not count. | active |
+| D-DOT-033 | 2026-12-26 | dots check gives what is fine one line each, and each problem its next step. It also runs at the end of dots and dots update. A warning still passes. | What needs a hand is seen at once, right after a change that could have broken it. | active |
 | D-DOT-032 | 2026-12-25 | Yakuake starts tmux in a new tab, as Alacritty does in a new window, on every machine. Other terminals open a plain shell. | Both are used for daily work. In Konsole and in terminals inside other programs, tmux can get in the way. | active |
 | D-DOT-031 | 2026-12-25 | The list of an update starts with a row for what is new: the title of each change since this machine's version. | The files say what changes, and the titles say why. | active |
 | D-DOT-030 | 2026-12-25 | dots restore shows each saved copy with its files under it, and what bringing one back would change. What is there now is saved first. | The same list as the pieces and the files, so there is one way of working to learn. | active |

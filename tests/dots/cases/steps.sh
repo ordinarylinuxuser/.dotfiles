@@ -260,3 +260,6 @@ case_a_file_in_the_way_changes_at_the_last_moment() { # after it was saved, and 
     new_machine server; write ~/.config/zsh/pieces mine; choose '"shell"'; sed -i 's/answer=keep-all; else/answer=take-all; else/' $WORK/lib/dots/change.sh; commit take; git -C "$DOTFILES" pull -q
     fake cmp 'case "$*" in *chezmoi.toml*) echo precious > ~/.config/zsh/pieces ;; esac; exec /usr/bin/cmp "$@"'; out=$(quietly 2>&1) && die "it said all was done"; says "$out" 'changed just now'; [ "$(cat ~/.config/zsh/pieces)" = precious ] || die "the new content is lost"
 }
+case_arrow_keys_in_an_answer() { # they are no part of it, and by themselves they are no yes
+    new_machine server; choose '"info"'; asks w apply; until_shows w 'Go ahead?'; sleep 0.3; press w Down Up Left; press w Enter; until_shows w 'ended with 1'; [ ! -e ~/.config/fastfetch ] || die "arrows are a yes"; again; asks w apply; until_shows w 'Go ahead?'; sleep 0.3; press w Down Up; press w Home y F5; press w Enter; until_shows w 'ended with 0'; [ -e ~/.config/fastfetch ] || die "it was no yes"
+}

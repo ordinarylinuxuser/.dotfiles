@@ -11,26 +11,32 @@ PIECES=() OFFERED=() MACHINE=
 ASKED=' ' ASKED_NOW=' '
 
 # One line for each piece, from home/.chezmoidata/pieces.toml, read by chezmoi
-load_pieces() {
+load_pieces() { read_pieces || fail "the list of pieces cannot be read; nothing was changed"; }
+read_pieces() {
     local name about suits screen found always files needs was_in restart restart_off
     PIECES=()
     cm execute-template '{{ range $name, $p := .piece }}{{ $name }}|{{ $p.about }}|{{ get $p "suits" | default list | join " " }}|{{ get $p "screen" | default false }}|{{ get $p "found" | default "" }}|{{ get $p "always" | default false }}|{{ $p.files | join " " }}|{{ get $p "needs_piece" | default "" }}|{{ get $p "was_in" | default "" }}|{{ get $p "restart" | default "" }}|{{ get $p "restart_off" | default "" }}
 {{ end }}{{ range $name, $p := .piece }}{{ range $what, $package := (get $p "programs" | default dict) }}+program|{{ $name }}|needed|{{ $what }}|{{ $package }}
 {{ end }}{{ range $what, $package := (get $p "better_with" | default dict) }}+program|{{ $name }}|useful|{{ $what }}|{{ $package }}
+{{ end }}{{ range (get $p "local" | default list) }}+local|{{ $name }}|{{ . }}
+{{ end }}{{ with get $p "try" | default "" }}+try|{{ $name }}|{{ . | replace "|" "¦" }}
 {{ end }}{{ range $file, $values := (get $p "private" | default dict) }}+private|{{ $name }}|{{ $file }}|{{ $values }}
-{{ end }}{{ end }}' < /dev/null > "$WORK/pieces" || fail "the list of pieces cannot be read; nothing was changed"
-    empty all-programs private
+{{ end }}{{ end }}' < /dev/null > "$WORK/pieces" || return 1
+    empty all-programs private tries local-files
     while IFS='|' read -r name about suits screen found always files needs was_in restart restart_off; do
         # The lists for programs.sh, read here too since each start of chezmoi takes a while
         case $name in
             +program) note all-programs "$about|$suits|$screen|$found"; continue ;;
+            # Its bars were changed for the way here, since they part the fields
+            +try) note tries "$about|${suits//¦/|}"; continue ;;
+            +local) note local-files "$about|$suits"; continue ;;
             +private) note private "$about|$suits|$screen"; continue ;;
         esac
         PIECES+=("$name")
         ABOUT[$name]=$about SUITS[$name]=$suits SCREEN[$name]=$screen FOUND[$name]=$found ALWAYS[$name]=$always FILES[$name]=$files
         NEEDS[$name]=$needs WAS_IN[$name]=$was_in RESTART[$name]=$restart RESTART_OFF[$name]=$restart_off
     done < "$WORK/pieces"
-    [ ${#PIECES[@]} -gt 0 ] || fail "the list of pieces cannot be read; nothing was changed"
+    [ ${#PIECES[@]} -gt 0 ]
 }
 
 # The pieces chosen on this machine before
@@ -179,7 +185,7 @@ choose_pieces() {
     fi
     while true; do
         { echo; tree_rows plain; printf '\nNumbers to turn on or off, Enter to go on, q to stop: '; } > /dev/tty
-        read -r answer < /dev/tty || return 1
+        read_answer || return 1
         case $answer in '') break ;; q) return 1 ;; esac
         turned=()
         for i in ${answer//[!0-9 ]/ }; do

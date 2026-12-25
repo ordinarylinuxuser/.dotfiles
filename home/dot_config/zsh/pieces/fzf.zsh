@@ -49,11 +49,11 @@ fi
 unset _fzf_copy
 
 # Preview file content using bat (https://github.com/sharkdp/bat)
-export FZF_CTRL_T_OPTS="--preview 'bat -n {}'"
+export FZF_CTRL_T_OPTS="--preview 'bat -n -- {}'"
 export FZF_ALT_C_COMMAND="$FZF_DEFAULT_COMMAND --type d"
 
 # Print tree structure in the preview window
-export FZF_ALT_C_OPTS="--preview 'tree -C {}'"
+export FZF_ALT_C_OPTS="--preview 'tree -C -- {}'"
 
 # - The first argument to the function ($1) is the base path to start traversal
 # - See the source code (completion.{bash,zsh}) for the details.
@@ -74,15 +74,16 @@ _fzf_comprun() {
 	shift
 
 	case "$command" in
-	cd) fzf --tmux --preview 'tree -C {} | head -200' "$@" ;;
+	cd) fzf --tmux --preview 'tree -C -- {} | head -200' "$@" ;;
 	export | unset) fzf --tmux --preview "eval 'echo \$'{}" "$@" ;;
-	ssh) fzf --tmux --preview 'dig {}' "$@" ;;
-	*) fzf --tmux --preview 'bat -n --color=always {}' "$@" ;;
+	ssh) fzf --tmux --preview 'case {} in -* | @* | +*) ;; *) dig {} ;; esac' "$@" ;;
+	*) fzf --tmux --preview 'bat -n --color=always -- {}' "$@" ;;
 	esac
 }
 
 # Setup fzf
 # ---------
-export PATH=$FZF_BASE/bin:$PATH
+# Only for a fzf that was installed by hand
+[[ ! -d $FZF_BASE/bin ]] || export PATH=$FZF_BASE/bin:$PATH
 
 command -v fzf &>/dev/null && source <(fzf --zsh)

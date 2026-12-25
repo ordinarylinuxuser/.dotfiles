@@ -19,9 +19,11 @@ What the setup keeps on each machine, and what removes it. There is no database:
 | chezmoi's record: each file it wrote, with a checksum | `~/.local/state/dotfiles/chezmoi.db` | chezmoi | The setup is removed |
 | The lock | On the home folder itself, so that it makes no file | The script | Held only during a run |
 | A note of a run that is not done yet, for set-up, restore, and remove. That of a restore names its files | `~/.local/state/dotfiles/unfinished-*` | The script, just before its first change | The script, when that run is done |
+| The file that a restore is at: its path, how the old one looked, and whether that is saved | `~/.local/state/dotfiles/restoring` | A restore, before it swaps the file | The restore, once that file is done, or the next run |
+| A mark for each start of zsh that is not done yet | `~/.local/state/dotfiles/shell-starts/` | zsh | The first start that gets to its end |
 | The two versions the clone is moving between | `~/.local/state/dotfiles/moving` | An update | The update, once the clone has moved |
 | Scripts of the clone that a job here still uses, for the moment the clone moves, and their names | `for-jobs/` and `kept-for-jobs` in `~/.local/state/dotfiles/` | An update | The files right after; the names when the setup is removed |
-| Dated backups | `~/.local/share/dotfiles/backups/<date>.tar` | The script, only when a run will update, replace, or remove something, or takes over a file that was the same already | The owner deletes them; `dots check` (CH-07) will say how much room they take |
+| Dated backups | `~/.local/share/dotfiles/backups/<date>.tar` | The script, only when a run will update, replace, or remove something, or takes over a file that was the same already | The owner deletes them; `dots check` says how much room they take |
 | Which files in a backup were the owner's own, by name | `<date>.tar.yours` beside it | The script, with the backup | With the backup |
 | A script kept for a job that the owner had changed, when a later version brings it again | `from-the-clone/<date>/` beside the backups | An update | The owner deletes them |
 

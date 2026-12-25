@@ -63,7 +63,7 @@ sessions() { tmux list-sessions -F '#{session_name}' 2>/dev/null | sort | tr '\n
 # Programs that record what they were given, in place of the real ones
 fake() { mkdir -p /tmp/fake; printf '#!/bin/sh\n%s\n' "$2" > "/tmp/fake/$1"; chmod +x "/tmp/fake/$1"; export PATH=/tmp/fake:/usr/bin; }
 # A folder of links to every program but those named, since the sandbox has the real ones
-most_programs() { local tool; mkdir /tmp/most; for tool in /usr/bin/*; do [[ " $* " == *" ${tool##*/} "* ]] || ln -s "$tool" /tmp/most/; done; }
+most_programs() { local tool; mkdir /most; for tool in /usr/bin/*; do [[ " $* " == *" ${tool##*/} "* ]] || ln -s "$tool" /most/; done; }
 # A shared setup whose pieces need programs that no computer has. The stand-ins install them.
 made_up_needs() {
     sed -i -e '/^better_with = { bat = "bat" }$/d' -e 's/^programs = { fastfetch = .*/programs = { x-info = "x-info" }\nbetter_with = { x-extra = "x-extra" }/' -e 's/^programs = { spf = .*/programs = { x-files = "x-files (AUR)" }/' "$WORK/home/.chezmoidata/pieces.toml"
@@ -84,7 +84,7 @@ machine() { # how the guesses see this one: a kind, with or without a screen
 }
 new_machine() { publish /new one; git clone -q $UP "$DOTFILES"; machine "${1:-server}"; }
 # dots in a window of its own: its name, width, and height, then what dots is given
-open_dots() { driver new-session -d -s "$1" -x "$2" -y "$3" env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" DOTS_INSTALL=no ${LIST_ENV:-A=b} bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:4}" || die "no window"; }
+open_dots() { driver new-session -d -s "$1" -x "$2" -y "$3" env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" DOTS_INSTALL=no DOTS_CHECK=no ${LIST_ENV:-A=b} bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:4}" || die "no window"; }
 asks() { LIST_ENV=DOTS_PLAIN=yes open_dots "$1" 150 40 "${@:2}"; }
 again() { driver kill-server 2>/dev/null; sleep 0.3; } # the window is closed, for the next one
 in_list() { command -v fzf >/dev/null || skip "fzf is not installed"; open_dots w "$@"; }

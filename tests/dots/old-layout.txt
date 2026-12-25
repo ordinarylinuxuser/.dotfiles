@@ -23,3 +23,24 @@ cf7037b0be2e8c5baa8e13d2e0eeb90a5352d19ad65bd0caf19e699aad1c2757	.helm.completio
 28471d2a7cad2202c34ebee7515ab34eea1b9db97c2a2a8560c0cff7104c0e42	.hist.conf.zsh	now ~/.config/zsh/pieces/history.zsh, and its Ctrl-R keys are in fzf-keys.zsh
 33966dd1bed63d9de36fc80c15786c093837f8ca0bb701739a520337a1ca5e88	.config/tmux/sesh-list.sh	is replaced by sesh's own picker (D-ST-005)
 689a1badfe56724de4a75d511181cc431a58123ab0bafd27c690fa5d7cbd9a3c	.bash_profile	loads nvm only when it is there, and drops Fedora (D-DOT-015)
+1a36615179760c9849407e2abe5ffdb181868c38a8241b37f9907a2d2efd4ee4	.config/superfile/theme/0x96f.toml	has the field that superfile 1.6 adds to each theme by itself
+2b782987636939f49fce474e6e94befb413fe735162edf8ac0958d307bb9d0ee	.config/superfile/theme/ayu-dark.toml	has the field that superfile 1.6 adds to each theme by itself
+180f8efac29a411c99705abdad51ecf1b34c1b58ef43d58969ee9cc077309fdc	.config/superfile/theme/blood.toml	has the field that superfile 1.6 adds to each theme by itself
+1cd83a5add8899b46e98018bae662b5e488a0f851da3909d0d3183ca7801f934	.config/superfile/theme/catppuccin-frappe.toml	has the field that superfile 1.6 adds to each theme by itself
+d32cb30791e2ccd5108d4a779a0085af4227e90cc419e868e19f768760e96c6e	.config/superfile/theme/catppuccin-latte.toml	has the field that superfile 1.6 adds to each theme by itself
+9f68327d11e558407ccfe7a85539592b246f07907e62d964f5591bb96002d2cc	.config/superfile/theme/catppuccin-macchiato.toml	has the field that superfile 1.6 adds to each theme by itself
+dec29cd0d78cc67b91ca20aca794d689e9b698fdd494485e1b5a5846a893eeb1	.config/superfile/theme/catppuccin-mocha.toml	has the field that superfile 1.6 adds to each theme by itself
+9e253cbaa97734b94c9060f2cba21b03a5a8e88c0f93ca9e60874cbfec3d2846	.config/superfile/theme/dracula.toml	has the field that superfile 1.6 adds to each theme by itself
+74380d9ce8f5f923dddc25c027cb331fd54ee5361266deddc68a09faec15f322	.config/superfile/theme/everforest-dark-hard.toml	has the field that superfile 1.6 adds to each theme by itself
+89c3e32be8ff35a7747f1cbf37cd0bf75bf369c19f9b310780d13d031c0ae3f1	.config/superfile/theme/everforest-dark-medium.toml	has the field that superfile 1.6 adds to each theme by itself
+53ac30bff9a3663eccc918814f32e622afbac327e3e0ffe6d4b86eb9abdb454f	.config/superfile/theme/gruvbox-dark-hard.toml	has the field that superfile 1.6 adds to each theme by itself
+8a9e8fdc1a7a2798be5341b3f3ccc41f152bc7d8683b439efd46798944415d60	.config/superfile/theme/gruvbox.toml	has the field that superfile 1.6 adds to each theme by itself
+cace392ce405d82b4e492f54f6c308f33e4be69a9679765b167de44dce73ccaa	.config/superfile/theme/hacks.toml	has the field that superfile 1.6 adds to each theme by itself
+96902ad2f26ff38bb854160aec76bfa065303326a5ffde4636b8dfb988ab0410	.config/superfile/theme/kaolin.toml	has the field that superfile 1.6 adds to each theme by itself
+b93a970e87ec7daced5c3e7af7829af4c7a8ff0f8d571ab2431ba019c0c6522e	.config/superfile/theme/monokai.toml	has the field that superfile 1.6 adds to each theme by itself
+2f55c9db68471d24098a147cc6095023848b35a10fca91c3bb84428bc51ddcfa	.config/superfile/theme/nord.toml	has the field that superfile 1.6 adds to each theme by itself
+555a02c28d2d96fad2e8abe28c376d22c1981330b77c50ef8e1554b6ccf12e23	.config/superfile/theme/onedark.toml	has the field that superfile 1.6 adds to each theme by itself
+1667f3ec6548c4f065152ad3da65b0aabba83e9ab7fcb601ce8d1c6156201c9b	.config/superfile/theme/poimandres.toml	has the field that superfile 1.6 adds to each theme by itself
+d0ee1b387db2edea52a01ac047c4bc2a9c213d03bbcf9e8e005f600c030ed66f	.config/superfile/theme/rose-pine.toml	has the field that superfile 1.6 adds to each theme by itself
+d429c4e502a372d184eb6e6d879ac5e4e46443fcb0d5832ad7d8f27df37bbf42	.config/superfile/theme/sugarplum.toml	has the field that superfile 1.6 adds to each theme by itself
+bd5f976572ed310bc671eee48c9845f9dbf6647c8921291e7f5281ae62cf03fc	.config/superfile/theme/tokyonight.toml	has the field that superfile 1.6 adds to each theme by itself

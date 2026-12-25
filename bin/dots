@@ -25,8 +25,15 @@ umask 022
     CHECKOUTS=()
     UNATTENDED=no
 }
-# A saved folder can hold one that is write-protected, and nothing of it may stay behind
-clean_up() { rm -rf -- "${WORK:?}" 2>/dev/null || { chmod -R u+rwX -- "$WORK"; rm -rf -- "${WORK:?}"; }; }
+# What a check has started
+CHECKS=()
+clean_up() {
+    # When it is stopped halfway
+    local check
+    for check in "${CHECKS[@]}"; do pkill -TERM -P "$check"; done 2>/dev/null
+    # A saved folder can hold one that is write-protected, and nothing of it may stay behind
+    rm -rf -- "${WORK:?}" 2>/dev/null || { chmod -R u+rwX -- "$WORK"; rm -rf -- "${WORK:?}"; }
+}
 trap clean_up EXIT
 
 fail() { # a name in the message can hold anything, and must not draw on the terminal
@@ -55,12 +62,14 @@ Usage: dots [command]
   restore       Bring back files from the copies saved before each run. With names it goes
                 straight to those: dots restore [--from copy] [file...]
   remove        Take the whole setup out of this machine again
+  check         Whether this machine is in order, each problem with its next step. It fails when
+                something is broken, so that a script can ask
   status        What differs on this machine, and whether it is behind
   diff [file]   The change itself, for one file or for all of them
   help          This text
 
 Settings for this machine only go in ~/.config/dotfiles/local/. With DOTS_INSTALL=no it never
-asks about installing programs.
+asks about installing programs, and with DOTS_CHECK=no it does not check at the end.
 TEXT
 }
 
@@ -96,6 +105,8 @@ source "$REPO/lib/dots/update.sh" || cannot_start
 source "$REPO/lib/dots/restore.sh" || cannot_start
 # shellcheck source=lib/dots/remove.sh
 source "$REPO/lib/dots/remove.sh" || cannot_start
+# shellcheck source=lib/dots/check.sh
+source "$REPO/lib/dots/check.sh" || cannot_start
 # shellcheck source=lib/dots/change.sh
 source "$REPO/lib/dots/change.sh" || cannot_start
 
@@ -106,7 +117,7 @@ missing=()
 for program in git chezmoi diff; do command -v "$program" >/dev/null || missing+=("$program"); done
 [ ${#missing[@]} -eq 0 ] || fail "${missing[*]} missing. Install what dots needs with: sudo pacman -S --needed git chezmoi fzf diffutils"
 case ${1:-menu} in
-    menu) menu ;;
+    menu) menu && check_after ;;
     apply)
         case ${2:-} in
             '') ;;
@@ -116,18 +127,19 @@ case ${1:-menu} in
                 ;;
             *) usage >&2; fail "no such option: $2" ;;
         esac
-        apply_again
+        apply_again && check_after
         ;;
     update)
         # The second form is how an older version starts the new one, so it can never change
         case ${2:-} in
-            '') update ;;
-            --from) [ $# = 4 ] || fail "dots update takes no more words"; carry_on "$3" "$4" ;;
+            '') update ;; # the check comes with what it runs
+            --from) [ $# = 4 ] || fail "dots update takes no more words"; carry_on "$3" "$4" && check_after ;;
             *) usage >&2; fail "no such option: $2" ;;
         esac
         ;;
     restore) shift; restore "$@" ;;
     remove) [ $# = 1 ] || { usage >&2; fail "dots remove takes the whole setup out, and no names"; }; remove_setup ;;
+    check) [ $# = 1 ] || { usage >&2; fail "dots check takes no more words"; }; check && say_checked ;;
     status) status ;;
     diff) shift; diffs "$@" ;;
     *) usage >&2; fail "no such command: $1" ;;

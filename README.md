@@ -44,6 +44,8 @@ It suggests the pieces that suit the machine, shows every file it would add, rep
 
 ## See what is different on a machine
 
+`dots check` says whether the machine is in order, each problem with its next step, and it fails when something is broken, so that a script can ask. It also runs at the end of `dots` and `dots update`.
+
 `bin/dots status` lists what differs from the shared setup, and `bin/dots diff` shows the changes. Neither changes a file. It needs chezmoi: `sudo pacman -S chezmoi`.
 
 Settings for one machine only go in `~/.config/dotfiles/local/`, which git never sees. The new layout in `home/` reads them. The table in [the architecture](docs/dotfiles/architecture.md#local-settings) says which file is for which program.

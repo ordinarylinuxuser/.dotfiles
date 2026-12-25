@@ -56,6 +56,7 @@ A piece is one entry in `pieces.toml`. Nothing else decides what a machine gets.
 | `local` | The local settings file it reads, if any |
 | `private` | The files it reads in `~/.dotfiles-private`, each with the names it needs in it, never the values |
 | `restart` | What to do after a change, to see it |
+| `try` | The command that starts it with the config that is here, for `dots check` |
 | `suggested`, `decision` | What the research suggests, with its gain and cost, and the owner's decision |
 
 - **One owner per file.** A test fails when a file belongs to no piece or to two.
@@ -80,7 +81,7 @@ Everything that belongs to one machine is in `~/.config/dotfiles/local/`. The sh
 | Alacritty | The main file only imports, `shared.toml` first and the local `alacritty.toml` last | None |
 | sesh | `import` of `sesh.toml` | The file must exist, and it can only add sessions |
 | Neovim | Runs `nvim.lua` last | It cannot switch an add-on off, since they are loaded by then |
-| Session variables | A link in `environment.d`, named to be read last, to `environment.conf` | A variable cannot be emptied, only given another value |
+| Session variables | A link in `environment.d`, named to be read last, to `environment.conf`. A shell reads it too | A variable cannot be emptied, only given another value |
 | Programs with no include, such as MangoHud and superfile | A template reads named values from `values.toml` in the same folder (CH-14) | Only the values the template names |
 | A whole shared file this machine does without | Its path in `leave-out` | None |
 
@@ -90,6 +91,15 @@ Everything that belongs to one machine is in `~/.config/dotfiles/local/`. The sh
   - That session ends with its window, but only when nothing at all runs in it: not in front, in the background, or suspended. Renaming it, or leaving it with the prefix key and `d`, keeps it.
 - **A note** on why a setting is there is a comment beside it, and `dots status` shows it under the file's name. It never prints a setting, nor a comment that looks like one, since that may be an old value.
 - **A value typed into a shared file** is a difference to settle, not a local setting. `dots` asks about that file at each update until it is moved or shared.
+
+## A shell that always opens
+
+- **Marks.** Each zsh that is going to ask for keys leaves a mark in `~/.local/state/dotfiles/shell-starts`. Once one waits for its first key, all marks go. After two failed starts the next shell is a plain one (D-DOT-034). `try-again` starts the setup again, and so does any run of `dots` that changes files.
+  - A start has failed when its shell is gone, has started itself again, or has been at it for 20 seconds. One that became another program, such as tmux, has not. A window and the shell inside its tmux are one start.
+  - With an `exec` of another program in `zsh.zsh`, put `dots_end` on the line before it.
+- **tmux.** A tmux that ends within half a second does not take the window with it.
+- **The same session everywhere.** Program folders, the editor, and the like are in `~/.config/environment.d/`, which systemd reads for the desktop. A shell gets the same values from systemd's own reader, through `pieces/session.sh`, since systemd gives them to no shell over SSH.
+  - Only the windows that ask for a password are left out where there is no screen, and no folder of the path is ever lost.
 
 ## The script
 
@@ -114,7 +124,7 @@ Every command that changes the home folder goes through the same six steps, in t
 | `dots update` | Fetches, shows what the new version changes, and moves the clone only after the yes | CH-06 |
 | `dots restore` | Lists the saved copies with their files, and brings back the ones ticked or named (D-DOT-030). It says when one was edited since | CH-06 |
 | `dots remove` | Takes out every file dots put here that nobody changed since. Local settings, saved copies, and programs stay | CH-06 |
-| `dots check` | The health check | CH-07 |
+| `dots check` | Whether the machine is in order, each problem with its next step (D-DOT-033) | CH-07 |
 | `dots share` | From a changed file to a pull request | CH-08 |
 | `dots adopt` | Brings in a machine on the old layout: links become real files first, then each difference is kept, shared, or dropped | CH-09 |
 | `dots list`, `dots keys`, `dots run` | The catalogue, the shortcuts, and the helper scripts | CH-10, CH-12, CH-14 |
@@ -124,6 +134,9 @@ Every command that changes the home folder goes through the same six steps, in t
 - **Jobs.** A file counts as used when a job names it with the home folder or the clone before it, or names its folder and its name. The scripts that go and that no job was found for are named before the yes.
 - **A stopped run** leaves a note in `~/.local/state/dotfiles`. `dots status` says so. The next run finishes a set-up, an update, or a removal, and makes each file of a restore whole.
 - **A restored file is the owner's.** The next run asks about it, also when it is as `dots` once wrote it.
+- **The check starts each program for real**, with the command `try` of its piece. It does so in a copy of the home folder that is only in memory, with no network and processes of its own.
+  - Of what a program says, only the place in a file and the kind of mistake are shown, since its words can hold a private setting.
+  - A job counts when it names a script of the clone or of `~/scripts`, or goes to such a folder first.
 - **Which chezmoi options.** Writing without questions needs `--less-interactive`, `--error-on-conflict`, and `--keep-going` together. Without the first, chezmoi replaces files it never wrote and says nothing.
 - **A link to a folder** in the way, such as a linked `~/.config`, is treated as the folder it leads to and never replaced.
 - **What was put here** is chezmoi's own record, with a checksum for each file. The script keeps no second copy.
@@ -148,7 +161,8 @@ Every command that changes the home folder goes through the same six steps, in t
 
 - **Programs** come from Arch's repos, or from the AUR when `pieces.toml` says so. The script shows the full command and runs it only after a yes.
 - **Add-ons** of the shell, tmux, and the editor are pinned to exact versions in the repo. How each is fetched is settled in CH-11.
-- **Node's version manager** loads on first use. Node itself stays on the path, since the git hooks need it (D-DOT-019).
+- **Node's version manager** loads on first use, which leaves a new shell at about 60 ms in place of 210. Node itself is on the path from the start, since the git hooks need it (D-DOT-019).
+  - The default is read from nvm's own alias files, in `pieces/node.sh`, which zsh and bash both read.
 
 ## What the stories need from outside
 
@@ -171,8 +185,7 @@ What this design leaves open, and the chunk that settles it.
 
 | Open | Chunk |
 | --- | --- |
-| A plain shell when config is broken, and session variables for a shell that signs in over SSH | CH-07 |
-| Finding jobs that run from the checkout, and work set aside there | CH-07, CH-09 |
+| Work set aside in the checkout | CH-09 |
 | Suggested changes and keys in the catalogue | CH-10 |
 | How add-ons are fetched, and what happens offline | CH-11 |
 | Where `dots keys` gets its list, and how a clash is found | CH-12 |

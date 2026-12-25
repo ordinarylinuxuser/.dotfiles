@@ -18,7 +18,7 @@ update() {
         echo "This is the newest version."
         exec 8<&-
         ASKED_ALREADY=yes
-        apply_again
+        apply_again && check_after
         return
     fi
     git -C "$CHECKOUT" merge-base --is-ancestor HEAD "$newest" ||
@@ -130,19 +130,20 @@ move_back() {
 how_to_move_on() { echo "To set that right, and lose what you changed in that folder since: rm -f $CHECKOUT/.git/index.lock; git -C $CHECKOUT reset --hard $1. Then: $CHECKOUT/bin/dots apply"; }
 # Only when the power went, or git was killed, while the clone was moving. Goes by the files that
 # the move is about, wherever they are, since git may not have come to those of dots yet.
-say_cut_off() {
+cut_off() {
     local from to path
     local -A moves=()
-    read -r from to 2>/dev/null < "$STATE/moving" && [ -n "$to" ] && [ "$(git -C "$CHECKOUT" rev-parse HEAD 2>/dev/null)" = "$from" ] || return 0
+    read -r from to 2>/dev/null < "$STATE/moving" && [ -n "$to" ] && [ "$(git -C "$CHECKOUT" rev-parse HEAD 2>/dev/null)" = "$from" ] || return 1
     if [ ! -e "$CHECKOUT/.git/index.lock" ]; then
         git -C "$CHECKOUT" diff --name-only -z --no-renames "$from" "$to" > "$WORK/moves" && git -C "$CHECKOUT" diff-index --name-only -z "$from" > "$WORK/moved" &&
             git -C "$CHECKOUT" ls-files --others -z > "$WORK/others" || fail "git cannot read $CHECKOUT, so nothing was changed"
         while IFS= read -rd '' path; do moves[$path]=1; done < "$WORK/moves"
         while IFS= read -rd '' path; do [ -z "${moves[$path]-}" ] || { to="$to "; break; }; done < <(cat "$WORK/moved" "$WORK/others")
         # git had not begun
-        [[ $to == *' ' ]] || return 0
+        [[ $to == *' ' ]] || return 1
     fi
-    fail "the last update was cut off while git moved $CHECKOUT. $(how_to_move_on "${to% }")"
+    # shellcheck disable=SC2034 # for cannot_change
+    REASON="the last update was cut off while git moved $CHECKOUT" STEP=$(how_to_move_on "${to% }")
 }
 
 # The files that dots keeps in the clone for a job, into KEPT, as far as they are still there and
@@ -162,8 +163,10 @@ keep_for_jobs() {
     local path from
     if read -r from _ 2>/dev/null < "$STATE/moving"; then
         if [ "$(git -C "$CHECKOUT" rev-parse HEAD)" != "$from" ]; then rm -f -- "${STATE:?}/moving"
+        elif cut_off; then
+            return 0
         else
-            # git had not begun, as say_cut_off found
+            # git had not begun
             rm -f -- "${STATE:?}/moving"
             rm -rf -- "${STATE:?}/for-jobs"
         fi

@@ -22,7 +22,7 @@ remove_setup() {
         return 0
     fi
     load_pieces
-    load || fail "could not read what dots has put here, so nothing was changed"
+    load || fail "${LOAD_SAYS:-could not read what dots has put here}, so nothing was changed"
     [ ${#CHECKOUTS[@]} -eq 0 ] || fail "this machine is on the old layout, linked to ${CHECKOUTS[0]}, so nothing was changed"
     # Nothing is wanted any more, so all that is on record is left over
     empty managed differing add update take leave tidy same settled
@@ -59,7 +59,7 @@ remove_setup() {
     fi
     cp -- "$WORK/remove-all" "$WORK/remove" || no_room
     forget_choices
-    rm -f -- "${RECORD:?}" "${STATE:?}/kept-for-jobs"
+    rm -rf -- "${RECORD:?}" "${STATE:?}/kept-for-jobs" "${STATE:?}/shell-starts"
     note_end remove setup restore
     rmdir --ignore-fail-on-non-empty -- "$STATE" 2>/dev/null
     show_restarts
