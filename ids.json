@@ -3,14 +3,15 @@
   "CMT": 3,
   "D-DOT": 22,
   "D-ST": 5,
+  "DATA": 1,
   "DOT": 21,
-  "ERR": 15,
+  "ERR": 19,
   "MOD": 21,
   "NAME": 1,
-  "PERF": 8,
+  "PERF": 9,
   "Q": 11,
-  "SEC": 23,
+  "SEC": 24,
   "STD": 8,
-  "TEST": 4,
-  "UI": 4
+  "TEST": 5,
+  "UI": 5
 }
