@@ -1,16 +1,16 @@
 {
   "CH": 14,
-  "CMT": 2,
+  "CMT": 3,
   "D-DOT": 20,
   "D-ST": 4,
   "DOT": 21,
-  "ERR": 10,
-  "MOD": 18,
+  "ERR": 11,
+  "MOD": 20,
   "NAME": 1,
-  "PERF": 7,
+  "PERF": 8,
   "Q": 9,
-  "SEC": 21,
+  "SEC": 22,
   "STD": 8,
-  "TEST": 1,
+  "TEST": 3,
   "UI": 4
 }
