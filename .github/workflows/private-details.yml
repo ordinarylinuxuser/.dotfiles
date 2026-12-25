@@ -1,0 +1,44 @@
+# Stops a private detail before it can be merged, also one that was committed on a machine without
+# the check. It looks at every commit of the pull request, since a branch is public as it is.
+name: Private details
+
+on:
+  pull_request:
+    # Also when another branch becomes its base, since that changes which commits are new
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: No private details
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Get gitleaks 8.30.1, and check that it is the one we know
+        run: |
+          curl -fsSL --proto '=https' --retry 3 --max-time 120 -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz' | sha256sum --check
+          mkdir "$RUNNER_TEMP/bin"
+          tar -xzf gitleaks.tar.gz -C "$RUNNER_TEMP/bin" gitleaks
+          rm gitleaks.tar.gz
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Look at each commit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        # The check of the base, so that a pull request cannot change its own. The first one has none yet.
+        run: |
+          check=tools/private-check
+          if git cat-file -e "$BASE:$check" 2>/dev/null; then
+            git archive "$BASE" tools | tar -x -C "$RUNNER_TEMP"
+            check=$RUNNER_TEMP/tools/private-check
+          fi
+          "$check" range "$HEAD" "^$BASE"

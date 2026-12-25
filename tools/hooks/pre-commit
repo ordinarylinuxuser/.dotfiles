@@ -1,0 +1,13 @@
+#!/bin/sh
+# Stops a commit that would make a private detail public. The kit's own hook runs this one after
+# it (hooks.chain), and git runs it by itself where the kit is not installed.
+set -eu
+top=$(git rev-parse --show-toplevel)
+code=0
+"$top/tools/private-check" staged || code=$?
+[ "$code" != 0 ] || exit 0
+if [ "$code" = 1 ]; then
+    echo "So this commit was stopped. Keep such a value in ~/.config/dotfiles/local, or in ~/.dotfiles-private." >&2
+    echo "For a false alarm, end that line with a comment that says gitleaks:allow, or copy it into tools/private-check.allowed." >&2
+fi
+exit "$code"

@@ -144,18 +144,33 @@ Every command that changes the home folder goes through the same six steps, in t
 
 ## Sharing a change
 
-`dots share <file>` never touches the running checkout.
+`dots share` touches neither the home folder nor the files of the clone. It lists each changed file with its parts, and the owner ticks the parts to share (D-DOT-035).
 
-1. Make a temporary worktree from the newest `master`.
-2. Let chezmoi copy the changed file into it, with a throwaway record. With the machine's own record, the next apply would put the old version back over the change.
-3. Let the owner pick the parts to share.
-4. Run the private check, and show exactly what will be public.
-5. After a yes, push the branch and open the pull request. Without a network or a sign-in, keep the branch and say how to finish.
+1. Look for the newest version. A machine that is behind has to update first, since its files are compared with the version it has.
+2. Put the ticked parts into the shared version of each file, in the order they come.
+3. Make a commit of the result with an index of its own, on the newest `master`. It is in no branch yet.
+4. Show every line that becomes public, and run the private check on that commit. When it finds something, go back to the list.
+5. Ask for a few words, which become the title and are checked too, then for the yes.
+6. Make the branch, push it, and open the pull request. The merge is the owner's.
 
-- **A file made from a template** cannot be copied back. `dots share` opens the template beside the difference, and says so when nothing changed.
-- **The private check** is one script around gitleaks, which this repo's review already uses, with rules of our own for private addresses and sign-ins. It names the file and line, never the value.
-  - It runs before a commit, in `dots share`, and on GitHub before a merge.
-  - The commit hook goes in a tracked folder that the workflow kit's `hooks.chain` runs after its own check.
+- **The change stays here as the owner's own** until it is merged and the machine is updated, since chezmoi's record is never touched.
+- **What cannot be sent** stays on its branch in the clone, and a note has its name and the commit the owner said yes to. `dots check` lists it until `master` has the change, and `dots share --send <branch>` finishes it. No other branch goes that way.
+- **A file made from a template** cannot be copied back. Named to `dots share`, its template opens in the editor beside the difference, and what was changed there is shared.
+- **A line after the place where a file reads the local settings** wins over them on every machine. The screen says so before the yes.
+- **A file that was kept at an update** also differs in what became newer since. Those parts are marked, and ticking the whole file leaves them out, since sharing one takes the newer version back on every machine.
+- **Not shared this way yet:** a new file, one that was deleted or emptied, a link, a file that is not text, and a change of mode only. A script in `~/scripts` is a file of the clone itself, so git shares it.
+
+### The private check
+
+`tools/private-check` is one script around gitleaks. It looks at what is added, and names the file and the line, never the value.
+
+- **What it looks at.** The lines, the names of new files, and for commits also the message and who made them. Of a picture or a program, only the pieces of text in it count.
+- **Nothing hides a file from it.** git writes the difference, and the script fixes every setting for how one looks, whatever the repo or the owner's git says.
+- **Two sets of rules.** Those of gitleaks for keys and tokens, and ours in `private-check.toml` for private addresses, login names with their machine, and values of settings named like a password.
+- **Where it runs.** The hooks in `tools/hooks`, before a commit and before a push, `dots share`, and `.github/workflows/private-details.yml` for each pull request (D-DOT-036). GitHub takes the script and the rules from the base, so a pull request cannot change its own check.
+- **The hooks** run after the workflow kit's own, through `hooks.chain`. In a clone without the kit, set-up points git at `tools/hooks`, unless hooks of the owner's are there.
+- **When it cannot look**, such as without gitleaks, that is an error and never a pass. Set-up and `dots check` say so, and `dots share` refuses.
+- **A false alarm** is allowed by a comment on that line that says `gitleaks:allow`. For a file that takes no comments, the whole line goes in `tools/private-check.allowed`.
 
 ## Programs and add-ons
 

@@ -1,0 +1,23 @@
+#!/bin/bash
+# Looks at every commit that is about to be public, with its message. Some were never looked at
+# before: git runs no hook for a commit while it solves a conflict of a rebase.
+set -uo pipefail
+check="$(git rev-parse --show-toplevel)/tools/private-check"
+bad=0 left_out=()
+# What this remote has already is public. Another remote can be a private one.
+if grep -qxF -- "$1" <<< "$(git remote)"; then left_out=("--remotes=$1"); fi
+mapfile -t lines
+for line in "${lines[@]}"; do
+    read -r _ _ _ there <<< "$line"
+    if git cat-file -e "$there^{commit}" 2>/dev/null; then left_out+=("$there"); fi
+done
+for line in "${lines[@]}"; do
+    read -r _ here _ _ <<< "$line"
+    [[ $here == *[!0]* ]] || continue # a branch that goes away
+    "$check" range "$here" --not "${left_out[@]}" || bad=$?
+    # A tag has a text of its own
+    kind=$(git cat-file -t "$here") || { bad=2; continue; }
+    [ "$kind" != tag ] || git cat-file tag "$here" | "$check" text || bad=$?
+done
+[ "$bad" = 0 ] || echo "So nothing was pushed. A value in an older commit has to go from that commit too." >&2
+exit "$bad"

@@ -4,6 +4,9 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-037 | 2026-12-26 | A private address that is public already goes out of the files and stays in the history. | It cannot be reached from the internet, and a new history would mean cloning again on every machine. | active |
+| D-DOT-036 | 2026-12-26 | Each pull request is checked for private details on GitHub too, and one that has any cannot be merged. | It catches a commit made on a machine without the check. | active |
+| D-DOT-035 | 2026-12-26 | dots share lists the parts of each changed file to tick, shows exactly what becomes public, and opens a pull request after a yes. | One part of a file can be shared and the rest stay local, and nothing leaves the machine unseen. | active |
 | D-DOT-034 | 2026-12-26 | After two starts in a row that did not get to their end, a new shell is a plain one. It says why, and how to try the setup again. | Nobody has to remember a command while locked out, and closing one window too early does not count. | active |
 | D-DOT-033 | 2026-12-26 | dots check gives what is fine one line each, and each problem its next step. It also runs at the end of dots and dots update. A warning still passes. | What needs a hand is seen at once, right after a change that could have broken it. | active |
 | D-DOT-032 | 2026-12-25 | Yakuake starts tmux in a new tab, as Alacritty does in a new window, on every machine. Other terminals open a plain shell. | Both are used for daily work. In Konsole and in terminals inside other programs, tmux can get in the way. | active |

@@ -118,7 +118,7 @@ test_network_toggle_reads_the_state() {
 
 vm() { # vm: private settings, and stand-ins that record how FreeRDP is called
     setup
-    printf "WIN11_VM_NAME=win11\nWIN11_USER=me\nWIN11_PASS='s3cret pass'\n" >"$HOME/.dotfiles-private/.connect_vm.env"
+    printf "WIN11_VM_NAME=win11\nWIN11_USER=me\nWIN11_PASS='s3cret pass'\n" >"$HOME/.dotfiles-private/.connect_vm.env" # gitleaks:allow
     echo 'IP_WIN11_VM=192.0.2.1' >"$HOME/.dotfiles-private/.ip.env"
     stub grep <<<'exit 0' # an Arch system
     stub sleep <<<':'

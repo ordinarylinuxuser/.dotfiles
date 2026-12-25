@@ -18,12 +18,6 @@ Done: the new layout in `home/`, `dots status` and `dots diff`, and the sandbox 
 
 Done: history search, copying, and sessions. Three old files got their fixes too, since no machine has edits of its own in them. The rest is in `home/` only and arrives with CH-09.
 
-### CH-07
-
-- **nvm takes most of the start.** With a Node installed a new shell takes about 300 ms, and 65 ms without the piece `node`, against the 200 ms of D-DOT-019. An empty home hides it, so the check needs a Node.
-- **Why here.** A machine reached only over SSH needs a sure way in before CH-09 changes it.
-- **Leaves behind.** The health check, which each later chunk runs at its end.
-
 ### CH-08
 
 - **Why not sooner.** DOT-04 asks set-up, the health check, and sharing to report on the check, so all three come first or with it.

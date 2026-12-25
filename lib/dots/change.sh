@@ -499,6 +499,8 @@ put_in_place() {
     show_restarts
     # Last, since Ctrl-C at its question ends the run. First things first when a step failed.
     if [ $failed = 0 ]; then note_end setup remove; else DOTS_INSTALL=no; fi
+    guard_the_clone || true
+    if not_guarded; then printf 'Private details would not be stopped here: %s.\n  %s\n\n' "$REASON" "$STEP"; fi
     # The files are new, so what failed before is no reason for a plain shell
     rm -rf -- "${STATE:?}/shell-starts"
     show_missing_programs core "$@"

@@ -33,17 +33,22 @@ Each boundary where data crosses from one level of trust to another, what must h
 | Boundary | What crosses | What must hold | Rules |
 | --- | --- | --- | --- |
 | Repo to home folder | Files `stow .` links into `~` until CH-09, and files chezmoi writes from `home/` | Only files of a chosen piece arrive, none holds a secret, and nothing of the owner's is replaced or removed without a backup and a yes | `SEC-` |
-| Home folder to public repo | A change picked in `dots share` | The private check passes, and the owner sees every line that becomes public | `SEC-` |
+| Home folder to public repo | A change picked in `dots share` | The private check passes, and the owner sees every line that becomes public, with the title and the name on the commit | `SEC-` |
+| Any commit to public repo | Files and history, from every machine | Each commit is checked before it is made, and each pull request on GitHub before it can be merged | `SEC-` |
 | `master` to every machine | The script, shell files, and templates, which run as the owner | What reaches a machine was merged and seen:<br>• `master` changes only through a merged pull request<br>• An update shows its changes before the yes<br>• The new version's own script draws that list, so it does run before it<br>• A test fails when `home/` holds a script chezmoi would run | `SEC-` |
 | Package sources to machine | Names of programs in `pieces.toml`, and build scripts from the AUR, which strangers write | The full command is shown, and runs only after a typed yes. yay and paru still ask, and offer the script to read first. An unattended run installs nothing | `SEC-` |
 | User to root | Arguments and paths passed to `sudo`, and the libvirt hooks | Values are quoted and checked before use | `SEC-` |
 | Internet to machine | Plugins and tools the shell, tmux, and Neovim download | Each comes from its own project, at a known version | `SEC-` |
-| Private settings to processes | Values sourced from `~/.dotfiles-private` | Never printed, logged, or put on a command line | `SEC-` |
+| Private settings to processes | Values sourced from `~/.dotfiles-private` | Other local users can read command lines:<br>• No value is printed or logged<br>• No password or key is on a command line<br>• A login name with its machine may be, since ssh takes it there | `SEC-` |
 
 ## Known gaps
 
 Each risk accepted for now, with why and what would close it. A gap listed here is not a finding unless it has grown.
 
+- **A private detail that no rule knows** passes the check, such as a street or a name. The owner sees every line before `dots share` sends it.
+- **A pull request can change the check on GitHub itself**, in its workflow file. Only the owner merges, so a change to that file needs a look.
+- **Two old private addresses stay in the history** (D-DOT-037). They cannot be reached from the internet. The file of the old layout that holds one goes with CH-09.
+- **A branch from before the check** has no hooks of its own to run, in a clone without the workflow kit. GitHub still stops its merge.
 - **A pushed branch is public at once.** The check on GitHub stops a merge, not the exposure. A private value that was pushed has to be changed, not only removed.
 - **An app that writes in the same instant.** A file an app saves just as it is being replaced can lose that save. Closing apps first avoids it.
 - **A program in tmux can fill the clipboard.** Copying from another machine over SSH needs it, and Alacritty allows the same without tmux. A program can never read the clipboard. Look at what is pasted into a shell before pressing Enter.

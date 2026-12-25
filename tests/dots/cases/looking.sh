@@ -87,7 +87,7 @@ case_local_settings_are_kept() {
     says "$out" 'Nothing differs'; clean
     echo '# newer' >> $WORK/home/dot_config/tmux/tmux.conf; commit two; git -C "$DOTFILES" pull -q; apply
     # Notes are shown, values never are: not even an old one behind a #
-    write "$LOCAL/zsh.zsh" '# Only this machine has it' 'export TOKEN=hunter1' '# export TOKEN=hunter2' '#TOKEN = hunter3'; write "$LOCAL/nvim.lua" '-- Bigger text' 'vim.g.x = 1'; head -c 2000 /dev/urandom > "$LOCAL/odd"
+    write "$LOCAL/zsh.zsh" '# Only this machine has it' 'export TOKEN=hunter1' '# export TOKEN=hunter2' '#TOKEN = hunter3'; write "$LOCAL/nvim.lua" '-- Bigger text' 'vim.g.x = 1'; head -c 2000 /dev/urandom > "$LOCAL/odd" # gitleaks:allow
     mkdir ~/private; write ~/private/env '# Kept elsewhere' 'A=1'; ln -s ~/private/env "$LOCAL/environment.conf"
     out=$(dots status); says "$out" 'Only this machine has it'; says "$out" 'Bigger text'; says "$out" 'Kept elsewhere'; says_not "$out" hunter; printf '%s' "$out" | grep -q $'[\001-\010\033]' && die "raw bytes were printed"
     grep -q 'prefix C-b' "$LOCAL/tmux.conf" || die "an update changed a local setting"; clean

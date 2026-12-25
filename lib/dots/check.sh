@@ -52,6 +52,7 @@ check() {
     fi
     check_clone
     check_private
+    check_sharing
     check_links
     check_jobs
     check_updates
@@ -69,6 +70,23 @@ check_clone() {
     detail "$REASON"
     [ -z "$DETAILS" ] || while IFS= read -r line; do detail "  $line"; done <<< "$(head -n 3 <<< "$DETAILS")"
     detail '' "${STEP:-git -C $(printf %q "$CHECKOUT") status}"
+}
+# Whether a private detail would be stopped here, and changes that were not sent yet
+check_sharing() {
+    local line where guarded=yes
+    if not_guarded; then
+        guarded=no
+        trouble warning Sharing "private details would not be stopped here"
+        detail "$REASON" "$STEP"
+    fi
+    still_unsent > "$WORK/still-unsent" || no_room
+    if [ -s "$WORK/still-unsent" ]; then
+        trouble warning Sharing "$(plural "$(count still-unsent)" 'change is' 'changes are') not in a pull request yet"
+        while IFS=$'\t' read -r line _ where; do
+            [ "$where" = sent ] && where="$line, which is on GitHub" || where=$line
+            detail "$where" "$dots share --send $(printf %q "$line")"
+        done < "$WORK/still-unsent"
+    elif [ $guarded = yes ]; then fine Sharing "each commit is checked for private details"; fi
 }
 check_private() {
     ! is_open || { trouble problem Private "other users of this computer can read ~/.config/dotfiles"; detail '' "chmod 700 ~/.config/dotfiles"; }

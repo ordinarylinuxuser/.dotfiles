@@ -4,7 +4,7 @@ What the setup keeps on each machine, and what removes it. There is no database:
 
 ## At a glance
 
-- **Store.** Files in the home folder. Nothing is sent anywhere.
+- **Store.** Files in the home folder. Only `dots share` sends something, a change to a shared file, after a yes.
 - **Main things kept.** The choice of pieces, chezmoi's record of what it wrote, dated backups, and local settings.
 - **Who else reads it.** Nobody.
 - **Deleting.** Removing the setup leaves the backups and local settings, and says where they are.
@@ -23,6 +23,8 @@ What the setup keeps on each machine, and what removes it. There is no database:
 | A mark for each start of zsh that is not done yet | `~/.local/state/dotfiles/shell-starts/` | zsh | The first start that gets to its end |
 | The two versions the clone is moving between | `~/.local/state/dotfiles/moving` | An update | The update, once the clone has moved |
 | Scripts of the clone that a job here still uses, for the moment the clone moves, and their names | `for-jobs/` and `kept-for-jobs` in `~/.local/state/dotfiles/` | An update | The files right after; the names when the setup is removed |
+| Changes the owner said yes to that are in no pull request yet: the branch, its commit, and whether it is on GitHub. Only that commit is ever pushed | `~/.local/state/dotfiles/unsent`, and the branch in the clone | `dots share`, after the yes | The pull request is open or over, or `master` has the change, which the next `dots share` looks at |
+| Where git finds the hooks of the clone | `core.hooksPath` in the clone's own config | Set-up, when no hooks are there | The clone goes |
 | Dated backups | `~/.local/share/dotfiles/backups/<date>.tar` | The script, only when a run will update, replace, or remove something, or takes over a file that was the same already | The owner deletes them; `dots check` says how much room they take |
 | Which files in a backup were the owner's own, by name | `<date>.tar.yours` beside it | The script, with the backup | With the backup |
 | A script kept for a job that the owner had changed, when a later version brings it again | `from-the-clone/<date>/` beside the backups | An update | The owner deletes them |
