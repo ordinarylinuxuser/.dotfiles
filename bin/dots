@@ -64,7 +64,8 @@ Usage: dots [command]
                 straight to those: dots restore [--from copy] [file...]
   remove        Take the whole setup out of this machine again
   share         Share a change you made here: tick its parts, see what becomes public, and a pull
-                request is opened. With names, only those files: dots share [file...]
+                request is opened. GitHub merges that once its check passes, where it is set
+                up for that. With names, only those files: dots share [file...]
                 What could not be sent before: dots share --send <branch>
   check         Whether this machine is in order, each problem with its next step. It fails when
                 something is broken, so that a script can ask
@@ -111,6 +112,8 @@ source "$REPO/lib/dots/restore.sh" || cannot_start
 source "$REPO/lib/dots/remove.sh" || cannot_start
 # shellcheck source=lib/dots/share.sh
 source "$REPO/lib/dots/share.sh" || cannot_start
+# shellcheck source=lib/dots/send.sh
+source "$REPO/lib/dots/send.sh" || cannot_start
 # shellcheck source=lib/dots/check.sh
 source "$REPO/lib/dots/check.sh" || cannot_start
 # shellcheck source=lib/dots/change.sh

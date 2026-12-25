@@ -18,13 +18,6 @@ Done: the new layout in `home/`, `dots status` and `dots diff`, and the sandbox 
 
 Done: history search, copying, and sessions. Three old files got their fixes too, since no machine has edits of its own in them. The rest is in `home/` only and arrives with CH-09.
 
-### CH-08
-
-- **Why not sooner.** DOT-04 asks set-up, the health check, and sharing to report on the check, so all three come first or with it.
-- **Until then.** Each commit is read for private details by hand and scanned for secrets before it is pushed.
-- **Outside need.** Catching a private detail before a merge needs a check on GitHub, which this repo does not have yet.
-- **Test first.** Share a change, then apply before the merge: the change must still be there.
-
 ### CH-10
 
 - **Why here.** The owner's keep, replace, or drop decisions steer CH-11 to CH-14.

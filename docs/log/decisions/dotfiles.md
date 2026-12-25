@@ -4,6 +4,7 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-038 | 2026-12-26 | GitHub merges the pull request of dots share once its check passes, and this machine moves to it by itself. | The owner saw every line and said yes, so merging and updating by hand were only extra steps. | active |
 | D-DOT-037 | 2026-12-26 | A private address that is public already goes out of the files and stays in the history. | It cannot be reached from the internet, and a new history would mean cloning again on every machine. | active |
 | D-DOT-036 | 2026-12-26 | Each pull request is checked for private details on GitHub too, and one that has any cannot be merged. | It catches a commit made on a machine without the check. | active |
 | D-DOT-035 | 2026-12-26 | dots share lists the parts of each changed file to tick, shows exactly what becomes public, and opens a pull request after a yes. | One part of a file can be shared and the rest stay local, and nothing leaves the machine unseen. | active |

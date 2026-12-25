@@ -24,3 +24,4 @@ Questions from [open-questions.md](open-questions.md) that are settled, oldest f
 | Q-023 | What does sharing a change look like? | owner | owner | DOT-03 | 2026-12-26 | 2026-12-26 | D-DOT-035 |
 | Q-024 | Does GitHub check a pull request for private details too? | owner | owner | DOT-04 | 2026-12-26 | 2026-12-26 | D-DOT-036 |
 | Q-025 | What happens to the private addresses that are public already? | owner | owner | DOT-04 | 2026-12-26 | 2026-12-26 | D-DOT-037 |
+| Q-026 | Who merges the pull request of a shared change? | owner | owner | DOT-03 | 2026-12-26 | 2026-12-26 | D-DOT-038 |

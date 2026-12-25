@@ -54,8 +54,8 @@ Acceptance:
 
 - I can share one changed part of a file and keep the rest local.
 - Before anything leaves the machine, I see exactly what will become public and can stop. Risk: high (privacy)
-- The command makes the branch and opens the pull request, and does not merge it.
-- Once it is merged and this machine is updated, the change is no longer listed as a difference here.
+- The command makes the branch and opens the pull request. GitHub merges it once its check passes, and never before. Risk: high (privacy)
+- Once it is merged, this machine moves to it by itself, and the change is no longer listed as a difference here.
 - Another machine with its own local value for the same setting keeps that value.
 - With no network, or no sign-in to GitHub, the change stays safe here and I am told how to finish. Risk: high (irreversible)
 
