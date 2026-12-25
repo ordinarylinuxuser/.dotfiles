@@ -74,7 +74,7 @@ case_refuses() {
     : > $config; refuses 'an empty config' 'choice of pieces is empty'; write $config '[data]' 'pieces = []'; refuses 'no pieces' 'choice of pieces is empty'; write $config '[data'; refuses 'a broken config' 'nothing was changed'; choose '"shel"'; refuses 'an unknown piece' 'no piece is called shel'
     choose '"shell", "info"'; echo x >> "$DOTFILES/home/dot_zshrc"; refuses 'unshared changes' 'home/dot_zshrc'; git -C "$DOTFILES" checkout -q -- .; git -C "$DOTFILES" switch -qc other; refuses 'another branch' 'is on other, not master'; git -C "$DOTFILES" switch -q master
     mv "$DOTFILES/home/.chezmoidata" /tmp/; git -C "$DOTFILES" update-index --assume-unchanged home/.chezmoidata/pieces.toml; refuses 'a list that is gone' 'cannot be read'; mv /tmp/.chezmoidata "$DOTFILES/home/"
-    (flock 9; sleep 3) 9< ~ & sleep 0.3; refuses 'a second run' 'in another window'; wait
+    (flock 9; exec sleep 60) 9< ~ & sleep 0.3; refuses 'a second run' 'in another window'; kill $!; wait
     rm -r ~/.local/share/dotfiles; : > ~/.local/share/dotfiles; chmod 500 ~/.local/share; write ~/.zshrc mine; asks w apply; answer w 'q stop' t; answer w 'Go ahead?' y; until_shows w 'ended with 1'; [ "$(cat ~/.zshrc)" = mine ] || die "it replaced a file it could not save"
 }
 case_refuses_the_old_layout() { mkdir -p ~/.config ~/.local/share; old_machine; publish /new new; sync; machine server; choose '"shell"'; before=$(links; contents); out=$(quietly 2>&1) && die "it went on"; says "$out" 'old layout'; [ "$before" = "$(links; contents)" ] || die "it changed a linked machine"; }
