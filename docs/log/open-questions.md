@@ -4,16 +4,8 @@ Every question not settled yet, in one table under the chunk it blocks, or under
 
 ## CH-01: Local settings and the difference view
 
-| ID | Question | Needs | From | Story | Raised |
-| --- | --- | --- | --- | --- | --- |
-| Q-001 | Which tool keeps the setup and applies it on each machine? | owner | developer | DOT-01, DOT-02, DOT-05, DOT-07, DOT-09, DOT-10, DOT-16, DOT-19 | 2026-12-25 |
+None.
 
-- **Q-001.** Settled in Step 3, by trying each candidate on a throwaway home folder. The trial must show that:
-  - a piece turned off removes its files and brings the old ones back (DOT-07);
-  - a clash is settled before any live file changes (DOT-19);
-  - a stopped run can be finished or put back (DOT-09);
-  - being behind is told apart from a change made here (DOT-01, DOT-10);
-  - an app that rewrites its own config leaves the repo clean (DOT-16).
 
 ## CH-02: Sessions, keys, and copying
 
@@ -23,19 +15,13 @@ Every question not settled yet, in one table under the chunk it blocks, or under
 
 ## CH-05: What a piece needs
 
-| ID | Question | Needs | From | Story | Raised |
-| --- | --- | --- | --- | --- | --- |
-| Q-006 | Should set-up fetch the private settings, or only check that they are there? | owner | developer | DOT-08 | 2026-12-25 |
+None.
 
-- **Q-006.** Ask it in Step 3, if the design has to know.
 
 ## CH-07: Health check and a shell that always opens
 
-| ID | Question | Needs | From | Story | Raised |
-| --- | --- | --- | --- | --- | --- |
-| Q-004 | Is 500 ms the right budget for a new shell? | owner | developer | DOT-13 | 2026-12-25 |
+None.
 
-- **Q-004.** Proposed in Step 3 with the hot paths.
 
 ## CH-10: Catalogue of pieces
 

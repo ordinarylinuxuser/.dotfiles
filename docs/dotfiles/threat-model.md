@@ -1,4 +1,3 @@
-<!-- wf:template threat-model: drafted at the end of the first area's Step 3, then reviewed by the owner. Its link to code-standards.md assumes the file sits one folder below docs/, such as docs/app/; fix it if not. Delete this line once the draft is reviewed. -->
 # Threat model
 
 What the product protects, who could attack it, and where. A security review starts here. The rules that follow from it are the `SEC-` rules in [code-standards.md](../workflow/code-standards.md).
@@ -12,6 +11,8 @@ Each thing whose loss or exposure would hurt the user or the project: their data
 | SSH keys and private settings | `~/.ssh` and `~/.dotfiles-private` | Someone else signs in to the owner's machines |
 | VM sign-in details | `~/.dotfiles-private/*.env`, read by `scripts/connect_vm.sh` | Passwords seen by other local processes or committed to this public repo |
 | Server backups | The Borg repositories of `scripts/server_backup/` | A backup that silently failed |
+| Backups the setup makes of replaced files | `~/.local/share/dotfiles/backups/` | Private values in an older file read by someone else |
+| The home folder's own files | Everything `dots` can write or remove | A file lost without a word, or a machine that cannot be signed in to |
 | Root on the owner's machines | `sudo` in the scripts, and the libvirt hooks in `system/libvirt/hooks/qemu.d/`, which run as root | Code run as root by someone else, or a host left broken |
 
 ## Who could attack it
@@ -21,6 +22,8 @@ Each party that controls something the product reads or runs, and what they woul
 | Who | What they control | What they want |
 | --- | --- | --- |
 | A reader of this public repo | Nothing directly; reads every committed file | Secrets, addresses, and host details |
+| Someone with the owner's GitHub account | What lands on `master` | Code run on every machine at its next update |
+| The author of an add-on or package | Code the shell, tmux, or the editor runs | Code run as the owner |
 | Another local user or process | Shared folders such as `/tmp`, and the process list | Secrets on command lines, and files swapped for links |
 
 ## Where trust changes
@@ -29,7 +32,10 @@ Each boundary where data crosses from one level of trust to another, what must h
 
 | Boundary | What crosses | What must hold | Rules |
 | --- | --- | --- | --- |
-| Repo to home folder | Files `stow .` links into `~` | Only intended files are linked, and none holds a secret | `SEC-` |
+| Repo to home folder | Files `stow .` links into `~` until CH-09, and files chezmoi writes from `home/` | Only files of a chosen piece arrive, none holds a secret, and nothing of the owner's is replaced or removed without a backup and a yes | `SEC-` |
+| Home folder to public repo | A change picked in `dots share` | The private check passes, and the owner sees every line that becomes public | `SEC-` |
+| `master` to every machine | The script, shell files, and templates, which run as the owner | `master` changes only through a merged pull request, and an update shows its changes first. A test fails when `home/` holds a script chezmoi would run | `SEC-` |
+| Package sources to machine | Names of programs in `pieces.toml` | The full command is shown, and runs only after a yes | `SEC-` |
 | User to root | Arguments and paths passed to `sudo`, and the libvirt hooks | Values are quoted and checked before use | `SEC-` |
 | Internet to machine | Plugins and tools the shell, tmux, and Neovim download | Each comes from its own project, at a known version | `SEC-` |
 | Private settings to processes | Values sourced from `~/.dotfiles-private` | Never printed, logged, or put on a command line | `SEC-` |
@@ -38,4 +44,5 @@ Each boundary where data crosses from one level of trust to another, what must h
 
 Each risk accepted for now, with why and what would close it. A gap listed here is not a finding unless it has grown.
 
-None recorded yet.
+- **A pushed branch is public at once.** The check on GitHub stops a merge, not the exposure. A private value that was pushed has to be changed, not only removed.
+- **An app that writes in the same instant.** A file an app saves just as it is being replaced can lose that save. Closing apps first avoids it.

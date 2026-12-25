@@ -4,6 +4,9 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-020 | 2026-12-25 | The command that runs the setup is called dots. | It is typed often, and is short. | active |
+| D-DOT-019 | 2026-12-25 | A new shell is ready within 200 ms, and Node stays reachable for the git hooks. | It feels instant, and loading Node's version manager only when used gets there. | active |
+| D-DOT-018 | 2026-12-25 | On a new machine, set-up offers to fetch the private settings repo. It asks for the address once and keeps it on that machine only. | No guide mentions the private settings, so they are easy to forget. | active |
 | D-DOT-017 | 2026-12-25 | The 21 stories are built in 14 chunks, CH-01 to CH-14, in the order the build order gives. Step 3 checks the order again once the tool is chosen. | Per-machine differences and daily faults come first, and no machine in use changes layout before CH-09. | active |
 | D-DOT-016 | 2026-12-25 | Helper scripts, audio, gaming and video pieces, and config not in the repo yet are in this round. Server backups, Windows VM host files, and the Arch guides come later. | The installer must switch the first group on and off. The rest need the server or the host to test. | active |
 | D-DOT-015 | 2026-12-25 | The dotfiles serve Arch machines of four kinds: a desktop, a server, a virtual machine, and a laptop. Fedora is not supported. | These are the kinds in use. The login file's Fedora branch goes when that file is next changed. | active |

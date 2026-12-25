@@ -80,6 +80,8 @@ The code review's ledger, `log/review/`, is on the owner's computer only: it lis
 | --- | --- |
 | [User stories](dotfiles/user-stories.md) | The dotfiles area's stories. |
 | [User flows](dotfiles/user-flows.md) | The dotfiles area's flows. |
+| [Architecture](dotfiles/architecture.md) | How the setup is kept, put in place, updated, and shared. |
+| [Data model](dotfiles/data-model.md) | What the setup keeps on each machine, and what removes it. |
 | [Threat model](dotfiles/threat-model.md) | What is protected, who could attack it, and where trust changes. |
 | [Hot paths](dotfiles/hot-paths.md) | What runs often or on a lot of data, and its budget. |
 

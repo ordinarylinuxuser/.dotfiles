@@ -2,7 +2,7 @@
 
 The dotfiles area's stories, `DOT-`, in the shape [writing-docs.md](../workflow/writing-docs.md#story-shape) gives. Step 1 writes them; each one's acceptance lines are its test.
 
-The paths through them are in [user flows](user-flows.md). No story names a tool: Step 3 picks one. The inventory, the audit, and the tool survey behind them are kept off this public repo.
+The paths through them are in [user flows](user-flows.md). How it is built is in [the architecture](architecture.md). The inventory, the audit, and the tool survey behind them are kept off this public repo.
 
 ## Who it is for
 
@@ -26,7 +26,7 @@ As the owner, I want one view of how this machine differs from the shared setup,
 
 Acceptance:
 
-- Given files that were changed, are missing, or were copied instead of set up, the view lists each one and says which it is.
+- Given files that were changed, are missing, or were already here before set-up and differ, the view lists each one and says which it is.
 - For any file listed, I can see the change itself.
 - Local settings I chose to keep are shown apart from differences I have not decided on.
 - A machine that is only behind the shared setup is told so, apart from changes made on it.
@@ -111,7 +111,7 @@ As the owner, I want to open the same menu again with my choices in place, so th
 Acceptance:
 
 - My current choices are already ticked.
-- Turning a piece off removes its files and brings back what was there before it. A file I changed since is not removed until I am asked. Risk: high (irreversible)
+- Turning a piece off removes its files, and says how to bring back a saved copy of what was there before it. A file I changed since is kept and named. Risk: high (irreversible)
 - Turning a piece off changes no other piece, and I am warned when another piece needs it.
 - Turning a shell or terminal piece on or off works in the next new terminal, its completions and keys included. For any other piece, I am told what to restart, such as the app or my sign-in.
 - A piece can be a part of the shell's setup, such as one tool's completions, and not only a whole program.
@@ -131,17 +131,17 @@ Acceptance:
 - The private values a piece still needs are listed by name. Risk: high (privacy)
 - With an optional program missing, a new shell starts with no error and the basic commands, such as `ls`, still work.
 
-### DOT-09. Undo, and recover from a stopped run
+### DOT-09. Go back, and recover from a stopped run
 
 As the owner, I want to go back to how things were, so that trying something is safe.
 
 Acceptance:
 
-- Undo brings back the files that were there before the last run that changed something, whether that was set-up, turning a piece on or off, or an update. Programs it installed stay, and are listed. Risk: high (irreversible)
+- Each run that changes something, whether set-up, turning a piece on or off, or an update, first saves every file it could touch. I can list the copies still kept, and bring back the files I name. Programs it installed stay. Risk: high (irreversible)
 - A file I edited since that run is not replaced until I am asked. Risk: high (irreversible)
-- After a run is stopped midway, the next one finishes it or puts it back, and says which. Risk: high (irreversible)
+- After a run is stopped midway, running it again finishes it, and says so. Risk: high (irreversible)
 - Running set-up twice in a row changes nothing the second time.
-- Removing the whole setup brings back the files that were there before it, keeps my local settings, asks about any file I changed, and leaves no dead links behind. Risk: high (irreversible)
+- Removing the whole setup takes out the files it put here, keeps my local settings and any file I changed, leaves no dead links behind, and says where the saved copies of my earlier files are. Risk: high (irreversible)
 - For any difference DOT-01 lists, I can go back to the shared version. Mine is saved first, and I am told where. Risk: high (irreversible)
 
 ### DOT-10. Bring in a machine that already has its own config
@@ -287,8 +287,8 @@ Acceptance:
 
 - It shows what will change here before it changes it, and I can stop there with everything as it was.
 - Local settings and undecided differences survive the update. Risk: high (irreversible)
-- When a shared change and mine touch the same lines, or a new shared file lands where I already have one, I choose, and no conflict mark ever lands in a live file. Risk: high (irreversible)
-- If it cannot finish, or there is no network, the machine stays as it was, and it says that it failed and what to do. Risk: high (irreversible)
+- When a shared change and mine touch the same file, or a new shared file lands where I already have one, I choose mine or the shared one, and no conflict mark ever lands in a live file. Risk: high (irreversible)
+- With no network, the machine stays as it was. If it cannot finish, each file is either as it was or fully updated. Both times it says that it failed and what to do. Risk: high (irreversible)
 - Files taken out of the shared setup are removed here too. One that I changed here, or that a job here still uses, is kept and listed for me to decide. Risk: high (irreversible)
 - A machine that is months behind catches up in one run, across a change of the repo's layout.
 
