@@ -1,0 +1,2 @@
+# Whole lines that are a false alarm, for files that take no comments. In others, end the line with
+# a comment that says gitleaks:allow.

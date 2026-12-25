@@ -53,6 +53,10 @@ sync-dotfiles.sh # script to sync dotfiles
 ^/lib
 ^/\.chezmoiroot
 
+# Tools and checks for this repo itself
+^/tools
+^/\.github
+
 # Settings of one machine, when a linked folder puts them in here
 ^/\.config/dotfiles
 ^/\.local/state

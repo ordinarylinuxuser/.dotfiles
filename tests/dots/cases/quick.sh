@@ -23,3 +23,7 @@ case_a_new_shell_is_quick() { # with the add-ons, and a nvm that takes its time
 case_the_check_is_quick() { # with 500 files and the add-ons
     new_machine server; shell_add_ons; for n in $(seq 500); do write "$WORK/home/dot_config/fastfetch/d$((n % 40))/f$n" x; done; commit many; git -C "$DOTFILES" pull -q; choose '"info", "shell", "sessions"'; quietly >/dev/null 2>&1; start=$(date +%s%N); dots check > /tmp/out; took=$((($(date +%s%N) - start) / 1000000)); echo "the check took $took ms"; grep -q '✓ Shell' /tmp/out || die "$(cat /tmp/out)"; [ $took -lt 8000 ] || die "the check took $took ms"
 }
+case_sharing_is_quick() { # 500 files that differ, one of them in 200 places
+    have_gitleaks; new_machine server; for n in $(seq 500); do write "$WORK/home/dot_config/fastfetch/d$((n % 40))/f$n" x; done; seq 800 > "$WORK/home/dot_config/fastfetch/long"; commit many; git -C "$DOTFILES" pull -q; choose '"info"'; quietly >/dev/null 2>&1; for n in $(seq 500); do echo y >> ~/.config/fastfetch/d$((n % 40))/f$n; done; sed -i 's/[05]$/& mine/' ~/.config/fastfetch/long
+    start=$(date +%s%N); in_list 100 24 share; until_shows w 'nothing ticked yet'; took=$((($(date +%s%N) - start) / 1000000)); echo "the parts took $took ms"; [ $took -lt 6000 ] || die "the parts took $took ms"
+}

@@ -1,0 +1,164 @@
+# What private-check stops, beside the keys and tokens that gitleaks knows by itself. It is given
+# text without the names of files, so no rule or exception here can go by a path.
+# The regular expressions are those of Go. The first group that is not empty is the value.
+title = "Private details"
+
+[[rules]]
+id = "private-address"
+description = "an address of a private network"
+regex = '''\b((?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d{1,3}\.\d{1,3})\b'''
+    [[rules.allowlists]]
+    description = "whole networks, and those that Docker and libvirt give everybody"
+    regexTarget = "secret"
+    regexes = ['''^(?:10\.0\.0\.0|192\.168\.0\.0|172\.16\.0\.0|100\.64\.0\.0|172\.17\.0\.\d+|192\.168\.122\.\d+)$''']
+    [[rules.allowlists]]
+    description = "a version"
+    regexTarget = "line"
+    regexes = ['''(?i)(?:version|pkgver|\bver)["']?\s*[=:]?\s*["']?v?10\.\d+\.\d+\.\d+''']
+
+[[rules]]
+id = "private-address-6"
+description = "an address of a private network"
+regex = '''(?i)\b(f[cd][0-9a-f]{2}(?:(?::[0-9a-f]{1,4}){7}|(?::[0-9a-f]{1,4}){0,6}::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,5})?))'''
+    [[rules.allowlists]]
+    description = "the whole network"
+    regexTarget = "secret"
+    regexes = ['''(?i)^f[cd]00::$''']
+
+# A login name with its machine, in the places where one stands. A mail address is not one.
+[[rules]]
+id = "sign-in-command"
+description = "a login name with its machine"
+regex = '''(?i)\b(?:ssh|scp|sftp|rsync|mosh|sshfs|autossh|ssh-copy-id|ProxyJump)\b(?:[^\n;|&\\]|\\\n?){0,300}?[\s"'=]([a-z_][a-z0-9_.-]*(?::[^\s@/]*)?@[a-z0-9\[][a-z0-9.:-]*)'''
+
+[[rules]]
+id = "sign-in-url"
+description = "a login name with its machine"
+regex = '''(?i)\b[a-z][a-z0-9+.-]*://([a-z0-9_][a-z0-9_.%-]*(?::[^\s@/]*)?@[a-z0-9\[][a-z0-9.:-]*)'''
+
+[[rules]]
+id = "sign-in-copy"
+description = "a login name with its machine"
+regex = '''(?i)(?:^|[\s"'=:,(])([a-z_][a-z0-9_.-]*@[a-z0-9][a-z0-9.-]*):[a-z0-9_~./-]'''
+
+[[rules]]
+id = "sign-in-home"
+description = "a login name with its machine"
+regex = '''(?i)(?:^|[\s"'=:,(<])([a-z_][a-z0-9_.-]*@[a-z0-9][a-z0-9.-]*\.(?:lan|local|localdomain|home|internal|home\.arpa|ts\.net))\b'''
+
+[[rules]]
+id = "sign-in-value"
+description = "a login name with its machine"
+regex = '''(?im)(?:=[ \t]*|["'])([a-z_][a-z0-9_-]*@[a-z0-9][a-z0-9-]*)(?:["'](?:[^:]|$)|[ \t]*$)'''
+
+[[rules]]
+id = "sign-in-option"
+description = "a login name with its machine"
+regex = '''(?i)\bssh\s(?:[^\n;|&]{0,300}?\s)?-l\s*([a-z_][a-z0-9_-]*)'''
+
+[[rules]]
+id = "sign-in-config"
+description = "a login name with its machine"
+# An indented line with a user counts alone, since it can be added to a Host that is there already
+regex = '''(?m)(?:^[ \t]*(?i:Host(?:Name)?|Match)[ \t]+\S[^\n]*(?:\n[^\n]*){0,10}?\n[ \t]*(?i:User)[ \t=]+|^[ \t]+User[ \t]+)["']?([A-Za-z_][A-Za-z0-9_.-]*)["']?[ \t]*(?:#[^\n]*)?$'''
+
+[[rules]]
+id = "address-with-password"
+description = "a password in an address"
+regex = '''(?i)\b[a-z][a-z0-9+.-]*://[^\s/:@"'<>${]*:([^\s/@"'<>${]+)@'''
+
+# A setting named like a password or secret. The name can be a_password, a-password, aPassword, or
+# APASSWORD. What a value may be is in the exceptions at the end.
+[[rules]]
+id = "secret-is"
+description = "a value given to a setting named like a password or secret"
+regex = '''(?:(?i:(?:^|[^a-z0-9$])(?:[a-z0-9]+[_.-])*(?:(?:remote|local|imap|smtp|mail|root|user|db)?pass|[a-z]*(?:passwd|password|passphrase)|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|auth[_-]?key|credentials?|psk)|[a-z0-9]_pwd)|[a-z0-9](?:Password|Passwd|Passphrase|Secret|Token|ApiKey|AccessKey|PrivateKey|AuthKey|Credentials?)|[A-Z](?:PASSWORD|PASSWD|PASSPHRASE|TOKEN|SECRET|APIKEY))(?i:(?:[_-][a-z0-9]+)*["']?\]?[ \t]*(?::=|=>|=)[ \t]*\[?[ \t]*(?:"([^"\n]{3,})"|'([^'\n]{3,})'|([^\s"'`,;=~][^\s"'`,;]{2,})))'''
+
+[[rules]]
+id = "secret-colon"
+description = "a value given to a setting named like a password or secret"
+# With a colon only at the start of a line or in a list, and up to the end, since a sentence has those too
+regex = '''(?im)(?:^[ \t]*(?:-[ \t]+)?|[{,][ \t]*)["']?(?:[a-z0-9]+[_.-])*(?:[a-z0-9]*(?:password|passwd|passphrase)|(?-i:[a-z0-9]+(?:Secret|Token|ApiKey|AccessKey|PrivateKey|AuthKey))|pass|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|auth[_-]?key|credentials?|psk)(?:[_-][a-z0-9]+)*["']?[ \t]*:[ \t]*(?:[|>][+-]?[ \t]*\n[ \t]+)?(?:"([^"\n]{3,})"|'([^'\n]{3,})'|([^\s"'`,;\[{|>][^\s"'`,;]{2,})[ \t]*(?:[,}\]]|#|//|$))'''
+
+[[rules]]
+id = "secret-set"
+description = "a value given to a setting named like a password or secret"
+regex = '''(?i)\b(?:set|setenv|set-option|set-environment)(?:[ \t]+-[a-z]+)*[ \t]+["']?@?(?:[a-z0-9]+[_.-])*[a-z0-9]*(?:pass|passwd|password|passphrase|secret|token|key|psk)["']?[ \t]+(?:"([^"\n]{6,})"|'([^'\n]{6,})'|([^\s"'`,;]{6,}))'''
+
+[[rules]]
+id = "secret-word"
+description = "a value given to a setting named like a password or secret"
+regex = '''(?im)(?:^[ \t]*(?:password|passwd|passphrase|pass)[ \t]+["']?([^\s"']*[0-9!#%&*+^~][^\s"']*)["']?[ \t]*$|[ \t]--?(?:password|passphrase|token|secret|api-key|auth-?key)[ \t]+["']?([^\s"'-][^\s"']{2,})|\bsshpass[ \t]+-p[ \t]*["']?([^\s"']{3,})|<(?:password|passphrase|secret|token|apikey)>([^<\n]{3,})</|\bname["']?:[ \t]*["']?[a-z0-9_-]*(?:password|secret|token|key)["']?[ \t]*,[ \t]*["']?value["']?:[ \t]*["']?([^\s"',}]{3,}))'''
+
+[[rules]]
+id = "secret-default"
+description = "a value given to a setting named like a password or secret"
+regex = '''(?i)(?:pass|passwd|password|passphrase|secret|token|key|psk)["']?[ \t]*[=:][ \t]*["']?\$\{\w+:?[-=]["']?([^\s"'`$}]{3,})["']?\}'''
+
+[[rules]]
+id = "secret-command"
+description = "a password given to a program"
+regex = '''(?i)(?:\b(?:mysql|mysqldump|mysqladmin|mariadb|mariadb-dump|mycli)\b[^\n|;&]{0,200}?[ \t]-p([^\s"'`$]{3,})|\bxfreerdp3?\b[^\n|;&]{0,300}?[ \t]["']?/p:["']?([^\s"'`$]{3,})|\bmachine[ \t]+\S+\s+login\s+\S+\s+password\s+([^\s"'`$]{3,}))'''
+
+# Keys and tokens that gitleaks does not know
+[[rules]]
+id = "wireguard-key"
+description = "a key of WireGuard"
+regex = '''(?i)\b(?:Private|Preshared)Key\s*=\s*([a-z0-9+/]{43}=)'''
+
+[[rules]]
+id = "service-token"
+description = "a token"
+regex = '''\b(tskey-[a-z]+-[A-Za-z0-9-]{10,}|sk-ant-[a-z]+\d+-[\w-]{20,}|discord(?:app)?\.com/api/webhooks/\d+/[\w-]{20,}|api\.telegram\.org/bot\d+:[\w-]{20,}|PuTTY-User-Key-File-\d)'''
+
+[[allowlists]]
+description = "names that are the same for everybody, or made up for a guide, and what only looks like a machine"
+targetRules = ["sign-in-command", "sign-in-url", "sign-in-copy", "sign-in-home", "sign-in-value", "sign-in-option", "sign-in-config"]
+regexTarget = "secret"
+regexes = [
+    '''(?i)^git(?:@|$)''',
+    '''^g@[a-z_]$''', '''(?i)^(?:x-access-token|oauth2|user|username):[^@]*@''',
+    '''(?i)^aur@aur\.archlinux\.org''',
+    '''(?i)@(?:[a-z0-9-]+\.)*example(?:\.(?:com|org|net))?$''',
+    '''@(?:192\.0\.2|198\.51\.100|203\.0\.113)\.\d+$''',
+    '''(?i)^(?:user|username|login|name|me|you|root)@(?:host|hostname|server|machine|remote|your-[a-z-]+)$''',
+    '''(?i)@(?:latest|nightly|stable|canary|sha256|next|beta|alpha|https?|npm|workspace|patch|file|link|portal|virtual|v?\d+(?:\.\d+){0,2}(?:-[a-z0-9.-]+)?)$''',
+    '''(?i)\.(?:service|socket|timer|target|mount|path|slice)$''',
+]
+
+[[allowlists]]
+description = "what is no value: where one is read from, a word that every config has, and the name of a file"
+targetRules = ["secret-is", "secret-colon", "secret-set", "secret-word", "secret-default", "secret-command", "address-with-password"]
+regexTarget = "secret"
+regexes = [
+    '''^\$[A-Za-z_]\w*[)}\]]*$''', '''^["']?\$[({]''', '''^\{\{''', '''^%[A-Za-z_]+%$''', '''^<[A-Za-z _-]+>$''', '''^[*.…xX]+$''',
+    '''(?i)^(?:true|false|null|none|nil|undefined|yes|no|on|off|enabled|disabled|read|write|never|always|prefer|force|required|optional|string|str|number|int|integer|bool|boolean|object|bearer|basic|changeme|example|placeholder|password|passwd|pass|passphrase|token|secret|key|value)[)};,]*$''',
+    '''^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$''',
+    '''^(?:vim|os|process|self|args|opts|options|config|cfg|env|this|ctx|settings|params|request|req|std|sys)\.''',
+    '''^-?\$\{?\w+\}*$''', '''^\?\w+\}$''', '''^-?(?:none|unset)\}$''',
+    '''^`[^`]+`$''', '''(?i)^(?:cmd:)?(?:pass|gopass|op|gh|bw|rbw|secret-tool|gpg2?)[ \t]+-*[a-z]''',
+    '''(?i)^(?:[a-z_]\w*[.:])+\w*(?:pass|password|passwd|passphrase|token|secret|key)$''',
+    '''(?i)^your[_-](?:[a-z]+[_-])*(?:here|token|key|password|secret)$''',
+    '''^(?:(?:C|M|S|Ctrl|Alt|Shift)-\S{1,8}|Escape|BSpace|PageUp|PageDown)$''',
+    '''^(?:~/|\.{1,2}/|/(?:usr|etc|home|run|var|opt|tmp|bin|dev|mnt|srv|root|proc|sys|nix|lib|media)/)''',
+    '''^[a-z]+://[^@\s]*$''',
+    '''^\d{1,3}$''',
+]
+
+[[allowlists]]
+description = "a setting about a password, such as the file it is in"
+targetRules = ["secret-is", "secret-colon", "secret-set", "secret-word"]
+regexTarget = "match"
+regexes = ['''(?i)[_-](?:file|path|url|uri|type|name|store|count|length|len|limit|ttl|size|dir|cmd|command|env|var|prompt|timeout|expiry|field|label|hint|regex|pattern|askpass|require)["']?\]?[ \t]*(?::=|=>|=|:|[ \t])''', '''(?i)askpass''']
+
+[[allowlists]]
+description = "a call and a list, which stand without quotes"
+targetRules = ["secret-is", "secret-colon", "secret-set", "secret-word"]
+regexTarget = "match"
+regexes = ['''^\W?[^=:"']*["']?\]?[ \t]*(?::=|=>|=|:)[ \t]*[A-Za-z_][\w.:]*[(\[]''', '''(?i)^set[^"'(]*[ \t]\([a-z]''', '''^\W?[^=]*=[+-]?\[[A-Za-z]''']
+
+[[allowlists]]
+description = "where systemd reads a secret from"
+targetRules = ["secret-is"]
+regexTarget = "line"
+regexes = ['''^\s*(?:Load|Import)Credential=''']

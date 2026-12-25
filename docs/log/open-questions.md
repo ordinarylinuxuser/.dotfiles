@@ -45,6 +45,10 @@ None.
 
 None.
 
+## CH-08: Sharing with a private check
+
+None.
+
 ## Not tied to a chunk yet
 
 | ID | Question | Needs | From | Story | Raised |

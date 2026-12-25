@@ -28,7 +28,7 @@ about = "The dots command"
 always = true
 files = [".local/bin/dots", ".config/environment.d/zz-local.conf"]
 programs = { git = "git", chezmoi = "chezmoi" }
-better_with = { fzf = "fzf >= 0.71" }
+better_with = { fzf = "fzf >= 0.71", gitleaks = "gitleaks", gh = "github-cli" }
 
 [piece.shell]
 about = "zsh: paths, history, and aliases"
@@ -128,7 +128,7 @@ programs = { fastfetch = "fastfetch" }
 about = "Helper scripts in ~/scripts"
 suits = ["desktop", "laptop", "server"]
 files = ["scripts"]
-private = { ".connect_vm.env" = "WIN11_VM_NAME WIN11_USER WIN11_PASS ARCH_VM_NAME ARCH_USER ARCH_PASS", ".ip.env" = "IP_WIN11_VM IP_ARCH_VM" }
+private = { ".connect_vm.env" = "WIN11_VM_NAME WIN11_USER WIN11_PASS ARCH_VM_NAME ARCH_USER ARCH_PASS WORK_VM_HOST", ".ip.env" = "IP_WIN11_VM IP_ARCH_VM" }
 
 [piece.kde-password]
 about = "KDE's password window, git and ssh"

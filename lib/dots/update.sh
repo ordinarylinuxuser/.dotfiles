@@ -22,7 +22,7 @@ update() {
         return
     fi
     git -C "$CHECKOUT" merge-base --is-ancestor HEAD "$newest" ||
-        fail "$CHECKOUT has commits that are not shared, beside new ones that are, so nothing was changed. To see them: git -C $CHECKOUT log FETCH_HEAD..HEAD"
+        fail "$CHECKOUT has commits that are not shared, beside new ones that are, so nothing was changed. To see them: git -C $(printf %q "$CHECKOUT") log FETCH_HEAD..HEAD"
     # As git itself would write the files, and with an index of its own
     mkdir "$WORK/next" && GIT_INDEX_FILE=$WORK/next-index git -C "$CHECKOUT" read-tree "$newest" &&
         GIT_INDEX_FILE=$WORK/next-index git -C "$CHECKOUT" checkout-index --all --prefix="$WORK/next/" && [ -f "$WORK/next/bin/dots" ] ||
@@ -127,7 +127,11 @@ move_back() {
     while IFS= read -rd '' path; do [ -z "${was[$path]-}" ] || [ -n "${differed[$path]-}" ] || printf '%s\0' "$path"; done < "$WORK/differs-now" > "$WORK/to-go-back"
     [ ! -s "$WORK/to-go-back" ] || git -C "$CHECKOUT" --literal-pathspecs restore --source="$MOVES_FROM" --staged --worktree --pathspec-from-file="$WORK/to-go-back" --pathspec-file-nul 8<&-
 }
-how_to_move_on() { echo "To set that right, and lose what you changed in that folder since: rm -f $CHECKOUT/.git/index.lock; git -C $CHECKOUT reset --hard $1. Then: $CHECKOUT/bin/dots apply"; }
+how_to_move_on() {
+    local clone
+    clone=$(printf %q "$CHECKOUT")
+    echo "To set that right, and lose what you changed in that folder since: rm -f $clone/.git/index.lock; git -C $clone reset --hard $1. Then: $clone/bin/dots apply"
+}
 # Only when the power went, or git was killed, while the clone was moving. Goes by the files that
 # the move is about, wherever they are, since git may not have come to those of dots yet.
 cut_off() {

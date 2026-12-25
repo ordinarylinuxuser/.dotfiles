@@ -33,7 +33,8 @@ What the workflow kit's own commands call. A feature the project has off needs n
 | `chezmoi` | Puts the setup in place, through `bin/dots`. | required | linux | `dots` stops and gives the install command. |
 | `bwrap` | The sandbox each test of `tests/dots` runs in. | required | linux | The full check stops. |
 | `stow` | The tests of machines on the old layout, until CH-09. | required | linux | The full check stops. |
-| `gitleaks`, `shellcheck` | The code review's scans. | review | linux | The review stops. |
+| `gitleaks` | Finds private details before a commit, in `dots share`, and in the code review. | required | linux | Commits and `dots share` stop. |
+| `shellcheck` | The code review's scan. | review | linux | The review stops. |
 | `osv-scanner` | The code review's scan of dependencies. | review | linux | The review stops. |
 | `Xvfb`, `alacritty`, `sesh`, `jq` | The tests that open the terminal, list the sessions, and start the editor. The editor's own add-ons have to be here too. | optional | linux | The full check fails, unless `DOTS_TESTS_SKIP=ok` is set. |
 <!-- /wf:local list -->

@@ -40,7 +40,7 @@ case_a_program_that_is_too_old() {
 }
 case_private_values_by_name() {
     new_machine desktop; choose '"helpers"'; out=$(quietly 2>&1); says "$out" 'helpers, in ~/.dotfiles-private/.connect_vm.env: WIN11_VM_NAME, WIN11_USER'; says "$out" 'IP_WIN11_VM'
-    write ~/.dotfiles-private/.connect_vm.env 'WIN11_VM_NAME=x' 'export WIN11_USER="made-up-user"' "WIN11_PASS='made-up-pass'" 'ARCH_VM_NAME=' 'ARCH_USER=""' '# ARCH_PASS=x'; out=$(dots status 2>&1; quietly 2>&1)
+    write ~/.dotfiles-private/.connect_vm.env 'WIN11_VM_NAME=x' 'export WIN11_USER="made-up-user"' "WIN11_PASS='made-up-pass'" 'ARCH_VM_NAME=' 'ARCH_USER=""' '# ARCH_PASS=x'; out=$(dots status 2>&1; quietly 2>&1) # gitleaks:allow
     says "$out" '.connect_vm.env: ARCH_VM_NAME, ARCH_USER, ARCH_PASS'; says_not "$out" made-up; says_not "$out" WIN11_USER
 }
 case_the_tree() { # DOT-08: a piece stands under the one it needs, and says when that one is off

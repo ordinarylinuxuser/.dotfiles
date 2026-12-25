@@ -180,6 +180,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     source "${0%/*}/work-lists.sh" || exit 1
     # shellcheck source=lib/dots/tree.sh
     source "${0%/*}/tree.sh" || exit 1
+    # shellcheck source=lib/dots/share.sh
+    source "${0%/*}/share.sh" || exit 1
     # shellcheck source=lib/dots/restore.sh
     source "${0%/*}/restore.sh" || exit 1
     # shellcheck source=lib/dots/compare.sh
@@ -189,6 +191,10 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
         rows) list_rows ;;
         answer) shift; list_answer "$@" ;;
         count) list_count ;;
+        change-rows) change_rows ;;
+        change-turn) change_turn "$2" ;;
+        change-keys) change_keys ;;
+        change-preview) change_preview "$2" 2>&1 ;;
         saved-rows) saved_rows ;;
         saved-turn) saved_turn "$2" ;;
         saved-keys) saved_keys ;;

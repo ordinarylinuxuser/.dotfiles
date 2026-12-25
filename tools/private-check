@@ -1,0 +1,160 @@
+#!/bin/bash
+# Stops a private detail before it is public: a key, a token, a password, an address of a private
+# network, or a login name with its machine. It looks at what is added, and names the file and the
+# line, never the value. gitleaks looks twice: with its own rules, and with private-check.toml.
+#
+#   private-check staged          what is about to be committed; the commit hook runs this
+#   private-check range REVS...   each of these commits, such as A..B, with its message, its names
+#                                 of files, and who made it; the hook before a push, dots
+#                                 share, and GitHub run this
+#   private-check text            what comes in on stdin, such as a title
+#   private-check all             every line of every file that git has
+#
+# To allow a false alarm on purpose, end that line with a comment that says gitleaks:allow. In a
+# file that takes no comments, copy the whole line into tools/private-check.allowed instead.
+# It exits with 0 when there is nothing, 1 when there is something, and 2 when it could not look.
+set -uo pipefail
+export LC_ALL=C
+
+here=$(dirname "$(readlink -f "$0")")
+stop() { echo "private-check: $1" >&2; exit 2; }
+usage() { sed -n '6,11s/^# \{0,3\}//p' "$here/private-check" >&2; exit 2; }
+
+command -v gitleaks >/dev/null || stop "gitleaks is missing, so nothing was checked. To install it: sudo pacman -S --needed gitleaks"
+work=$(mktemp -d) || stop "no room for a temporary folder"
+trap 'rm -rf -- "${work:?}"' EXIT
+: > "$work/raw" || stop "no room for a temporary file"
+
+# git reads the changes itself, and gitleaks gets only text: gitleaks calls it a pass when git fails
+# or only warns. Whatever the owner or a file in the repo says about how a difference looks is set
+# here, since a file that is called binary would be left out.
+unset GIT_DIFF_OPTS GIT_EXTERNAL_DIFF GIT_GRAFT_FILE
+look=(--text --no-ext-diff --no-textconv --no-color --no-renames --no-relative --unified=0 --inter-hunk-context=0
+    --src-prefix=a/ --dst-prefix=b/ --submodule=short --ignore-submodules=none -O/dev/null)
+plain_git() { git --no-replace-objects --no-pager -c core.quotePath=false -c log.showRoot=true -c log.showSignature=false "$@"; }
+gather() { plain_git "$@" >> "$work/raw" 2> "$work/said" || { tail -n 3 "$work/said" >&2; stop "git could not tell what is added, so nothing was checked"; }; }
+in_repo() { if ! top=$(git rev-parse --show-toplevel 2>/dev/null) || ! cd "$top"; then stop "this is no folder of git"; fi; }
+
+# Every kind of input ends up in raw as git writes a difference. A line of our own starts with
+# "commit " for the commit that follows, or with "said " for text that is in no file, and then
+# comes what to call it.
+case ${1:-} in
+    staged)
+        [ $# = 1 ] || usage
+        in_repo
+        gather diff --cached "${look[@]}"
+        ;;
+    range)
+        [ $# -ge 2 ] || usage
+        in_repo
+        commits=$(plain_git rev-list "${@:2}" -- 2>/dev/null) || stop "git does not know ${*:2}"
+        # A merge comes once for each parent. What it adds itself is what none of them has. git has a
+        # shorter form for that, which leaves out a file that it calls binary
+        [ -z "$commits" ] || gather log --no-walk=unsorted --diff-merges=separate "${look[@]}" --no-notes --format='commit %h %p' --stdin <<< "$commits"
+        [ -z "$commits" ] || gather log --no-walk=unsorted --no-patch --no-notes --format='said the message of %h%n%w(0,1,1)%B%w(0,0,0)%nsaid who made %h%n %an <%ae>%n %cn <%ce>' --stdin <<< "$commits"
+        ;;
+    text)
+        [ $# = 1 ] || usage
+        { echo "said the text"; sed 's/^/ /'; } > "$work/raw" || stop "no room for a temporary file"
+        ;;
+    all)
+        [ $# = 1 ] || usage
+        in_repo
+        gather diff --cached "${look[@]}" "$(git hash-object -t tree /dev/null)"
+        ;;
+    *) usage ;;
+esac
+
+# The added lines in one text, and in a second file where each is from. Empty lines keep apart what
+# does not belong together. gitleaks reads in pieces and cuts at an empty line, so there is one at
+# least every 20 KB, with the ten lines before it once more, for the rules that need several.
+allowed=${top:-$here/..}/tools/private-check.allowed
+[ -f "$allowed" ] || allowed=/dev/null
+several=no
+[ -z "${commits-}" ] || [ "${commits//$'\n'/}" = "$commits" ] || several=yes
+tr -d '\r' < "$allowed" | tr '\000' '\001' > "$work/allowed" || stop "no room for a temporary file"
+tr -d '\r' < "$work/raw" | tr '\000' '\001' | awk -v text="$work/added" -v where="$work/where" -v allowed="$work/allowed" -v several="$several" '
+    function write(line, place) { print line > text; print place > where }
+    # Text of two bytes a letter reads as usual without its zeros. A line of a picture or a program
+    # holds signs that no text has: only its longer pieces of text are looked at
+    function clean(line,   rest, piece, kept) {
+        if (line !~ /[\001-\010\013-\037\177]/) return line
+        if (line ~ /[ -~]\001[ -~]\001[ -~]\001/) { gsub(/\001/, "", line); return line }
+        rest = line; kept = ""
+        while (match(rest, /[\t -~\200-\377]+/)) {
+            piece = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH)
+            if (piece ~ /[\t -~][\t -~][\t -~][\t -~][\t -~][\t -~][\t -~][\t -~][\t -~][\t -~][\t -~][\t -~]/) kept = kept piece " \002 "
+        }
+        return kept
+    }
+    function bare(line) { gsub(/^[ \t]+|[ \t]+$/, "", line); return line }
+    function apart() { write("", ""); size = held = 0 }
+    function put(line, place,   i, n) {
+        line = clean(line)
+        if (index(line, "gitleaks:allow") || (bare(line) in fine)) line = ""
+        if (line == "") { write("", place); size = 0; return }
+        for (; length(line) > 12000; line = substr(line, 11001)) { write(substr(line, 1, 12000), place); write("", ""); size = held = 0 }
+        if (size + length(line) > 20000) {
+            write("", ""); size = 0
+            n = held < 10 ? held : 10
+            for (i = held - n; i < held; i++) if (size + length(line_at[i % 10]) < 8000) { write(line_at[i % 10], place_at[i % 10]); size += length(line_at[i % 10]) + 1 }
+        }
+        write(line, place); size += length(line) + 1
+        line_at[held % 10] = line; place_at[held % 10] = place; held++
+    }
+    # What a merge adds has to be there against each of its parents
+    function added(line, place) {
+        if (parents < 2) { put(line, place); return }
+        if (!((place, line) in seen)) { order[++waiting] = place SUBSEP line; line_of[waiting] = line; place_of[waiting] = place }
+        seen[place, line]++
+    }
+    function settle(   i) {
+        for (i = 1; i <= waiting; i++) if (seen[order[i]] >= parents) put(line_of[i], place_of[i])
+        if (waiting) apart()
+        waiting = 0; split("", seen); split("", order)
+    }
+    function name_of(line,   n) { # the name in: diff --git a/name b/name
+        line = substr(line, 12); n = (length(line) - 1) / 2
+        return line ~ /^"/ ? substr(line, 4, n - 4) : substr(line, 3, n - 2)
+    }
+    BEGIN {
+        while ((getline line < allowed) > 0) { line = bare(clean(line)); if (line != "" && line !~ /^#/) fine[line] }
+        write("what is added:", "")
+    }
+    /^commit / { if ($2 != id) settle(); id = $2; commit = several == "yes" ? " of " id : ""; parents = NF - 2; hunk = 0; said = ""; next }
+    /^said / { settle(); parents = 0; said = substr($0, 6); hunk = 0; apart(); next }
+    said != "" { put(substr($0, 2), said); next }
+    /^diff / { hunk = 0; file = name_of($0); if (parents < 2) apart(); next }
+    !hunk && /^new file / { added(file, "the name of " file commit); if (parents < 2) apart(); next }
+    !hunk && /^Binary files / { exit 3 }
+    /^@@ / {
+        match($0, /\+[0-9]+/); at = substr($0, RSTART + 1, RLENGTH - 1) + 0
+        hunk = 1; if (parents < 2) apart()
+        next
+    }
+    hunk && /^\+/ { added(substr($0, 2), file ", line " at commit); at++ }
+    END { settle(); print "" > text; print "" > where }
+' || stop "what is added could not be read, so nothing was checked"
+[ -s "$work/added" ] && [ "$(wc -l < "$work/added")" = "$(wc -l < "$work/where")" ] || stop "what is added could not be read, so nothing was checked"
+
+printf '%s' '{{ range . }}{{ .StartLine }}{{ "\t" }}{{ .Description }}{{ "\n" }}{{ end }}' > "$work/lines"
+printf 'title = "The rules of gitleaks"\n[extend]\nuseDefault = true\n' > "$work/usual.toml"
+: > "$work/nothing-ignored" || stop "no room for a temporary file"
+for rules in "$work/usual.toml" "$here/private-check.toml"; do
+    code=0
+    # 3 is for something found, since 1 is what gitleaks ends with when it fails
+    (cd "$work" && gitleaks stdin --config "$rules" --gitleaks-ignore-path "$work/nothing-ignored" --redact --no-banner --no-color --log-level warn --exit-code 3 \
+        --report-format template --report-template "$work/lines" --report-path "$work/report" < "$work/added") > "$work/said" 2>&1 || code=$?
+    grep -v 'leaks found: ' "$work/said" > "$work/trouble"
+    if [ -s "$work/trouble" ] || { [ $code != 0 ] && { [ $code != 3 ] || [ ! -s "$work/report" ]; }; }; then
+        tail -n 3 "$work/trouble" >&2
+        stop "gitleaks failed, so nothing is known"
+    fi
+    if [ $code = 3 ]; then cat "$work/report" >> "$work/found" || stop "no room for a temporary file"; fi
+done
+[ -s "$work/found" ] || exit 0
+# A name can hold anything, and must not draw on the terminal
+sort -u -t $'\t' -k1,1n -k2 "$work/found" | awk -F '\t' '
+    NR == FNR { place[FNR] = $0; next }
+    { at = place[$1]; if ((at, $2) in said) next; said[at, $2]; if (at != last) print at; last = at; print "    " $2 }' "$work/where" - | tr '\000-\010\013-\037\177' '?'
+exit 1

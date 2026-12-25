@@ -1,0 +1,16 @@
+# The private values that the setup reads, by name and without a value. Copy the lines you need to
+# the file in ~/.dotfiles-private/ that is named above them, and fill them in there. dots check
+# says which ones a machine still needs.
+
+# ~/.dotfiles-private/.connect_vm.env, for the helper scripts
+WIN11_VM_NAME=
+WIN11_USER=
+WIN11_PASS=
+ARCH_VM_NAME=
+ARCH_USER=
+ARCH_PASS=
+WORK_VM_HOST=
+
+# ~/.dotfiles-private/.ip.env, for the helper scripts
+IP_WIN11_VM=
+IP_ARCH_VM=

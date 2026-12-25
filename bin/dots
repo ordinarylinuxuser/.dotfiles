@@ -44,11 +44,12 @@ fail() { # a name in the message can hold anything, and must not draw on the ter
 # A part of dots is not there or is not whole. That is so when the power went while git moved the
 # clone, so this needs no other part.
 cannot_start() {
-    local from to
+    local from to repo
+    repo=$(printf %q "$REPO")
     if read -r from to 2>/dev/null < "$STATE/moving"; then
-        fail "the last update was cut off while git moved $REPO from ${from:0:7}. To set that right, and lose what you changed in that folder since: rm -f $REPO/.git/index.lock; git -C $REPO reset --hard $to. Then: $REPO/bin/dots apply"
+        fail "the last update was cut off while git moved $REPO from ${from:0:7}. To set that right, and lose what you changed in that folder since: rm -f $repo/.git/index.lock; git -C $repo reset --hard $to. Then: $repo/bin/dots apply"
     fi
-    fail "a part of dots is missing in $REPO. To see what changed there: git -C $REPO status"
+    fail "a part of dots is missing in $REPO. To see what changed there: git -C $repo status"
 }
 
 usage() {
@@ -62,6 +63,9 @@ Usage: dots [command]
   restore       Bring back files from the copies saved before each run. With names it goes
                 straight to those: dots restore [--from copy] [file...]
   remove        Take the whole setup out of this machine again
+  share         Share a change you made here: tick its parts, see what becomes public, and a pull
+                request is opened. With names, only those files: dots share [file...]
+                What could not be sent before: dots share --send <branch>
   check         Whether this machine is in order, each problem with its next step. It fails when
                 something is broken, so that a script can ask
   status        What differs on this machine, and whether it is behind
@@ -105,6 +109,8 @@ source "$REPO/lib/dots/update.sh" || cannot_start
 source "$REPO/lib/dots/restore.sh" || cannot_start
 # shellcheck source=lib/dots/remove.sh
 source "$REPO/lib/dots/remove.sh" || cannot_start
+# shellcheck source=lib/dots/share.sh
+source "$REPO/lib/dots/share.sh" || cannot_start
 # shellcheck source=lib/dots/check.sh
 source "$REPO/lib/dots/check.sh" || cannot_start
 # shellcheck source=lib/dots/change.sh
@@ -139,6 +145,7 @@ case ${1:-menu} in
         ;;
     restore) shift; restore "$@" ;;
     remove) [ $# = 1 ] || { usage >&2; fail "dots remove takes the whole setup out, and no names"; }; remove_setup ;;
+    share) shift; share "$@" ;;
     check) [ $# = 1 ] || { usage >&2; fail "dots check takes no more words"; }; check && say_checked ;;
     status) status ;;
     diff) shift; diffs "$@" ;;

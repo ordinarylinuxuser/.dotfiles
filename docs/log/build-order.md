@@ -6,7 +6,7 @@ The order every area's stories are built in, chunk by chunk. How it is made, and
 
 | Area | Stories | Frames | Architecture | Build |
 | --- | --- | --- | --- | --- |
-| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | In progress 2026-12-26: CH-07 waits on its first real run; next CH-08 |
+| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | In progress 2026-12-26: CH-08 waits for its merge; next CH-10 |
 
 ## Chunks
 
@@ -18,7 +18,7 @@ None.
 
 | Chunk | Title | Who | Stories | Area | What it builds | Waits on | Likely new libraries | Status | Detail |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| CH-07 | Health check and a shell that always opens | developer | DOT-13, DOT-18 | dotfiles | One pass or fail check, a plain shell when config is broken, and a measured start | CH-05, CH-06 | None | Waiting | Built 2026-12-26. Left: the owner's update on the virtual machine, a new window, and `dots check` |
+| CH-08 | Sharing with a private check | developer | DOT-03, DOT-04 | dotfiles | One command from a local change to a pull request, and a check that stops private details | CH-07 | gitleaks, on each machine and on GitHub | Waiting | Built 2026-12-26. Left: the owner's update on the virtual machine, a first real `dots share`, and the check required on GitHub |
 
 ### Not started
 
@@ -26,7 +26,6 @@ In build order, checked against the architecture on 2026-12-25.
 
 | Chunk | Title | Who | Stories | Area | What it builds | Waits on | Likely new libraries | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| CH-08 | Sharing with a private check | developer | DOT-03, DOT-04 | dotfiles | One command from a local change to a pull request, and a check that stops private details | CH-07 | gitleaks, on each machine and on GitHub | Not started |
 | CH-10 | Catalogue of pieces | developer | DOT-17 | dotfiles | Every piece with its state and the owner's decision, and new pieces from config found here | CH-08 | None | Not started |
 | CH-11 | Editor and add-on versions | developer | DOT-14, DOT-20 | dotfiles | An editor that opens ready to type, and the same add-on versions everywhere | CH-10 | Editor add-ons, each asked about | Not started |
 | CH-12 | Find any shortcut | developer | DOT-11 | dotfiles | One searchable list of the keys and short commands in every terminal tool | CH-02, CH-11 | None | Not started |

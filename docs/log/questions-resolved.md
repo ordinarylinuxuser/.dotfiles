@@ -21,3 +21,6 @@ Questions from [open-questions.md](open-questions.md) that are settled, oldest f
 | Q-020 | Should Yakuake start tmux too? | owner | owner | DOT-21 | 2026-12-25 | 2026-12-25 | D-DOT-032 |
 | Q-021 | What does the health check look like, and when does it run? | owner | owner | DOT-18 | 2026-12-26 | 2026-12-26 | D-DOT-033 |
 | Q-022 | How does a broken setup still give a working shell? | owner | owner | DOT-13 | 2026-12-26 | 2026-12-26 | D-DOT-034 |
+| Q-023 | What does sharing a change look like? | owner | owner | DOT-03 | 2026-12-26 | 2026-12-26 | D-DOT-035 |
+| Q-024 | Does GitHub check a pull request for private details too? | owner | owner | DOT-04 | 2026-12-26 | 2026-12-26 | D-DOT-036 |
+| Q-025 | What happens to the private addresses that are public already? | owner | owner | DOT-04 | 2026-12-26 | 2026-12-26 | D-DOT-037 |
