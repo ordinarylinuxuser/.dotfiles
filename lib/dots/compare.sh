@@ -61,9 +61,14 @@ load() {
     while IFS= read -r path && IFS= read -r file <&3; do
         if [ "$file" = "$REAL_HOME/$path" ] || checkout_of "$file"; then continue; fi
         folder=$file
-        [ -d "$folder" ] || folder=$(dirname "$file") || return 1
+        [ -d "$folder" ] || folder=${file%/*}
+        folder=${folder:-/}
         [ -z "${asked[$folder]-}" ] && [ -d "$folder" ] || continue
         asked[$folder]=1
+        # git is only asked about the highest folder it has not spoken of
+        folder=$(holds_git "$folder") || continue
+        [ -z "${asked[git $folder]-}" ] || continue
+        asked[git $folder]=1
         if ! top=$(LC_ALL=C git -C "$folder" rev-parse --show-toplevel 2>&1); then
             [[ $top == *"not a git repository"* ]] || fail "git cannot tell whether $folder is in a checkout: $top"
             continue
@@ -77,6 +82,17 @@ load() {
     done < "$WORK/every" 3< "$WORK/every-real"
 }
 
+# The nearest folder above that git may know as a checkout, without starting a program. Fails
+# when there is none. A folder that cannot be looked into is one that git has to judge.
+holds_git() {
+    local folder=$1
+    while true; do
+        if [ -e "$folder/.git" ] || [ -L "$folder/.git" ] || [ ! -x "$folder/" ]; then printf '%s\n' "${folder:-/}"; return 0; fi
+        [ -n "$folder" ] || return 1
+        folder=${folder%/*}
+    done
+}
+
 # Whether this real path is in a checkout of the old layout that load has found
 checkout_of() {
     local top
@@ -86,7 +102,7 @@ checkout_of() {
 
 # One line for each file that differs: its kind, a tab, and its path in the home folder
 differences() {
-    local line real code path
+    local line real code path target folder
     load || return 1
     # A file or a dead link where the shared setup has a folder
     while IFS= read -r path; do differs blocking || return 1; done < "$WORK/blocking"
@@ -95,8 +111,10 @@ differences() {
         code=${line:0:2} path=${line:3}
         if [ -n "${LINKS[$path]-}" ]; then
             # Two links that lead to the same place are the same, however each is written
-            [ "$real" != "$(readlink -m "$(cd "$(dirname "$HOME/$path")" 2>/dev/null && pwd)/$(cm cat "$HOME/$path")")" ] &&
-                [ "$real" != "$(readlink -m "$(cm cat "$HOME/$path")")" ] || continue
+            if [ "$code" != ' A' ] && target=$(cm cat "$HOME/$path") && [ -n "$target" ]; then
+                if [[ $target != /* ]]; then folder=$HOME/$path target=$(cd "${folder%/*}" && pwd -P)/$target; fi
+                [ "$real" != "$(readlink -m -- "$target")" ] || continue
+            fi
         elif [ "$real" != "$REAL_HOME/$path" ] && [ -e "$real" ] && checkout_of "$real"; then
             # The old layout: git knows what was changed, and the rest is only its age
             if [ -n "${EDITED[$real]-}" ]; then differs changed; else differs linked; fi || return 1
@@ -114,14 +132,9 @@ differences() {
 differs() { printf '%s\t%s\n' "$1" "$path"; }
 
 show_kind() {
-    local kind path said=
-    while IFS=$'\t' read -r kind path; do
-        [ "$kind" = "$1" ] || continue
-        [ -n "$said" ] || echo "${BOLD-}$2${PLAIN-}"
-        said=yes
-        printf '  %s\n' "$path"
-    done < "$WORK/differences"
-    [ -z "$said" ] || echo
+    local kind path
+    while IFS=$'\t' read -r kind path; do [ "$kind" != "$1" ] || printf '%s\n' "$path"; done < "$WORK/differences" > "$WORK/of-kind"
+    say_list "$2" "$WORK/of-kind"
 }
 
 # Each local settings file that says something, with the notes in it. A comment that looks like
@@ -133,7 +146,7 @@ show_local() {
     while IFS= read -r file; do
         [ -z "$title" ] || echo "$title"
         title=
-        echo "  ${file#"$LOCAL"/}"
+        echo "  $(clean "${file#"$LOCAL"/}")"
         if grep -Iq . "$file"; then
             sed -nE 's/^[[:space:]]*(#+|--+)[[:space:]]*(.*[^[:space:]])[[:space:]]*$/      \2/p' "$file" |
                 grep -vE '=|^ *(export|set|setw|alias|bind|local|source) ' | tr -d '\000-\010\013-\037\177'
@@ -222,7 +235,7 @@ say_folder() { # what is in a folder that stands where the shared setup has some
 }
 leads_to() { # on one line, whatever is in the name
     local target
-    target=$(readlink "$1") && printf '%s\n' "${target//$'\n'/?}"
+    target=$(readlink "$1") && printf '%s\n' "$(clean "$target")"
 }
 
 # The changes in the files named, as taking the shared ones would make them: a line with + would
@@ -294,8 +307,8 @@ diffs() {
         while IFS=$'\t' read -r kind path; do
             case $kind in
                 linked) ;; # a file of the old layout that nobody changed here is only older
-                unread) printf '%s cannot be read.\n\n' "$path" ;;
-                blocking) printf '%s is in the way of a folder.\n\n' "$path" ;;
+                unread) printf '%s cannot be read.\n\n' "$(clean "$path")" ;;
+                blocking) printf '%s is in the way of a folder.\n\n' "$(clean "$path")" ;;
                 *) paths+=("$path") ;;
             esac
         done < "$WORK/differences"

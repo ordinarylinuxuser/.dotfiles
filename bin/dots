@@ -20,8 +20,8 @@ umask 022
 }
 trap 'rm -rf "$WORK"' EXIT
 
-fail() {
-    echo "dots: $1" >&2
+fail() { # a name in the message can hold anything, and must not draw on the terminal
+    printf 'dots: %s\n' "${1//[^[:print:]$'\n']/?}" >&2
     exit 1
 }
 
@@ -50,6 +50,8 @@ source "$REPO/lib/dots/compare.sh" || exit 1
 source "$REPO/lib/dots/pieces.sh" || exit 1
 # shellcheck source=lib/dots/list.sh
 source "$REPO/lib/dots/list.sh" || exit 1
+# shellcheck source=lib/dots/old-files.sh
+source "$REPO/lib/dots/old-files.sh" || exit 1
 # shellcheck source=lib/dots/change.sh
 source "$REPO/lib/dots/change.sh" || exit 1
 

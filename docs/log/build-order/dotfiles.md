@@ -18,16 +18,11 @@ Done: the new layout in `home/`, `dots status` and `dots diff`, and the sandbox 
 
 Done: history search, copying, and sessions. Three old files got their fixes too, since no machine has edits of its own in them. The rest is in `home/` only and arrives with CH-09.
 
-### CH-03
-
-Built: the menu and its guesses, the list of pieces, and the six steps with their backup. Two attacks by agents that did not write it found what its tests now hold.
-
-- **First real use.** The owner sets up the virtual machine with it, after a snapshot. Each later chunk is tried there before it is done. This does not finish DOT-10, which CH-09 ships whole.
-- **Look at first there.** How the menu reads on a real screen, and the README's one line on a clean Arch install. The menu ran in tests only, and the one line not at all.
-
 ### CH-04
 
 - **The largest change to the shell.** `.zshrc` holds many pieces in one file today, and DOT-07 needs them apart. CH-01 already moved seven of its files to `~/.config/zsh/pieces/`. The Ctrl-R keys sit with the history settings and belong with fzf.
+- **From the review of CH-03.** One place says which pieces are on (MOD-024), `common.sh` is split by what it does (NAME-002), and so is `cases.sh` (TEST-006).
+- **Azure completion loads too early.** Its piece is read before oh-my-zsh, which starts completion anew and forgets it (MOD-006). Read after oh-my-zsh, it works.
 - **The old file stays.** The split shell is built in new files, and the old `.zshrc` is untouched until CH-09 switches a machine over.
 - **Reuses.** The remove step and the backups from CH-03. It names the saved copy of what was there before a piece, with the command that brings it back.
 - **Retired and new pieces.** A piece the repo no longer lists counts as turned off. The menu says so already; `dots apply` still refuses, since it cannot tell a retired name from a mistyped one. A renamed piece needs its old name in the list. A new one is asked about once.
@@ -48,7 +43,7 @@ Built: the menu and its guesses, the list of pieces, and the six steps with thei
 ### CH-07
 
 - **Why here.** A machine reached only over SSH needs a sure way in before CH-09 changes it.
-- **Leaves behind.** The health check, which CH-08 and CH-09 run at their end.
+- **Leaves behind.** The health check, which each later chunk runs at its end.
 
 ### CH-08
 
@@ -56,13 +51,6 @@ Built: the menu and its guesses, the list of pieces, and the six steps with thei
 - **Until then.** Each commit is read for private details by hand and scanned for secrets before it is pushed.
 - **Outside need.** Catching a private detail before a merge needs a check on GitHub, which this repo does not have yet.
 - **Test first.** Share a change, then apply before the merge: the change must still be there.
-
-### CH-09
-
-- **The old layout ends here.** Links become real files, and the old files at the top of the repo go, with the test that watches them.
-- **Order of machines.** The virtual machine first, since it is easiest to put back, then the desktop, then the server.
-- **Done when** those three are in. The laptop joins later with the same steps, once it has been looked at, and holds nothing up.
-- **Needs the owner.** Each machine is checked by hand, with its running jobs compared before and after.
 
 ### CH-10
 
@@ -81,9 +69,16 @@ Built: the menu and its guesses, the list of pieces, and the six steps with thei
 
 - **After the tools.** The theme is applied once the tools it colours are settled.
 
+### CH-09
+
+- **The old layout ends here.** Links become real files, and the old files at the top of the repo go, with the test that watches them.
+- **Late on purpose** (D-DOT-026). The chunks before it are tried on the virtual machine first, which was set up with CH-03. Only CH-14 comes after, since it needs the desktop.
+- **Order of machines.** The desktop, then the server.
+- **Done when** those two are in. The laptop joins later with the same steps, once it has been looked at, and holds nothing up.
+- **Needs the owner.** Each machine is checked by hand, with its running jobs compared before and after.
+
 ### CH-14
 
 - **Audio first.** The new layout leaves EasyEffects out, since the app writes those files itself. This chunk brings the microphone preset alone.
 - **Values for programs with no include** come with this chunk, in `values.toml`.
-- **Can move.** It waits on CH-09 and CH-10 only, so it can go ahead of CH-11 if the helpers matter sooner.
-- **Needs the owner.** The audio, game, and video pieces can only be tried on the desktop.
+- **Why last.** The audio, game, and video pieces can only be tried on the desktop, which CH-09 brings in.

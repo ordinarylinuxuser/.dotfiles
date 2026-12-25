@@ -350,7 +350,9 @@ machine() { # how the guesses see this one: a kind, with or without a screen
     [ "$1" = server ] || write /tmp/system/usr/share/wayland-sessions/x.desktop x
 }
 new_machine() { publish /new one; git clone -q $UP "$DOTFILES"; machine "${1:-server}"; }
-asks() { window "$1" env DOTS_PLAIN=yes DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:2}"; }
+# dots in a window of its own: its name, width, and height, then what dots is given
+open_dots() { driver new-session -d -s "$1" -x "$2" -y "$3" env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" ${LIST_ENV:-A=b} bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:4}" || die "no window"; }
+asks() { LIST_ENV=DOTS_PLAIN=yes open_dots "$1" 150 40 "${@:2}"; }
 # Only when the question is the last thing there, since what is typed before it is forgotten
 answer() { until_shows "$1" "$2"; until_true "[[ \$(screen $1 | grep . | tail -n 1) =~ (stop|stops):\$ ]]"; press "$1" "${3:-}" ${4:-Enter}; }
 quietly() { DOTS_TEST_SYSTEM=/tmp/system dots apply --unattended; }
@@ -509,6 +511,22 @@ case_folders_and_old_names_are_shown() {
     new_machine desktop; write ~/scripts/myown.sh 'mine'; write ~/.aliases.zsh 'alias work=1'; cp /old/.hist.conf.zsh ~/; cp /new/home/dot_config/zsh/pieces/fzf.zsh ~/.fzf.conf.zsh; choose '"shell", "helpers"'; asks w apply; answer w 'scripts was here' d; until_shows w 'myown.sh'
     out=$(driver capture-pane -p -S - -t w); answer w 'scripts was here' t; until_shows w 'These old files'; out=$(said w); says "$out" '.aliases.zsh, which differs from'; says "$out" '.fzf.conf.zsh, the same as'; answer w 'These old files' k; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(saved scripts/myown.sh)" = mine ] || die "the folder was not saved"; [ "$(cat ~/.aliases.zsh)" = 'alias work=1' ] || die "an old name was touched"
 }
+# SEC-026: when nobody can tell whether a drive is mounted there, nothing is replaced
+case_no_list_of_mounts() {
+    new_machine server; mkdir -p ~/scripts; echo mine > ~/scripts/own; choose '"helpers"'; fake cat 'case "$*" in /proc/self/mountinfo) exit 1;; esac; exec /usr/bin/cat "$@"'
+    asks w apply; answer w 'scripts was here' t; until_shows w 'ended with 1'; says "$(screen w)" 'cannot tell whether something is mounted'; [ -f ~/scripts/own ] || die "it was replaced"
+}
+case_backups_on_another_drive() { # SEC-024: what a stopped run left goes there too
+    new_machine server; mkdir -p ~/drive ~/.local/share/dotfiles; ln -s ~/drive ~/.local/share/dotfiles/backups; touch ~/drive/old.tar.part; choose '"info"'; quietly >/dev/null || die "$(quietly 2>&1)"; [ ! -e ~/drive/old.tar.part ] || die "a partial archive stayed"
+}
+case_a_space_at_the_end_of_a_name() { # ERR-028: of a file that is the same already
+    new_machine server; write "$WORK/home/dot_config/fastfetch/a " same; commit name; git -C "$DOTFILES" pull -q; write ~/.config/fastfetch/'a ' same; choose '"info"'; quietly >/dev/null || die "$(quietly 2>&1)"; says "$(quietly)" 'Nothing had to change'
+}
+case_names_cannot_draw_without_the_list() { # SEC-025: in the plain questions, and in status and diff
+    new_machine server; for name in one two; do write "$WORK/home/dot_config/fastfetch/$name"$'\e[2J\e]0;PWNED\a' shared; done; commit names; git -C "$DOTFILES" pull -q; choose '"info"'; write ~/.config/fastfetch/one$'\e[2J\e]0;PWNED\a' mine
+    for out in "$(dots status)" "$(dots diff)"; do says "$out" 'one?[2J?]0;PWNED?'; says_not "$out" $'\e'; done
+    asks w apply; until_shows w 'q stop'; out=$(said w); says "$out" 'two?[2J?]0;PWNED?'; answer w 'one?[2J?]0;PWNED? was here' t; answer w 'Go ahead?' y; until_shows w 'ended with 0'; says_not "$(driver display -p -t w '#{pane_title}')" PWNED
+}
 # DOT-06, D-DOT-024: old files that nothing reads are offered for removal, never the others
 old_files() { new_machine server; write ~/.aliases.zsh 'alias work=1'; cp /new/home/dot_config/zsh/pieces/fzf.zsh ~/.fzf.conf.zsh; choose '"shell"'; }
 case_old_files_are_saved_and_removed() {
@@ -619,7 +637,7 @@ case_what_git_hides() { new_machine server; choose '"info"'; git config --global
 case_a_piece_that_is_gone() { new_machine server; choose '"info", "oldpiece"'; asks w; until_shows w 'Enter to go on'; says "$(said w)" 'oldpiece is not a piece any more'; }
 
 # D-ST-006: the list with a live preview, drawn by the real fzf
-in_list() { command -v fzf >/dev/null || skip "fzf is not installed"; driver new-session -d -s w -x "$1" -y "$2" env DOTS_TEST_SYSTEM=/tmp/system ${LIST_ENV:-A=b} bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:3}"; }
+in_list() { command -v fzf >/dev/null || skip "fzf is not installed"; open_dots w "$@"; }
 key() { press w "$1"; until_shows w "$2"; } # a key, and what shows that it was taken
 go_to() { local _; for _ in $(seq 40); do [[ $(screen w) =~ '>'[^$'\n']*"$1" ]] && return; press w Down; sleep 0.15; done; die "never got to $1: $(screen w)"; }
 case_the_list() { # from the pieces to the end
@@ -687,23 +705,23 @@ case_odd_things_in_the_list() {
 }
 case_the_list_without_colour() { old_files; write ~/.bash_profile mine; LIST_ENV=NO_COLOR=1 in_list 100 24 apply; until_shows w '? decide .bash_profile'; driver capture-pane -p -e -t w > /tmp/shown; ! grep -q $'\e\[[0-9;]*3[0-7]m' /tmp/shown || die "there is colour"; press w Escape; until_shows w 'ended with 1'; }
 # An fzf that is too old, or that breaks, never counts as an answer
-case_an_old_fzf() { new_machine server; choose '"info"'; fake fzf 'echo "unknown option" >&2; exit 2'; window w env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" apply; until_shows w 'Will be added'; answer w 'Go ahead?' y; until_shows w 'ended with 0'; }
+case_an_old_fzf() { new_machine server; choose '"info"'; fake fzf 'echo "unknown option" >&2; exit 2'; open_dots w 150 40 apply; until_shows w 'Will be added'; answer w 'Go ahead?' y; until_shows w 'ended with 0'; }
 case_an_fzf_that_breaks() {
-    new_machine server; choose '"info"'; write ~/.config/fastfetch/config.jsonc mine; fake fzf 'case " $* " in *" --filter "*) exec /usr/bin/fzf "$@";; esac; exit 2'; window w env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" apply; until_shows w 'ended with 1'; [ "$(cat ~/.config/fastfetch/config.jsonc)" = mine ] && [ ! -e ~/.config/environment.d ] || die "it went on"
+    new_machine server; choose '"info"'; write ~/.config/fastfetch/config.jsonc mine; fake fzf 'case " $* " in *" --filter "*) exec /usr/bin/fzf "$@";; esac; exit 2'; open_dots w 150 40 apply; until_shows w 'ended with 1'; [ "$(cat ~/.config/fastfetch/config.jsonc)" = mine ] && [ ! -e ~/.config/environment.d ] || die "it went on"
 }
 # UI-007: only a typed yes goes ahead, whatever was pressed before
 only_enter() { new_machine server; choose '"info"'; in_list 80 24 apply; for _ in $(seq 60); do press w Enter; sleep "$1"; done; [ ! -e ~/.config/fastfetch ] || die "Enter alone went ahead"; }
 # The same with an fzf that takes its time to start, so that every key comes before it reads any
 case_only_enter_before_the_list_is_there() {
     new_machine server; choose '"info"'; write ~/.config/fastfetch/config.jsonc mine; fake fzf 'sleep 0.5; exec /usr/bin/fzf "$@"'
-    driver new-session -d -s w -x 80 -y 24 env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" apply
+    open_dots w 80 24 apply
     for _ in $(seq 150); do press w Enter; sleep 0.07; done; [ "$(cat ~/.config/fastfetch/config.jsonc)" = mine ] && [ ! -e ~/.config/environment.d ] || die "Enter alone went ahead"
 }
 # Nor does text that is pasted, or any other key, at any moment
 no_key_says_yes() { # the keys
     new_machine server; choose '"info"'; write ~/.config/fastfetch/config.jsonc mine; fake fzf 'sleep 0.4; exec /usr/bin/fzf "$@"'; printf 'echo Go\nyarn install\nG\n' > /tmp/paste
     for keys in "$@"; do for wait in 0.3 0.8 1.3; do
-        driver kill-server 2>/dev/null; sleep 0.2; driver new-session -d -s w -x 80 -y 24 env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" apply; sleep "$wait"
+        driver kill-server 2>/dev/null; sleep 0.2; open_dots w 80 24 apply; sleep "$wait"
         for _ in 1 2 3 4 5; do if [ "$keys" = paste ]; then driver load-buffer /tmp/paste; driver paste-buffer -t w; else for key in $keys; do press w "$key"; done; fi; sleep 0.3; done
         [ "$(cat ~/.config/fastfetch/config.jsonc)" = mine ] && [ ! -e ~/.config/environment.d ] || die "'$keys' after $wait s went ahead"
     done; done
@@ -727,7 +745,7 @@ case_every_file_has_a_piece() {
     chezmoi --source "$DOTFILES" --config /dev/null --config-format toml --persistent-state /tmp/s.db execute-template '{{ range $n, $p := .piece }}{{ range $p.files }}{{ $n }}|{{ . }}{{ "\n" }}{{ end }}{{ end }}' > /tmp/owned
     while IFS= read -r file; do owners=$(while IFS='|' read -r name path; do [[ $file != "$path" && $file != "$path"/* ]] || echo "$name"; done < /tmp/owned | sort -u); [ "$(wc -w <<< "$owners")" = 1 ] || echo "$file: ${owners:-no piece}"; done < /tmp/all > /tmp/wrong
     [ ! -s /tmp/wrong ] || die "$(cat /tmp/wrong)"; while IFS='|' read -r name path; do grep -qE "^$(sed 's/[.]/\\./g' <<< "$path")(/|$)" /tmp/all || echo "$name names $path, which is not there"; done < /tmp/owned > /tmp/wrong; [ ! -s /tmp/wrong ] || die "$(cat /tmp/wrong)"
-    ! grep -E '^about = .*,' "$DOTFILES/home/.chezmoidata/pieces.toml" || die "a comma in about would confuse the menu"
+    ! grep -E $'^about = .*[|\t]' "$DOTFILES/home/.chezmoidata/pieces.toml" || die "a bar or a tab in about would part a row of the menu"
 }
 
 # Machines in use are linked to the old layout: this version must not change them
@@ -803,6 +821,13 @@ case_status_is_quick() {
     set_up; quick "nothing differs"
     find $WORK/home -type f ! -name '.*' ! -name '*.json' ! -name '*empty*' ! -name 'symlink_*' -exec sh -c 'echo "# newer" >> "$1"' _ {} \;
     commit two; git -C "$DOTFILES" pull -q; quick "every file waits"; [ "$(grep -c '^  ' /tmp/out)" -gt 50 ] || die "too few files waited"
+}
+case_status_is_quick_on_another_drive() { # PERF-010: ~/.config is a link to a folder elsewhere
+    set_up; mkdir /tmp/drive; mv ~/.config /tmp/drive/config; ln -s /tmp/drive/config ~/.config; for n in $(seq 400); do write "$WORK/home/dot_config/fastfetch/d$((n % 40))/f$n" x; done; commit many; git -C "$DOTFILES" pull -q; apply; quick "400 files on another drive"
+}
+case_the_list_is_quick() { # STD-009: 500 files, all of the owner's and different
+    new_machine server; for n in $(seq 500); do write "$WORK/home/dot_config/fastfetch/d$((n % 40))/f$n" x; write ~/.config/fastfetch/d$((n % 40))/f$n y; done; commit many; git -C "$DOTFILES" pull -q; choose '"info"'
+    start=$(date +%s%N); in_list 100 24 apply; until_shows w '500 to decide'; took=$((($(date +%s%N) - start) / 1000000)); echo "the list took $took ms"; [ $took -lt 3000 ] || die "the list took $took ms"
 }
 case_status_is_quick_on_the_old_layout() { mkdir -p ~/.config ~/.local/share; old_machine; publish /new new; sync; quick "every file is linked"; [ "$(grep -c '^  ' /tmp/out)" -gt 5 ] || die "too few files were linked"; }
 

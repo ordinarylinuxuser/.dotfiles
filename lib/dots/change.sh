@@ -113,7 +113,7 @@ ask_about() {
     local path=$1 why=$2 answer
     while true; do
         forget_typed
-        printf '%s %s\n  d see the difference, t take the shared one and save mine, k keep mine,\n  T take for all left, K keep for all left, q stop: ' "$BOLD$path$PLAIN" "$why" > /dev/tty
+        printf '%s %s\n  d see the difference, t take the shared one and save mine, k keep mine,\n  T take for all left, K keep for all left, q stop: ' "$BOLD$(clean "$path")$PLAIN" "$why" > /dev/tty
         read -r answer < /dev/tty || answer=q
         case $answer in
             d) show_diffs "$path" 2>&1 | readable | in_colour | in_pages ;;
@@ -201,7 +201,7 @@ say_short() {
                 if (size[group[i]] <= 6) print "  " line[i]
                 else if (!(group[i] in told)) { told[group[i]]; print "  " group[i] "/ (" size[group[i]] " files)" }
             }
-        }' "$2" || fail "cannot show what would change, so nothing was changed"
+        }' "$2" | readable || fail "cannot show what would change, so nothing was changed"
     echo
 }
 
@@ -217,7 +217,7 @@ under_a_blocker() {
 # Step 3, the plan: what each file needs, in lists under $WORK
 make_plan() {
     local kind path sum folder
-    local -A differs=()
+    local -A differs=() sums=()
     empty unanswered old-left add update ask take leave remove remove-from same kept
     differences > "$WORK/differences.new" || fail "could not compare this machine with the shared setup; nothing was changed"
     mv -- "$WORK/differences.new" "$WORK/differences" || no_room
@@ -246,9 +246,12 @@ make_plan() {
     # Files that are the same already, and that chezmoi does not know, or knows as they were
     # before. The checksum noted is that of the shared file, so an edit made from now on shows.
     make_shared_copy || fail "could not read the shared setup, so nothing was changed"
+    (cd "$WORK/shared" && find . -type f -print0 | xargs -0r sha256sum -z --) > "$WORK/sums" || fail "could not read the shared setup, so nothing was changed"
+    while IFS= read -rd '' sum; do sums[${sum#*  ./}]=${sum%% *}; done < "$WORK/sums"
     while IFS= read -r path; do
         if [ -n "${differs[$path]-}" ] || under_a_blocker "$path"; then continue; fi
-        sum=$(checksum "$WORK/shared/$path") || fail "$path cannot be read from the copy of the shared setup, so nothing was changed"
+        sum=${sums[$path]-}
+        [ -n "$sum" ] || sum=$(checksum "$WORK/shared/$path") || fail "$path cannot be read from the copy of the shared setup, so nothing was changed"
         [ "$sum" != "${RECORDED[$HOME/$path]-}" ] || continue
         # Looked at once more, since what is noted as the same is not asked about
         [ -L "$WORK/shared/$path" ] || cmp -s "$WORK/shared/$path" "$HOME/$path" ||
@@ -307,9 +310,11 @@ mounted_in() {
     local real point
     if [ ! -d "$1" ] || [ -L "$1" ]; then return 1; fi
     real=$(readlink -f "$1")
+    cat /proc/self/mountinfo > "$WORK/mounts" && [ -s "$WORK/mounts" ] ||
+        fail "cannot tell whether something is mounted in ${1#"$HOME"/}, so nothing was changed"
     while read -r _ _ _ _ point _; do
         [[ $(printf '%b' "${point//\\/\\0}")/ != "$real"/* ]] || return 0
-    done < /proc/self/mountinfo
+    done < "$WORK/mounts"
     return 1
 }
 is_as_shown() {
@@ -374,8 +379,9 @@ apply_files() {
 # Tells chezmoi of files that are the same already, which it does not write and so does not
 # note by itself. Known to it, they follow updates, and go when their piece is turned off.
 note_the_same() {
-    local sum path mode type
-    while read -r sum path; do
+    local line sum path mode type
+    while IFS= read -r line; do
+        sum=${line%% *} path=${line#* }
         if [ -L "$WORK/shared/$path" ]; then type=symlink mode=0; else
             type=file
             mode=$(stat -c %a "$WORK/shared/$path") || return 1
@@ -403,7 +409,7 @@ write_files() {
     # One at a time, each looked at just before it goes
     while IFS= read -r path <&5; do
         if ! is_as_shown "$path"; then
-            echo "$path changed just now, so it was left as it is."
+            echo "$(clean "$path") changed just now, so it was left as it is."
             failed=1
             continue
         fi
@@ -461,131 +467,6 @@ show_missing_programs() {
     say_list "Missing, and useful to have:" "$WORK/useful"
 }
 
-# Files put here by hand under a name they had before. Which of them nothing reads any more
-# depends on what was answered: a .zshrc that is kept goes on reading them.
-find_old_files() {
-    local old new reader sure=yes
-    empty old-here old-files old-shown old-read tidy
-    cm execute-template '{{ range $name, $p := .piece }}{{ if or (get $p "always") (has $name $.pieces) }}{{ range $old, $new := (get $p "moved" | default dict) }}{{ $old }}|{{ $new }}
-{{ end }}{{ end }}{{ end }}' < /dev/null > "$WORK/moved" || fail "the list of pieces cannot be read, so nothing was changed"
-    while IFS='|' read -r old new; do
-        [ -f "$HOME/$old" ] || continue
-        note old-here "$old|$new"
-        remember "$old"
-    done < "$WORK/moved"
-    [ -s "$WORK/old-here" ] || return 0
-    list_readers || sure=no
-    while IFS='|' read -r old new; do
-        if [ $sure = no ]; then
-            note old-read "$old, since not every folder with start files can be searched"
-        elif [ ! -f "$WORK/shared/$new" ] || listed "$new" leave; then
-            note old-read "$old, since ~/$new is not the shared one here"
-        elif reader=$(reader_of "$old"); then
-            reader=${reader//[[:cntrl:]]/?}
-            note old-read "$old, named in ${reader/#"$HOME"/\~}"
-        else
-            note old-files "$old|$new"
-            cmp -s "$HOME/$old" "$WORK/shared/$new"
-            case $? in
-                0) note old-shown "$old, the same as ~/$new" ;;
-                1) note old-shown "$old, which differs from ~/$new" ;;
-                *) note old-shown "$old, which cannot be compared with ~/$new" ;;
-            esac
-        fi
-    done < "$WORK/old-here"
-}
-
-# The files that a shell here may read, as far as they stay. Fails when a folder cannot be
-# searched, and then every old file stays. No list of such places can be complete, so an old
-# file is only ever offered, and saved first.
-list_readers() {
-    local path places=("$HOME/.config/zsh" "$HOME/.config/bash" "$HOME/.config/shell" "$HOME/.zsh" "$HOME/.bash" "$HOME/.zshrc.d" "$HOME/.bashrc.d" "$LOCAL")
-    # Copies and histories, which no shell reads as commands
-    local not=(! -name '*history*' ! -name '.zcompdump*' ! -name '*.zwc' ! -name '*.pre-oh-my-zsh*' ! -name '*.bak' ! -name '*.orig' ! -name '*~' ! -name .viminfo ! -name .lesshst)
-    [ -z "${ZDOTDIR:-}" ] || places+=("$ZDOTDIR")
-    empty readers
-    while IFS= read -r path; do note readers "$HOME/$path"; done < "$WORK/leave"
-    while IFS='|' read -r path _; do note readers "$HOME/$path"; done < "$WORK/old-here"
-    find "$HOME/" -maxdepth 1 -name '.*' ! -type d "${not[@]}" -print > "$WORK/start-files" || return 1
-    for path in "${places[@]}"; do
-        [ ! -d "$path" ] || find -L "$path/" -type f "${not[@]}" -print >> "$WORK/start-files" || return 1
-    done
-    path=$HOME/.oh-my-zsh/custom
-    [ ! -d "$path" ] || find -L "$path/" \( -path '*/plugins' -o -path '*/themes' \) -prune -o -type f "${not[@]}" -print >> "$WORK/start-files" || return 1
-    while IFS= read -r path; do
-        path=${path//\/\//\/}
-        # A name with a line break in it arrives here in parts
-        [ -e "$path" ] || [ -L "$path" ] || return 1
-        path=${path#"$HOME"/}
-        listed "$path" take || listed "$path" update || listed "$path" remove || note readers "$HOME/$path"
-    done < "$WORK/start-files"
-}
-
-# The first file that names this one outside a comment, is a link to it, or reads files of the
-# home folder by a pattern. One that cannot be searched counts too: a wrong hit only makes a
-# file stay.
-reader_of() {
-    local reader any='(~|[$]HOME|[$][{]HOME[}])/[^][:space:]/:;"'"'"']*[[*?{$]'
-    while IFS= read -r reader; do
-        [ "$reader" != "$HOME/$1" ] && [ -f "$reader" ] || continue
-        if [ ! "$reader" -ef "$HOME/$1" ] || [ -L "$HOME/$1" ]; then
-            LC_ALL=C grep -qE "^[[:space:]]*([^#[:space:]].*)?(${1//./\\.}|$any)" -- "$reader" 2>/dev/null
-            [ $? -ne 1 ] || continue
-        fi
-        printf '%s\n' "$reader"
-        return 0
-    done < "$WORK/readers"
-    return 1
-}
-
-# Offers to save and remove the old files that nothing reads. Fails when the owner stops.
-offer_to_tidy() {
-    local answer old new
-    find_old_files
-    say_list "Old files that may still be read here, so they stay:" "$WORK/old-read"
-    [ -s "$WORK/old-files" ] || return 0
-    if [ "$UNATTENDED" = yes ]; then
-        say_list "Old files that no start file here reads any more. They stay where they are; run dots to have them saved and removed:" "$WORK/old-shown"
-        return 0
-    fi
-    say_list "Old files that no start file here reads any more, since the shared setup has them under a new name:" "$WORK/old-shown"
-    while true; do
-        forget_typed
-        printf 'These old files:\n  d see the differences, s save them in the backup and remove them,\n  k leave them where they are, q stop: ' > /dev/tty
-        read -r answer < /dev/tty || answer=q
-        case $answer in
-            d) show_old_files 2>&1 | readable | in_colour | in_pages ;;
-            s)
-                while IFS='|' read -r old _; do note tidy "$old"; done < "$WORK/old-files"
-                return 0
-                ;;
-            k) return 0 ;;
-            q) return 1 ;;
-        esac
-    done
-}
-show_old_files() {
-    local old new
-    echo "Lines with + are only in the new file, lines with - only in the old one."
-    while IFS='|' read -r old new; do
-        printf '\n── %s, now ~/%s\n' "$old" "$new"
-        if cmp -s "$HOME/$old" "$WORK/shared/$new"; then echo "  They are the same."; continue; fi
-        say_changes "$HOME/$old" "$WORK/shared/$new" || echo "  They cannot be compared."
-    done < "$WORK/old-files"
-}
-
-# Only once everything else is in place, since until then the old files may still be needed
-remove_old_files() {
-    local path failed=0
-    while IFS= read -r path; do
-        if ! is_as_shown "$path" || ! rm -f -- "${HOME:?}/${path:?}"; then
-            note not-removed "$path"
-            failed=1
-        fi
-    done < "$WORK/tidy"
-    return $failed
-}
-
 # Whether the last question can be left out. Each test has to say so by itself, so that one
 # that fails for another reason leads to the question and never past it.
 nothing_to_do() {
@@ -623,7 +504,7 @@ put_in_place() {
     # These are for the owner alone, also when somebody made them by hand before
     chmod go-rwx "$HOME/.config/dotfiles" "$BACKUPS" || fail "cannot make $HOME/.config/dotfiles private, so nothing was changed"
     # What a run that was killed left of an archive
-    find "$BACKUPS" -maxdepth 1 -name '*.tar.part' -type f -delete
+    find -H "$BACKUPS" -maxdepth 1 -name '*.tar.part' -type f -delete
     back_up || fail "could not save your files in $BACKUPS, so nothing was changed"
     # Saving can take a while, and a program may have written in the meantime
     still_as_shown
@@ -634,7 +515,7 @@ put_in_place() {
     fi
     CONFIG=$saved_config CHANGING=yes
     # An empty record says as little as none, and chezmoi cannot open it
-    if [ -e "$RECORD" ] && [ ! -s "$RECORD" ]; then mv -- "$RECORD" "$RECORD.empty" || fail "cannot use $RECORD"; fi
+    if [ -e "$RECORD" ] && [ ! -s "$RECORD" ]; then rm -f -- "${RECORD:?}" || fail "cannot use $RECORD"; fi
     write_files || failed=1
     remove_files || failed=1
     if [ $failed = 0 ]; then
