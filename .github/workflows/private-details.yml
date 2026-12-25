@@ -36,9 +36,18 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         # The check of the base, so that a pull request cannot change its own. The first one has none yet.
         run: |
-          check=tools/private-check
-          if git cat-file -e "$BASE:$check" 2>/dev/null; then
+          check=$PWD/tools/private-check
+          if git cat-file -e "$BASE:tools/private-check" 2>/dev/null; then
             git archive "$BASE" tools | tar -x -C "$RUNNER_TEMP"
             check=$RUNNER_TEMP/tools/private-check
           fi
+          # First with a made-up address in a commit, since a check that finds nothing looks like a pass
+          try=$RUNNER_TEMP/try
+          git init -q "$try"
+          printf 'server = 192.168.%s\n' 7.7 > "$try/a"
+          git -C "$try" add a
+          git -C "$try" -c user.name=x -c user.email=x@example.com commit -q -m try
+          code=0
+          (cd "$try" && "$check" range HEAD) || code=$?
+          [ "$code" = 1 ] || { echo "The check does not find a made-up address here, so it proves nothing"; exit 1; }
           "$check" range "$HEAD" "^$BASE"
