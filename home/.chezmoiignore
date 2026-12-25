@@ -1,11 +1,10 @@
-{{- /* The files of each piece that is off. Before any are chosen, every piece counts as on. */ -}}
-{{- if hasKey . "pieces" }}
+{{- /* The files of each piece that is off */ -}}
+{{- $on := includeTemplate "pieces-on" . | fromJson }}
 {{- range $name, $piece := .piece }}
-{{- if not (or (get $piece "always") (has $name $.pieces)) }}
+{{- if not (has $name $on) }}
 {{- range $piece.files }}
 {{ . }}
 {{ . }}/**
-{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}

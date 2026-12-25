@@ -187,6 +187,22 @@ leftovers() {
     done | sort
 }
 
+# Whether a place for private files is really inside a git checkout, which can be public. An
+# answer of git that is not clear counts as inside.
+inside_a_checkout() {
+    local place parent answer
+    for place in "$LOCAL" "$CONFIG" "$RECORD" "$BACKUPS"; do
+        parent=$(readlink -m "$place")
+        while [ ! -d "$parent" ]; do parent=$(dirname "$parent"); done
+        answer=$(LC_ALL=C git -C "$parent" rev-parse --is-inside-work-tree 2>&1)
+        if [[ $answer != *"not a git repository"* ]]; then
+            echo "${place/#"$HOME"/\~} is really inside a git checkout, at $(readlink -m "$place")."
+            return 0
+        fi
+    done
+    return 1
+}
+
 # Private files must not be readable by others, or land in a public checkout, which a linked
 # folder of the old layout can cause
 show_exposed() {

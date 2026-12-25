@@ -19,16 +19,6 @@ ready_to_change() {
     [ -z "$dirty" ] || fail "$REPO has changes that are not shared, so nothing was changed:"$'\n'"$dirty"
 }
 
-no_room() { fail "no room to write in $WORK, so nothing was changed"; }
-
-# Adds a line to a list. A list that is not whole would be read as an answer, so a full disk
-# ends the run here, before anything is changed.
-note() { printf '%s\n' "$2" >> "$WORK/$1" || no_room; }
-empty() {
-    local name
-    for name in "$@"; do : > "$WORK/$name" || no_room; done
-}
-
 # The checksum of a file, or of where a link leads, as chezmoi's record has it
 checksum() {
     local target sum
@@ -69,40 +59,44 @@ remember() { [ -n "${SHOWN[$1]-}" ] || SHOWN[$1]=$(quick_look "$HOME/$1") || SHO
 
 # The config chezmoi and dots read, with the pieces named. Every other line of it is the owner's.
 write_choices() {
-    local file=$1 old=$2 line names before after
+    local file=$1 old=$2 line names before after asked
     shift 2
     names=$(printf '%s\n' "$@")
     [ -s "$old" ] || printf '# The choices of the shared setup on this machine. dots writes the line with the pieces.\n[data]\n' > "$file.old" || no_room
     [ ! -s "$old" ] || cp -- "$old" "$file.old" || no_room
-    before=$(CONFIG=$old saved_pieces) || fail "the saved choice of pieces cannot be read, so nothing was changed: $old"
+    before=$(CONFIG=$old pieces_on && CONFIG=$old saved_pieces) || fail "the saved choice of pieces cannot be read, so nothing was changed: $old"
     TURNED_ON='' TURNED_OFF=''
-    while IFS= read -r line; do [ -z "$line" ] || [[ $'\n'$names$'\n' == *$'\n'"$line"$'\n'* ]] || TURNED_OFF+=" $line"; done <<< "$before"
+    while IFS= read -r line; do [ -z "$line" ] || [ "${ALWAYS[$line]-}" = true ] || [[ $'\n'$names$'\n' == *$'\n'"$line"$'\n'* ]] || [[ "$TURNED_OFF " == *" $line "* ]] || TURNED_OFF+=" $line"; done <<< "$before"
     while IFS= read -r line; do [[ $'\n'$before$'\n' == *$'\n'"$line"$'\n'* ]] || TURNED_ON+=" $line"; done <<< "$names"
     line=$(printf '"%s", ' "$@")
     line="pieces = [${line%, }]"
+    # The pieces the owner was asked about, so that one is new only once
+    # shellcheck disable=SC2086 # one word for each name
+    asked=$(printf '"%s", ' $ASKED_NOW)
+    asked="asked = [${asked%, }]"
     # The same choice needs no writing, in whatever order it was saved
-    if [ -s "$old" ] && [ -z "$TURNED_ON$TURNED_OFF" ]; then
+    if [ -s "$old" ] && [ "$ASKED_NOW" = "$ASKED" ] && [ -s "$WORK/asked-before" ] && [ -z "$TURNED_ON$TURNED_OFF" ]; then
         cp -- "$file.old" "$file" || no_room
         return
     fi
     # Only in the table [data], where the pieces are
-    awk -v line="$line" '
+    awk -v line="$line"$'\n'"$asked" '
         /^\[/ { data = $0 ~ /^\[data\][[:space:]]*(#.*)?$/ && !done; print; if (data) { print line; done = 1 }; next }
-        data && /^[[:space:]]*pieces[[:space:]]*=/ { next }
+        data && /^[[:space:]]*(pieces|asked)[[:space:]]*=/ { next }
         { print }
         END { if (!done) print "[data]\n" line }' "$file.old" > "$file" || no_room
     # Read back, since a choice that is not whole would turn pieces off, and a line of the
     # owner's could look like one of ours
     if ! before=$(CONFIG=$file.old all_but_pieces) || ! after=$(CONFIG=$file all_but_pieces) ||
         [ "$before" != "$after" ] || [ "$(CONFIG=$file saved_pieces)" != "$names" ]; then
-        fail "the pieces could not be written into $old, so nothing was changed. It needs one line under [data]: $line"
+        fail "the pieces could not be written into $old, so nothing was changed. It needs these lines under [data]:"$'\n'"$line"$'\n'"$asked"
     fi
 }
 # Everything else a config says. chezmoi prints nothing for a value it cannot write out, such as
 # inf, so that is no answer.
 all_but_pieces() {
     local data rest
-    data=$(cm execute-template '{{ omit . "pieces" "chezmoi" "piece" | toJson }}' < /dev/null) &&
+    data=$(cm execute-template '{{ omit . "pieces" "asked" "chezmoi" "piece" | toJson }}' < /dev/null) &&
         rest=$(cm execute-template '{{ omit .chezmoi.config "data" | toJson }}' < /dev/null) &&
         [ -n "$data" ] && [ -n "$rest" ] && printf '%s\n' "$data" "$rest"
 }
@@ -164,6 +158,7 @@ say_check() {
     [ -z "$TURNED_ON" ] || printf '  %sPieces on %s%s\n' "$BOLD" "$PLAIN" "$TURNED_ON"
     [ -z "$TURNED_OFF" ] || printf '  %sPieces off%s%s\n' "$BOLD" "$PLAIN" "$TURNED_OFF"
     [ -z "$TURNED_ON$TURNED_OFF" ] || echo
+    say_list "$WARN!$PLAIN$BOLD Pieces that need another one:" "$WORK/unmet"
     say_part "$GOOD+" add "new"
     say_part "$PLACE~" update "updated"
     say_part "$WARN!" take "replaced by the shared one" names
@@ -183,7 +178,7 @@ say_part() { # a sign, a list, what happens to it, and whether to name the files
         while IFS= read -r path; do
             number=$((number + 1))
             [ $number -le 8 ] || continue
-            printf '      %s\n' "${path//[[:cntrl:]]/?}"
+            printf '      %s\n' "${path//$UNSAFE/?}"
         done < "$WORK/$2"
         [ $number -le 8 ] || printf '      and %s more, which l lists\n' $((number - 8))
     fi
@@ -218,7 +213,7 @@ under_a_blocker() {
 make_plan() {
     local kind path sum folder
     local -A differs=() sums=()
-    empty unanswered old-left add update ask take leave remove remove-from same kept
+    empty settled unanswered old-left add update ask take leave remove remove-from same kept
     differences > "$WORK/differences.new" || fail "could not compare this machine with the shared setup; nothing was changed"
     mv -- "$WORK/differences.new" "$WORK/differences" || no_room
     [ ${#CHECKOUTS[@]} -eq 0 ] || fail "this machine is on the old layout, linked to ${CHECKOUTS[0]}. dots cannot move it over yet; nothing was changed"
@@ -235,6 +230,7 @@ make_plan() {
                 # One that we wrote, and that an update now makes a folder, needs no question
                 if [ "$(checksum "$HOME/$path")" = "${RECORDED[$HOME/$path]-none}" ]; then
                     note take "$path"
+                    note settled "$path"
                 else
                     note ask "$path"$'\t'"is in the way of a folder"
                 fi
@@ -332,7 +328,8 @@ still_as_shown() {
 # archive. No archive, no change.
 back_up() {
     local path file now list
-    empty to-save
+    local -A ours=()
+    empty to-save yours
     for list in take remove tidy same; do
         while IFS= read -r path; do
             [ $list != same ] || path=${path#* } # there the checksum comes first
@@ -343,12 +340,17 @@ back_up() {
     [ -s "$WORK/to-save" ] || return 0
     now=$(date +%F-%H%M%S) || return 1
     file=$BACKUPS/$now-$$.tar
+    # Which of them are the owner's own, for when they are wanted back
+    while IFS= read -r path; do ours[$path]=1; done < "$WORK/settled"
+    while IFS= read -r path; do
+        [ -n "${ours[$path]-}" ] || { [ ! -e "$HOME/$path" ] && [ ! -L "$HOME/$path" ]; } || note yours "$path"
+    done < "$WORK/to-look-at"
     if (umask 077 && tar -cf "$file.part" -C "$HOME" --verbatim-files-from -T "$WORK/to-save") &&
-        holds_all "$file.part" && mv -- "$file.part" "$file"; then
+        holds_all "$file.part" && { [ ! -s "$WORK/yours" ] || (umask 077 && cp -- "$WORK/yours" "$file.yours"); } && mv -- "$file.part" "$file"; then
         SAVED=$file
         return 0
     fi
-    rm -f -- "${file:?}.part"
+    rm -f -- "${file:?}.part" "${file:?}.yours"
     return 1
 }
 
@@ -356,7 +358,7 @@ back_up() {
 holds_all() {
     local path wanted held
     wanted=$(while IFS= read -r path; do printf '%s\0' "$HOME/$path"; done < "$WORK/to-save" |
-        xargs -0 -I{} find {} ! -type s -printf 'x\n' | wc -l) || return 1
+        xargs -0 sh -c 'exec find "$@" ! -type s -printf "x\n"' sh | wc -l) || return 1
     held=$(tar -tf "$1" | wc -l) || return 1
     [ "$held" -eq "$wanted" ]
 }
@@ -445,33 +447,11 @@ remove_files() {
     return $failed
 }
 
-# What the chosen pieces need and this machine lacks: a program, or a file when it has a path
-show_missing_programs() {
-    local kind name what package
-    local -A needed=() useful=()
-    empty needed useful
-    cm execute-template '{{ range $name, $p := .piece }}{{ if or (get $p "always") (has $name $.pieces) }}{{ range $what, $package := (get $p "needs" | default dict) }}needed|{{ $name }}|{{ $what }}|{{ $package }}
-{{ end }}{{ range $what, $package := (get $p "better_with" | default dict) }}useful|{{ $name }}|{{ $what }}|{{ $package }}
-{{ end }}{{ end }}{{ end }}' < /dev/null > "$WORK/wants" || echo "Could not tell which programs are missing."
-    while IFS='|' read -r kind name what package; do
-        case $what in
-            '~'/*) [ ! -e "$HOME/${what#'~/'}" ] || continue ;;
-            /*) [ ! -e "$what" ] || continue ;;
-            *) ! command -v "$what" >/dev/null || continue ;;
-        esac
-        if [ "$kind" = needed ]; then needed[$package]+="${needed[$package]:+ and }$name"; else useful[$package]+="${useful[$package]:+ and }$name"; fi
-    done < "$WORK/wants"
-    for package in "${!needed[@]}"; do echo "$package, for ${needed[$package]}"; done | sort > "$WORK/needed"
-    for package in "${!useful[@]}"; do [ -n "${needed[$package]-}" ] || echo "$package, for ${useful[$package]}"; done | sort > "$WORK/useful"
-    say_list "Missing, and needed. Nothing was installed:" "$WORK/needed"
-    say_list "Missing, and useful to have:" "$WORK/useful"
-}
-
 # Whether the last question can be left out. Each test has to say so by itself, so that one
 # that fails for another reason leads to the question and never past it.
 nothing_to_do() {
     [ ! -s "$WORK/add" ] && [ ! -s "$WORK/update" ] && [ ! -s "$WORK/remove" ] && [ ! -s "$WORK/take" ] && [ ! -s "$WORK/tidy" ] &&
-        cmp -s "$WORK/chezmoi.toml" "$1"
+        [ -s "$1" ] && [ -z "$TURNED_ON" ] && [ -z "$TURNED_OFF" ]
 }
 
 # All six steps, for the pieces named. ready_to_change has done the first two.
@@ -479,6 +459,7 @@ put_in_place() {
     local failed=0 saved_config nothing=no
     saved_config=$(readlink -m "$CONFIG") && [[ $saved_config == /* ]] || fail "cannot tell where $CONFIG is, so nothing was changed"
     write_choices "$WORK/chezmoi.toml" "$saved_config" "$@"
+    unmet "$@" > "$WORK/unmet" || no_room
     CONFIG=$WORK/chezmoi.toml
     make_plan
     if [ "$UNATTENDED" = no ] && pretty; then
@@ -489,8 +470,8 @@ put_in_place() {
         say_short "Will be added:" "$WORK/add"
         say_short "Will be updated:" "$WORK/update"
         say_short "Will be removed, since it is not part of your setup any more:" "$WORK/remove"
-        cut -f 1 "$WORK/ask" > "$WORK/asked" || no_room
-        [ "$UNATTENDED" = yes ] || say_list "Yours, and different from the shared setup. You are asked about each:" "$WORK/asked"
+        cut -f 1 "$WORK/ask" > "$WORK/asked-files" || no_room
+        [ "$UNATTENDED" = yes ] || say_list "Yours, and different from the shared setup. You are asked about each:" "$WORK/asked-files"
         ask_about_each && offer_to_tidy || { echo "Stopped. Nothing was changed."; return 1; }
     fi
     note_looks
@@ -527,7 +508,10 @@ put_in_place() {
     say_list "Left as it is, and different from the shared setup:" "$WORK/leave"
     say_list "Not part of your setup any more, and kept because you changed it:" "$WORK/kept"
     say_list "Could not be removed, or changed just now:" "$WORK/not-removed"
+    show_what_was_before
+    [ "$UNATTENDED" = no ] || say_list "Pieces that need another one:" "$WORK/unmet"
     show_missing_programs
+    show_restarts
     [ $failed = 0 ] || fail "not everything could be done; the lines above say what. Run dots apply to finish"
     [ "$UNATTENDED" = no ] || [ ! -s "$WORK/leave" ] || return 1
     if [ "$nothing" = yes ]; then echo "$GOOD✓$PLAIN Done. Nothing had to change."; else echo "$GOOD✓$PLAIN Done."; fi

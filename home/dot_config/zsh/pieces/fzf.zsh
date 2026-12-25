@@ -85,4 +85,4 @@ _fzf_comprun() {
 # ---------
 export PATH=$FZF_BASE/bin:$PATH
 
-source <(fzf --zsh)
+command -v fzf &>/dev/null && source <(fzf --zsh)

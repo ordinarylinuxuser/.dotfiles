@@ -25,6 +25,7 @@ flowchart LR
 | --- | --- |
 | `home/` | chezmoi's source: every file that goes into the home folder, in chezmoi's names, such as `dot_zshrc` |
 | `home/.chezmoidata/pieces.toml` | The list of pieces |
+| `home/.chezmoitemplates/pieces-on` | Says which pieces are on here, for chezmoi and for `dots` |
 | `home/.chezmoiignore` | Leaves out the files of pieces that are off, and folders no chosen piece uses |
 | `.chezmoiroot` | Tells chezmoi that its source is `home/`, so nothing else in the repo can reach the home folder |
 | `bin/dots`, `lib/dots/` | The script: comparing, the pieces and their menu, and the six steps |
@@ -47,21 +48,22 @@ A piece is one entry in `pieces.toml`. Nothing else decides what a machine gets.
 | `about` | What it is for, in one line |
 | `files` | The files it owns, as paths in the home folder |
 | `needs`, `better_with` | Programs it cannot work without, and optional ones, each with its package. CH-05 adds the oldest version that works |
-| `wants` | Other pieces it cannot work without (CH-04) |
+| `wants` | Other pieces it cannot work without. The summary says so when one of them is off |
+| `was_in` | The piece it was a part of before. It is on where that one is, until the owner turns it off |
 | `always` | Part of every machine, and not in the menu |
 | `suits` | The kinds of machine it is suggested for: desktop, server, virtual machine, laptop |
 | `screen`, `found` | Never offered without a screen; suggested only where a program is there |
 | `local` | The local settings file it reads, if any |
 | `private` | Names of the private values it needs, never the values |
-| `restart` | What to restart after a change (CH-04) |
+| `restart` | What to do after a change, to see it |
 | `suggested`, `decision` | What the research suggests, with its gain and cost, and the owner's decision |
 
 - **One owner per file.** A test fails when a file belongs to no piece or to two.
 - **Plain names where there is a choice.** chezmoi needs `dot_` for a name that starts with a dot, so our own files live in folders such as `~/.config/zsh/pieces/`, and only what a program insists on keeps the dot.
-- **The shell is many pieces.** `.zshrc` only loads each file in `~/.config/zsh/pieces/`, so a tool's aliases, keys, and completions come and go as one file.
+- **The shell is many pieces** (D-DOT-027). `.zshrc` holds the paths and the order, and loads each file in `~/.config/zsh/pieces/` that is there, so a tool's keys and completions come and go as one file.
 - **The kind of machine is guessed** from what is installed and from the firmware, never from the session, so being on SSH changes nothing. The menu says what it took the machine for, and the reason beside each piece.
-- **A new piece is asked about once.** The machine keeps which pieces it has already been offered.
-- **A retired piece** is one a machine has on and the repo no longer lists. It counts as turned off, and is named. A mistyped name is refused.
+- **A new piece is asked about once.** The machine keeps which pieces it has been asked about. It stands first in the menu, marked as new, and `dots apply` only names it.
+- **A retired piece** is one a machine has on and the repo no longer lists. It counts as turned off, and is named. A name that was never offered here is a mistyped one, and is refused.
 
 ## Local settings
 

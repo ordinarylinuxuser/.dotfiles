@@ -20,12 +20,10 @@ Done: history search, copying, and sessions. Three old files got their fixes too
 
 ### CH-04
 
-- **The largest change to the shell.** `.zshrc` holds many pieces in one file today, and DOT-07 needs them apart. CH-01 already moved seven of its files to `~/.config/zsh/pieces/`. The Ctrl-R keys sit with the history settings and belong with fzf.
-- **From the review of CH-03.** One place says which pieces are on (MOD-024), `common.sh` is split by what it does (NAME-002), and so is `cases.sh` (TEST-006).
-- **Azure completion loads too early.** Its piece is read before oh-my-zsh, which starts completion anew and forgets it (MOD-006). Read after oh-my-zsh, it works.
-- **The old file stays.** The split shell is built in new files, and the old `.zshrc` is untouched until CH-09 switches a machine over.
-- **Reuses.** The remove step and the backups from CH-03. It names the saved copy of what was there before a piece, with the command that brings it back.
-- **Retired and new pieces.** A piece the repo no longer lists counts as turned off. The menu says so already; `dots apply` still refuses, since it cannot tell a retired name from a mistyped one. A renamed piece needs its old name in the list. A new one is asked about once.
+Built: the shell in five pieces (D-DOT-027), what a piece needs and what to do after a change, new and retired pieces, and the way back to what was here before.
+
+- **Look at first there.** That all five parts of the shell stay on after the update, and that a new terminal is as before.
+- **The way back** knows the owner's files from a list beside each backup. A backup made before this has none.
 
 ### CH-05
 
@@ -42,6 +40,7 @@ Done: history search, copying, and sessions. Three old files got their fixes too
 
 ### CH-07
 
+- **nvm takes most of the start.** With a Node installed a new shell takes about 300 ms, and 65 ms without the piece `node`, against the 200 ms of D-DOT-019. An empty home hides it, so the check needs a Node.
 - **Why here.** A machine reached only over SSH needs a sure way in before CH-09 changes it.
 - **Leaves behind.** The health check, which each later chunk runs at its end.
 

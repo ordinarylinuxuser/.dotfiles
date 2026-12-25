@@ -1,0 +1,12 @@
+{{- /* The names of the pieces that are on here, as JSON. Everything that has to know asks here.
+     Before any are chosen every piece counts as on. A piece that was a part of another one is on
+     where that one is, until the owner has been asked about it. */ -}}
+{{- $on := list }}
+{{- $asked := get . "asked" | default list }}
+{{- range $name, $piece := .piece }}
+{{- $part := get $piece "was_in" | default "" }}
+{{- if or (not (hasKey $ "pieces")) (get $piece "always") (has $name $.pieces) (and $part (has $part $.pieces) (not (has $name $asked))) }}
+{{- $on = append $on $name }}
+{{- end }}
+{{- end }}
+{{- $on | toJson }}

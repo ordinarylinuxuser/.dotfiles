@@ -9,8 +9,8 @@ What the person waits for, and the most it may take on the computer the product 
 | What | Budget | How it is measured |
 | --- | --- | --- |
 | A new shell is ready | 200 ms (D-DOT-019) | Not measured by a check yet; CH-07 adds one |
-| `dots status` answers, network aside | 1 s | `case_status_is_quick` in `tests/dots/cases.sh`, with every file different |
-| The list of `dots` shows, network aside | 3 s, with 500 files that differ | `case_the_list_is_quick` in `tests/dots/cases.sh` |
+| `dots status` answers, network aside | 1 s | `case_status_is_quick` in `tests/dots/cases/quick.sh`, with every file different |
+| The list of `dots` shows, network aside | 3 s, with 500 files that differ | `case_the_list_is_quick` in `tests/dots/cases/quick.sh` |
 
 ## How large the data gets
 
@@ -39,4 +39,5 @@ Each cost accepted for now, with why and what would remove it. A cost listed her
 
 - **A first run on a machine that has the files already.** chezmoi is started once for each file that is the same, about 25 ms each, since it cannot note several at once. It happens once for each file.
 - **Taking the shared files one by one.** chezmoi is started once for each file of the owner's that is replaced, so 60 files take about 1.5 s. Each is looked at just before it goes, which protects an edit made during the run.
+- **Taking files out one by one.** chezmoi is started once for each file that is removed, since it cannot forget several at once. Turning off a piece of 24 files takes about 0.6 s.
 - **Local settings in `dots status`.** Four small programs are started for each file in `~/.config/dotfiles/local`, to show its notes. A machine has a handful.

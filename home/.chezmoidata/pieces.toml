@@ -7,8 +7,13 @@
 # screen       true: never offered on a machine without a screen
 # found        a program that has to be there for the piece to be suggested
 # needs        programs it cannot work without, each with its Arch package
-# better_with  programs it can do without, each with its Arch package. A name with a / is a file.
+# better_with  programs it can do without, each with its Arch package. A name with a / is
+#              a file, and commas part the places it can be in
 # moved        files that had another name before, each with its new one
+# wants        pieces it cannot work without
+# was_in       the piece it was a part of before: it is on where that one is, until the owner is asked
+# restart      what to do after a change, to see it
+# restart_off  the same once the piece is off, when that is something else
 # always       true: part of every machine, and not in the menu
 
 [piece.core]
@@ -19,18 +24,60 @@ needs = { git = "git", chezmoi = "chezmoi" }
 better_with = { fzf = "fzf" }
 
 [piece.shell]
-about = "zsh with history and fuzzy search"
+about = "zsh: paths, history, and aliases"
 suits = ["desktop", "laptop", "vm", "server"]
-files = [".zshrc", ".bash_profile", ".config/zsh/pieces/aliases.zsh", ".config/zsh/pieces/history.zsh", ".config/zsh/pieces/fzf.zsh", ".config/zsh/pieces/fzf-tab.zsh"]
-needs = { zsh = "zsh", fzf = "fzf", fd = "fd", eza = "eza" }
-better_with = { bat = "bat", zoxide = "zoxide", tree = "tree", lazygit = "lazygit", lazydocker = "lazydocker", "~/.oh-my-zsh/oh-my-zsh.sh" = "oh-my-zsh (its own installer)", "/usr/share/nvm/init-nvm.sh" = "nvm" }
-moved = { ".aliases.zsh" = ".config/zsh/pieces/aliases.zsh", ".hist.conf.zsh" = ".config/zsh/pieces/history.zsh", ".fzf.conf.zsh" = ".config/zsh/pieces/fzf.zsh", ".fzf-tab.conf.zsh" = ".config/zsh/pieces/fzf-tab.zsh" }
+files = [".zshrc", ".bash_profile", ".config/zsh/pieces/aliases.zsh", ".config/zsh/pieces/history.zsh"]
+needs = { zsh = "zsh", eza = "eza" }
+better_with = { lazygit = "lazygit", lazydocker = "lazydocker" }
+moved = { ".aliases.zsh" = ".config/zsh/pieces/aliases.zsh", ".hist.conf.zsh" = ".config/zsh/pieces/history.zsh" }
+restart = "Open a new terminal window"
+
+[piece.shell-addons]
+about = "oh-my-zsh: prompt, colours, and suggestions"
+suits = ["desktop", "laptop", "vm", "server"]
+files = [".config/zsh/pieces/addons.zsh"]
+needs = { "~/.oh-my-zsh/oh-my-zsh.sh" = "oh-my-zsh (its own installer)" }
+wants = ["shell"]
+was_in = "shell"
+restart = "Open a new terminal window"
+
+[piece.search]
+about = "fzf: Ctrl-R, files, Tab with shell-addons"
+suits = ["desktop", "laptop", "vm", "server"]
+files = [".config/zsh/pieces/fzf.zsh", ".config/zsh/pieces/fzf-keys.zsh", ".config/zsh/pieces/fzf-tab.zsh"]
+needs = { fzf = "fzf", fd = "fd" }
+better_with = { bat = "bat", tree = "tree" }
+moved = { ".fzf.conf.zsh" = ".config/zsh/pieces/fzf.zsh", ".fzf-tab.conf.zsh" = ".config/zsh/pieces/fzf-tab.zsh" }
+wants = ["shell"]
+was_in = "shell"
+restart = "Open a new terminal window"
+
+[piece.jump]
+about = "zoxide: cd remembers the folders you use"
+suits = ["desktop", "laptop", "vm", "server"]
+files = [".config/zsh/pieces/zoxide.zsh"]
+needs = { zoxide = "zoxide" }
+wants = ["shell"]
+was_in = "shell"
+restart = "Open a new terminal window"
+
+[piece.node]
+about = "nvm: a Node version for each project"
+suits = ["desktop", "laptop", "vm"]
+found = "/usr/share/nvm/init-nvm.sh,~/.config/nvm/nvm.sh,~/.nvm/nvm.sh"
+files = [".config/zsh/pieces/node.zsh"]
+needs = { "/usr/share/nvm/init-nvm.sh,~/.config/nvm/nvm.sh,~/.nvm/nvm.sh" = "nvm" }
+wants = ["shell"]
+was_in = "shell"
+restart = "Open a new terminal window"
 
 [piece.sessions]
 about = "tmux and the session list"
 suits = ["desktop", "laptop", "vm", "server"]
 files = [".config/tmux", ".config/sesh", ".config/dotfiles/local/sesh.toml", ".config/zsh/pieces/tmux.zsh"]
 needs = { tmux = "tmux", sesh = "sesh-bin (AUR)" }
+restart = "In a tmux that runs already: tmux source-file ~/.config/tmux/tmux.conf"
+restart_off = "A tmux that runs already keeps the old settings until it ends"
 
 [piece.terminal]
 about = "The Alacritty terminal"
@@ -45,12 +92,14 @@ suits = ["desktop", "laptop", "vm", "server"]
 files = [".config/nvim"]
 needs = { nvim = "neovim", rg = "ripgrep", cc = "gcc", tree-sitter = "tree-sitter-cli" }
 better_with = { lazygit = "lazygit" }
+restart = "Start Neovim again"
 
 [piece.files]
 about = "The superfile file manager"
 suits = ["desktop", "laptop", "vm", "server"]
 files = [".config/superfile", ".config/zsh/pieces/superfile.zsh"]
 needs = { spf = "superfile" }
+restart = "Open a new terminal window"
 
 [piece.info]
 about = "A summary of the machine with fastfetch"
@@ -70,6 +119,7 @@ screen = true
 found = "ksshaskpass"
 files = [".config/environment.d/git_askpass.conf", ".config/environment.d/ssh_askpass.conf"]
 needs = { ksshaskpass = "ksshaskpass" }
+restart = "Sign out and in again"
 
 [piece.azure]
 about = "Completion for the Azure command line"
@@ -78,6 +128,8 @@ found = "az"
 files = [".config/zsh/pieces/completion-az.zsh"]
 moved = { ".az.completion.zsh" = ".config/zsh/pieces/completion-az.zsh" }
 needs = { az = "azure-cli" }
+wants = ["shell"]
+restart = "Open a new terminal window"
 
 [piece.dotnet]
 about = "Completion for .NET"
@@ -86,6 +138,8 @@ found = "dotnet"
 files = [".config/zsh/pieces/completion-dotnet.zsh"]
 moved = { ".dotnet.completion.zsh" = ".config/zsh/pieces/completion-dotnet.zsh" }
 needs = { dotnet = "dotnet-sdk" }
+wants = ["shell"]
+restart = "Open a new terminal window"
 
 [piece.helm]
 about = "Completion for Helm"
@@ -94,6 +148,8 @@ found = "helm"
 files = [".config/zsh/pieces/completion-helm.zsh"]
 moved = { ".helm.completion.zsh" = ".config/zsh/pieces/completion-helm.zsh" }
 needs = { helm = "helm" }
+wants = ["shell"]
+restart = "Open a new terminal window"
 
 [piece.gaming]
 about = "The MangoHud overlay for games"
@@ -102,6 +158,7 @@ screen = true
 found = "mangohud"
 files = [".config/MangoHud"]
 needs = { mangohud = "mangohud" }
+restart = "Start the game again"
 
 [piece.video]
 about = "Export scripts for DaVinci Resolve"
@@ -110,3 +167,4 @@ screen = true
 found = "/opt/resolve/bin/resolve"
 files = [".local/share/DaVinciResolve"]
 needs = { ffmpeg = "ffmpeg" }
+restart = "Start DaVinci Resolve again"
