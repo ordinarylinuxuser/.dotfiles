@@ -3,17 +3,10 @@
 # shellcheck shell=bash
 
 # The list as it is now, one line each: the file, its kind, what was answered, and a note. The
-# kinds: ask is the owner's and differs, old has a new name, read is old and still in use, and
-# gone, update, new, and folder need no answer. The answers: take, keep, or - for none yet.
-
-# Colours by what they mean. Every one comes with a sign or a word.
-set_colours() {
-    if [ -n "${NO_COLOR:-}" ] || [ "${TERM:-dumb}" = dumb ]; then
-        GOOD='' WARN='' GOES='' TURN='' PLACE='' BOLD='' FAINT='' PLAIN=''
-    else
-        GOOD=$'\e[32m' WARN=$'\e[33m' GOES=$'\e[31m' TURN=$'\e[36m' PLACE=$'\e[35m' BOLD=$'\e[1m' FAINT=$'\e[2m' PLAIN=$'\e[0m'
-    fi
-}
+# kinds: ask is the owner's and differs, old has a new name, and read is old and still in use.
+# These need no answer: new and update, gone for one the setup has no more, turned for one that
+# becomes a folder, and folder and gonefolder for all the new or gone files of one folder. The
+# answers: take, keep, or - for none yet. The list of pieces has rows of the kind piece.
 
 list_rows() {
     local path kind answer note sign shown room=${DOTS_WIDTH:-70} width=0 row=0 notes=0
@@ -150,8 +143,8 @@ list_preview() {
         read) echo "${BOLD}Old name, but it may still be read here$PLAIN"; echo; while IFS= read -r note; do [[ $note != "$path, "* ]] || echo "${note#"$path, "}"; done < "$WORK/old-read" ;;
         gone) echo "${BOLD}Not part of your setup any more$PLAIN"; echo "Not changed since dots wrote it"; echo; show_text "$HOME/$path" ;;
         turned) echo "${BOLD}It becomes a folder in the shared setup$PLAIN"; echo "Not changed since dots wrote it, and saved first" ;;
-        gonefolder) echo "${BOLD}Not part of your setup any more$PLAIN"; echo "Not changed since dots wrote them"; echo; while IFS= read -r note; do [[ $note != "$path"* ]] || echo "$GOES-$PLAIN $note"; done < "$WORK/remove" ;;
-        folder) echo "${BOLD}New folder$PLAIN"; echo; while IFS= read -r note; do [[ $note != "$path"* ]] || echo "$GOOD+$PLAIN $note"; done < "$WORK/add" ;;
+        gonefolder) echo "${BOLD}Not part of your setup any more$PLAIN"; echo "Not changed since dots wrote them"; echo; while IFS= read -r note; do [[ $note != "$path"* ]] || echo "$GOES-$PLAIN $(clean "$note")"; done < "$WORK/remove" ;;
+        folder) echo "${BOLD}New folder$PLAIN"; echo; while IFS= read -r note; do [[ $note != "$path"* ]] || echo "$GOOD+$PLAIN $(clean "$note")"; done < "$WORK/add" ;;
         new)
             if [ -L "$WORK/shared/$path" ]; then echo "${BOLD}New link$PLAIN"; echo; echo "to $(leads_to "$WORK/shared/$path")"
             else echo "${BOLD}New file$PLAIN"; echo; show_text "$WORK/shared/$path"; fi
@@ -171,8 +164,6 @@ show_text() {
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     set -uo pipefail
     WORK=$DOTS_WORK
-    LOCAL=$HOME/.config/dotfiles/local
-    declare -A RECORDED LINKS EDITED
     # shellcheck source=lib/dots/common.sh
     source "${0%/*}/common.sh" || exit 1
     # shellcheck source=lib/dots/compare.sh
@@ -217,7 +208,7 @@ list_with_fzf() {
     # The first word names the list that the rows are from
     look=(--ansi --layout=reverse --height=100% --style=full --no-input --highlight-line --pointer='>' --gutter=' ' --marker='✓ ' --info=hidden
         --delimiter=$'\t' --with-nth 3.. --tabstop 1 --with-shell 'bash -c' --preview "bash \"\$DOTS_LIST\" preview {n} $1" --bind 'ctrl-d:preview-half-page-down,ctrl-u:preview-half-page-up')
-    if [ -n "${NO_COLOR:-}" ]; then look+=(--no-color); else
+    if [ -z "$PLAIN" ]; then look+=(--no-color); else
         look+=(--color 'fg:-1,bg:-1,fg+:-1:bold,bg+:-1,gutter:-1,hl:6,hl+:6:bold,pointer:6,marker:2,border:8,label:-1:bold,preview-label:6:bold,header:-1,footer:-1,info:8,prompt:6,query:-1,scrollbar:8,list-border:6,selected-fg:2')
     fi
     # Beside the list, or below it when that would be too narrow, also after the window changes

@@ -6,3 +6,4 @@ Held? is `Not yet tested`, `Yes`, `No`, or `Dropped`.
 
 | Date | Area | What happened | Who corrected | Change | Held? |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 | dotfiles | The menu was built, tested, and reviewed as plain questions with gum, then drawn anew with fzf after the owner tried it (#8 to #10). | The owner | Before a screen is built, the owner tries a small working one with real files. Pictures did not settle it, and a try-out did. | Not yet tested |

@@ -1,7 +1,7 @@
 # Every piece of the setup. The menu, the checks, and .chezmoiignore read this list, and nothing
 # else decides what a machine gets. A test fails when a file of home/ is in no piece, or in two.
 #
-# about        what it is for, in one line, with no comma, since the menu cannot show one
+# about        what it is for, in one line, with no | and no tab, which part the fields of a row
 # files        its files or whole folders, as paths in the home folder
 # suits        the kinds of machine it is suggested for: desktop laptop vm server
 # screen       true: never offered on a machine without a screen

@@ -6,7 +6,7 @@ The order every area's stories are built in, chunk by chunk. How it is made, and
 
 | Area | Stories | Frames | Architecture | Build |
 | --- | --- | --- | --- | --- |
-| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | In progress 2026-12-25: CH-03 waits on its first real run; next CH-04 |
+| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | In progress 2026-12-25: CH-03 done; next CH-04 |
 
 ## Chunks
 
@@ -16,9 +16,7 @@ None.
 
 ### Waiting
 
-| Chunk | Title | Who | Stories | Area | What it builds | Waits on | Likely new libraries | Status | Detail |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| CH-03 | Set-up menu with a preview | developer | DOT-05, DOT-06 | dotfiles | The menu, its guesses, saved choices, the preview, and a saved copy before each change | CH-01 | fzf (D-ST-006) | Waiting | Built 2026-12-25. Left: the owner's first run on the virtual machine, after a snapshot |
+None.
 
 ### Not started
 
@@ -31,9 +29,9 @@ In build order, checked against the architecture on 2026-12-25. CH-05 and CH-06 
 | CH-06 | Safe updates and saved copies | developer | DOT-09, DOT-19 | dotfiles | An update that never damages a live file, bringing saved files back, and removing the whole setup | CH-04 | None | Not started |
 | CH-07 | Health check and a shell that always opens | developer | DOT-13, DOT-18 | dotfiles | One pass or fail check, a plain shell when config is broken, and a measured start | CH-05, CH-06 | None | Not started |
 | CH-08 | Sharing with a private check | developer | DOT-03, DOT-04 | dotfiles | One command from a local change to a pull request, and a check that stops private details | CH-07 | gitleaks, on each machine and on GitHub | Not started |
-| CH-09 | Bring in the existing machines | developer | DOT-10 | dotfiles | A guided move of each machine onto the new setup, one at a time | CH-08 | None | Not started |
 | CH-10 | Catalogue of pieces | developer | DOT-17 | dotfiles | Every piece with its state and the owner's decision, and new pieces from config found here | CH-08 | None | Not started |
 | CH-11 | Editor and add-on versions | developer | DOT-14, DOT-20 | dotfiles | An editor that opens ready to type, and the same add-on versions everywhere | CH-10 | Editor add-ons, each asked about | Not started |
 | CH-12 | Find any shortcut | developer | DOT-11 | dotfiles | One searchable list of the keys and short commands in every terminal tool | CH-02, CH-11 | None | Not started |
 | CH-13 | One look everywhere | developer | DOT-12 | dotfiles | One theme choice that every terminal tool follows | CH-02, CH-11 | Theme files or a prompt program | Not started |
+| CH-09 | Bring in the existing machines | developer | DOT-10 | dotfiles | A guided move of each machine onto the new setup, one at a time | CH-08, CH-12, CH-13 | None | Not started |
 | CH-14 | Helpers and app settings | developer | DOT-15, DOT-16 | dotfiles | A list that runs the helper scripts, and app presets that travel without app clutter | CH-09, CH-10 | A command runner, if chosen | Not started |

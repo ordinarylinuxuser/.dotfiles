@@ -4,6 +4,7 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-026 | 2026-12-25 | CH-09, which moves the existing machines over, comes after CH-13. Only CH-14 follows it. | All that can be tried on the virtual machine is finished before a machine in daily use changes. CH-14 needs the desktop. | active |
 | D-DOT-025 | 2026-12-25 | Every file that would change is one row in one list, with its difference beside it. The owner answers there, and a file without an answer stays theirs. | One question after another read like a book, and gave no overview with many files. | active |
 | D-DOT-024 | 2026-12-25 | dots offers to save and remove files under names the setup had before, once nothing here reads them. A file that is still read stays and is named. | Desktop and server hold the same leftovers, and a file nobody reads looks as if it still counts. | active |
 | D-DOT-023 | 2026-12-25 | dots shows a difference as a coloured list of what taking the shared file would do: + comes, - goes, as in git and chezmoi. | It works in any terminal and over SSH. Side by side in Neovim needs a wide window and Neovim on every machine. | active |
