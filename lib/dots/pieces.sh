@@ -118,7 +118,7 @@ guess() {
     # On a machine that was set up before, a piece it has not been asked about comes first, or
     # first under the one it needs. One
     # that was a part of another is no news: the owner was asked about that one.
-    [ -f "$CONFIG" ] || return 0
+    [ -s "$WORK/chosen" ] || return 0
     for name in "${OFFERED[@]}"; do
         if [[ -z ${WAS_IN[$name]} && $ASKED != *" $name "* && $chosen != *" $name "* ]]; then NEW[$name]=yes; else later+=("$name"); fi
     done
@@ -205,7 +205,7 @@ menu() {
     ready_to_change
     load_programs || fail "cannot tell which programs are here; nothing was changed"
     pretty || say_unsure "${OFFERED[@]}"
-    if [ ! -f "$CONFIG" ]; then
+    if [ ! -s "$WORK/chosen" ]; then
         for name in "${OFFERED[@]}"; do [ -z "${SUGGESTED[$name]-}" ] || saved+=("$name"); done
         pretty || echo "The pieces that suit it are ticked. Change what you like: nothing happens before you say yes."
     fi
@@ -230,7 +230,7 @@ apply_again() {
     done
     [ ${#saved[@]} -gt 0 ] || fail "none of the pieces chosen here is left, so nothing was changed. Run dots to choose."
     guess "${saved[@]}"
-    show_behind
+    [ -n "$NEWEST" ] || [ $ASKED_ALREADY = yes ] || show_behind
     ready_to_change
     put_in_place "${saved[@]}" || code=$?
     say_new

@@ -36,11 +36,15 @@ run_case() {
 }
 
 mapfile -t cases < <(if [ $# -gt 0 ]; then printf '%s\n' "$@"; else grep -oh '^case_[a-z_]*' tests/dots/cases/*.sh; fi)
+# Those that measure time run by themselves afterwards, since the others would slow them down
+timed=()
 for name in "${cases[@]}"; do
+    case $name in *quick* | *many_copies*) timed+=("$name"); continue ;; esac
     while [ "$(jobs -rp | wc -l)" -ge "$(nproc)" ]; do wait -n; done
     run_case "$name" &
 done
 wait
+for name in "${timed[@]}"; do run_case "$name"; done
 
 passed=0 failed=0 skipped=0
 for name in "${cases[@]}"; do

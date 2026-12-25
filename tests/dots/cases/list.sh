@@ -2,9 +2,6 @@
 # shellcheck shell=bash
 
 # D-ST-006: the list with a live preview, drawn by the real fzf
-in_list() { command -v fzf >/dev/null || skip "fzf is not installed"; open_dots w "$@"; }
-key() { press w "$1"; until_shows w "$2"; } # a key, and what shows that it was taken
-go_to() { local _; for _ in $(seq 40); do [[ $(screen w) =~ '>'[^$'\n']*"$1" ]] && return; press w Down; sleep 0.15; done; die "never got to $1: $(screen w)"; }
 case_the_list() { # from the pieces to the end
     new_machine server; write ~/.zshrc 'source ~/.aliases.zsh' mine; write ~/.bash_profile keep-me; write ~/.aliases.zsh 'alias work=1'; in_list 130 34
     until_shows w 'What do you want on this server'; until_shows w '✓ info'; go_to 'info '; until_shows w 'A summary of the machine'; press w Space; sleep 0.4; press w Enter
@@ -16,7 +13,7 @@ case_the_list() { # from the pieces to the end
 case_the_list_for_all_at_once() {
     old_files; write ~/.zshrc 'source ~/.aliases.zsh'; write ~/.bash_profile mine; in_list 80 24 apply; until_shows w '4 to decide'; key a 'all decided'; key m '4 mine'; key a '2 remove'; press w Escape; until_shows w 'ended with 1'; [ "$(cat ~/.bash_profile)" = mine ] || die "Esc went ahead"
     # Without an answer everything stays, and an old file that a kept file reads is not removed
-    driver kill-server; sleep 0.3; in_list 80 24 apply; until_shows w '4 to decide'; go_to '.aliases.zsh'; key Space '✗ remove .aliases.zsh'; press w Enter; until_shows w 'Go ahead?'; out=$(said w); says "$out" '.aliases.zsh, named in ~/.zshrc'; says "$out" '2 kept as yours'; says "$out" '2 of these had no answer'; says "$out" $'1 old, and left where they are\n      .fzf.conf.zsh'; says_not "$out" 'old, removed'; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ -f ~/.aliases.zsh ] && [ "$(cat ~/.bash_profile)" = mine ] || die "something of the owner's changed"
+    again; in_list 80 24 apply; until_shows w '4 to decide'; go_to '.aliases.zsh'; key Space '✗ remove .aliases.zsh'; press w Enter; until_shows w 'Go ahead?'; out=$(said w); says "$out" '.aliases.zsh, named in ~/.zshrc'; says "$out" '2 kept as yours'; says "$out" '2 of these had no answer'; says "$out" $'1 old, and left where they are\n      .fzf.conf.zsh'; says_not "$out" 'old, removed'; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ -f ~/.aliases.zsh ] && [ "$(cat ~/.bash_profile)" = mine ] || die "something of the owner's changed"
 }
 case_the_list_with_many_files() { # it scrolls, finds by name, and folds folders
     new_machine server; for n in $(seq 120); do write "$WORK/home/dot_config/fastfetch/many/f$n" shared; mkdir -p ~/.config/fastfetch/many; echo mine > ~/.config/fastfetch/many/f$n; done; commit many; git -C "$DOTFILES" pull -q; choose '"info", "files"'; in_list 100 24 apply; until_shows w '120 to decide'
@@ -49,19 +46,19 @@ case_names_that_are_easy_to_misread() {
 case_the_list_keeps_what_the_plan_settled() { # ERR-026: a file of dots that becomes a folder
     new_machine server; write $WORK/home/dot_config/fastfetch/thing a; commit file; git -C "$DOTFILES" pull -q; choose '"info"'; quietly >/dev/null; rm $WORK/home/dot_config/fastfetch/thing; write $WORK/home/dot_config/fastfetch/thing/inner b; commit folder; git -C "$DOTFILES" pull -q
     in_list 130 34 apply; until_shows w 'becomes a folder'; press w Enter; until_shows w 'Go ahead?'; echo more >> ~/.config/fastfetch/thing; answer w 'Go ahead?' y; until_shows w 'ended with 1'; grep -q more ~/.config/fastfetch/thing || die 'the edit went'
-    printf 'a\n' > ~/.config/fastfetch/thing; driver kill-server; sleep 0.3; in_list 130 34 apply; until_shows w 'becomes a folder'; echo more >> ~/.config/fastfetch/thing; press w Enter; until_shows w 'ended with 1'; says "$(said w)" 'changed in the meantime'
-    printf 'a\n' > ~/.config/fastfetch/thing; driver kill-server; sleep 0.3; in_list 130 34 apply; until_shows w 'becomes a folder'; press w Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(cat ~/.config/fastfetch/thing/inner)" = b ] || die "it did not arrive"
+    printf 'a\n' > ~/.config/fastfetch/thing; again; in_list 130 34 apply; until_shows w 'becomes a folder'; echo more >> ~/.config/fastfetch/thing; press w Enter; until_shows w 'ended with 1'; says "$(said w)" 'changed in the meantime'
+    printf 'a\n' > ~/.config/fastfetch/thing; again; in_list 130 34 apply; until_shows w 'becomes a folder'; press w Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(cat ~/.config/fastfetch/thing/inner)" = b ] || die "it did not arrive"
 }
 case_an_edit_while_the_list_is_open() {
     old_files; write ~/.zshrc mine; in_list 130 34 apply; until_shows w '3 to decide'; key a 'all decided'; echo more >> ~/.zshrc; press w Enter; until_shows w 'ended with 1'; says "$(said w)" '.zshrc changed in the meantime'; [ "$(cat ~/.zshrc)" = $'mine\nmore' ] && [ -f ~/.aliases.zsh ] || die "it went on"
 }
 case_only_the_choice_changes() {
     new_machine server; choose '"info", "files"'; quietly >/dev/null; choose '"files", "info"'; in_list 100 24; until_shows w '✓ info'; press w Enter; until_shows w 'ended with 0'; says "$(said w)" 'Nothing had to change'; says "$(cat ~/.config/dotfiles/chezmoi.toml)" 'pieces = ["files", "info"]'
-    choose '"info"'; driver kill-server; sleep 0.3; in_list 100 24; until_shows w '✓ info'; go_to 'files '; key Space '✓ files'; press w Enter; answer w 'Only the choice of pieces changes. Go ahead?' y; says "$(said w)" 'Pieces on  files'; until_shows w 'ended with 0'; says "$(grep '^pieces' ~/.config/dotfiles/chezmoi.toml)" '"files"'
+    choose '"info"'; again; in_list 100 24; until_shows w '✓ info'; go_to 'files '; key Space '✓ files'; press w Enter; answer w 'Only the choice of pieces changes. Go ahead?' y; says "$(said w)" 'Pieces on  files'; until_shows w 'ended with 0'; says "$(grep '^pieces' ~/.config/dotfiles/chezmoi.toml)" '"files"'
 }
 case_names_cannot_draw() { # in the summary, just before the yes
     old_files; mkdir ~/.zsh; echo 'source ~/.aliases.zsh' > ~/.zsh/$'evil\e]0;PWNED\a\e[2J.zsh'; in_list 100 24 apply; until_shows w '● stays'; press w Enter; until_shows w 'Go ahead?'; says "$(screen w)" 'named in ~/.zsh/evil?]0;PWNED??[2J.zsh'; says_not "$(driver display -p -t w '#{pane_title}')" PWNED; answer w 'Go ahead?' l; until_true '[[ $(said w) == *"Will be added:"* ]]'; says_not "$(said w)" '[1m'
-    driver kill-server; sleep 0.3; rm -r ~/.zsh; mkdir ~/.zsh; echo 'source ~/.aliases.zsh' > ~/.zsh/$'a\nb.zsh'; says "$(quietly)" 'not every folder'
+    again; rm -r ~/.zsh; mkdir ~/.zsh; echo 'source ~/.aliases.zsh' > ~/.zsh/$'a\nb.zsh'; says "$(quietly)" 'not every folder'
 }
 # Names and texts cannot run a command or draw on the screen, and the owner's settings of fzf are left out
 case_odd_things_in_the_list() {
@@ -103,4 +100,4 @@ case_the_terminal_stays_as_it_was() {
 }
 case_only_enter_slowly() { only_enter 0.15; }
 case_only_enter_quickly() { only_enter 0.04; }
-case_the_list_in_a_low_window() { new_machine desktop; in_list 60 15; until_shows w '✓ editor'; says "$(screen w)" 'Space tick'; says "$(screen w)" 'What do you want on this desktop?'; press w Escape; until_shows w 'ended with 1'; driver kill-server; sleep 0.3; in_list 60 11; until_shows w 'Enter to go on'; }
+case_the_list_in_a_low_window() { new_machine desktop; in_list 60 15; until_shows w '✓ editor'; says "$(screen w)" 'Space tick'; says "$(screen w)" 'What do you want on this desktop?'; press w Escape; until_shows w 'ended with 1'; again; in_list 60 11; until_shows w 'Enter to go on'; }

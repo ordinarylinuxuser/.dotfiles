@@ -4,6 +4,8 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-031 | 2026-12-25 | The list of an update starts with a row for what is new: the title of each change since this machine's version. | The files say what changes, and the titles say why. | active |
+| D-DOT-030 | 2026-12-25 | dots restore shows each saved copy with its files under it, and what bringing one back would change. What is there now is saved first. | The same list as the pieces and the files, so there is one way of working to learn. | active |
 | D-DOT-029 | 2026-12-25 | After a yes, dots installs missing programs with pacman, and those from the AUR with yay or paru. Both commands are shown first. | One run gives a working machine. AUR packages come from strangers, and those tools show each one before it is built. | active |
 | D-DOT-028 | 2026-12-25 | The menu shows the pieces as a tree: a piece stands under the one it needs. One that is on but cannot work says why, and is not turned off. | What breaks is seen at the tick itself, and nothing has to be ticked again after a change of mind. | active |
 | D-DOT-027 | 2026-12-25 | The shell is five pieces: shell (basics), shell-addons (oh-my-zsh), search (fzf), jump (zoxide), and node (nvm). A machine with shell on starts with all five on. | A machine can leave out what it does not need, such as a server without Node, and nothing changes for one already set up. | active |

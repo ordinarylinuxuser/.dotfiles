@@ -6,7 +6,6 @@ change_pieces() { # the numbers of the pieces named, in the plain menu
     asks w; until_shows w 'Enter to go on'; for name in "$@"; do n=$(screen w | sed -nE "s/.*\] +([0-9]+) ([├└] )?$name .*/\1/p" | tail -n 1); [ -n "$n" ] || die "no $name in the menu: $(screen w)"; answer w 'q to stop' "$n"; sleep 0.4; done; press w '' Enter
 }
 chosen_now() { grep '^pieces' ~/.config/dotfiles/chezmoi.toml; }
-again() { driver kill-server 2>/dev/null; sleep 0.3; }
 case_one_piece_off() { # DOT-07.1, .3, .4
     new_machine server; choose '"shell", "shell-addons", "search", "jump", "info"'; quietly >/dev/null; before=$(picture | grep -v "$DOTFILES\|\.local/\|chezmoi.toml\|zoxide\| d ")
     change_pieces jump; until_shows w 'Go ahead?'; out=$(said w); says "$out" 'Pieces off jump'; says "$out" $'removed\n      .config/zsh/pieces/zoxide.zsh'; answer w 'Go ahead?' y; until_shows w 'ended with 0'; says "$(said w)" $'To see the change:\n  Open a new terminal window'
@@ -16,18 +15,19 @@ case_one_piece_off() { # DOT-07.1, .3, .4
 case_what_was_before_comes_back() { # DOT-07.2
     new_machine desktop; mkdir -p ~/.config/alacritty; write ~/.config/alacritty/alacritty.toml '# mine from before'; choose '"terminal", "info"'; asks w apply; answer w 'q stop' t; answer w 'Go ahead?' y; until_shows w 'ended with 0'
     again; echo '# newer' >> $WORK/home/dot_config/alacritty/alacritty.toml; commit newer; git -C "$DOTFILES" pull -q; quietly >/dev/null; sleep 1; change_pieces terminal; answer w 'Go ahead?' y; until_shows w 'ended with 0'; out=$(said w | tr -d '\n'); says "$out" 'What you had before is still saved'; [ ! -e ~/.config/alacritty ] || die "it is still there"
-    command=$(grep -aoE 'tar -xkf [^ ]+ +-C ~ [^ ]+toml' <<< "$out"); [ -n "$command" ] || die "no command: $out"; bash -c "$command"; [ "$(cat ~/.config/alacritty/alacritty.toml)" = '# mine from before' ] || die "not what was there"
+    command=$(grep -aoE 'dots restore --from [^ ]+ +[^ ]+toml' <<< "$out"); [ -n "$command" ] || die "no command: $out"; run_it "$command"; [ "$(cat ~/.config/alacritty/alacritty.toml)" = '# mine from before' ] || die "not what was there"
 }
 # The copy that is named is the owner's, whatever was saved since: off, on, an update, and off
-bring_back() { grep -aoE 'tar -xkf .* -C ~ .*' <<< "$1"; }
+bring_back() { grep -aoE 'dots restore --from .*' <<< "$1"; }
+run_it() { local words; eval "words=(${1#dots })"; again; asks w "${words[@]}"; answer w 'Go ahead?' y; until_shows w 'ended with 0'; }
 case_only_what_was_mine_is_offered() {
     new_machine desktop; mkdir -p ~/.config/alacritty ~/scripts; echo mine > ~/.config/alacritty/alacritty.toml; echo mine > ~/scripts/"my 'own' \$(touch hacked).sh"; choose '"terminal", "helpers", "info"'
     asks w apply; answer w 'q stop' T; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ -L ~/scripts ] || die "not set up"; [ "$(sort "$(backups).yours")" = $'.config/alacritty/alacritty.toml\nscripts' ] || die "noted: $(cat "$(backups).yours")"
     choose '"info"'; sleep 1; out=$(quietly); says "$out" "$(bring_back "$out")"; [ -n "$(bring_back "$out")" ] || die "nothing is offered: $out"
     sleep 1; choose '"terminal", "helpers", "info"'; quietly >/dev/null; echo '# newer' >> $WORK/home/dot_config/alacritty/alacritty.toml; commit newer; git -C "$DOTFILES" pull -q; quietly >/dev/null; sleep 1; choose '"info"'; out=$(quietly); [ "$(bring_back "$out" | wc -l)" = 1 ] || die "$out"
-    (cd / && bash -c "$(bring_back "$out")") || die "the command fails"; [ "$(cat ~/.config/alacritty/alacritty.toml)" = mine ] && [ "$(cat ~/scripts/my*)" = mine ] && [ ! -L ~/scripts ] || die "not what was mine"; [ -z "$(find / -name hacked 2>/dev/null)" ] || die "a name ran as a command"
-    # Run again, it takes nothing away from a file that came since
-    echo newest > ~/.config/alacritty/alacritty.toml; bash -c "$(bring_back "$out")" 2>/dev/null; [ "$(cat ~/.config/alacritty/alacritty.toml)" = newest ] || die "it replaced a file"
+    run_it "$(bring_back "$out")"; [ "$(cat ~/.config/alacritty/alacritty.toml)" = mine ] && [ "$(cat ~/scripts/my*)" = mine ] && [ ! -L ~/scripts ] || die "not what was mine"; [ -z "$(find / -name hacked 2>/dev/null)" ] || die "a name ran as a command"
+    # Run again, it saves a file that came since
+    echo newest > ~/.config/alacritty/alacritty.toml; sleep 1; run_it "$(bring_back "$out")"; [ "$(saved .config/alacritty/alacritty.toml)" = newest ] || die "a file is lost"
 }
 case_nothing_of_mine_nothing_offered() {
     new_machine desktop; for _ in 1 2; do choose '"terminal", "helpers", "info"'; quietly >/dev/null; sleep 1; choose '"info"'; out=$(quietly); says_not "$out" 'What you had before'; sleep 1; done

@@ -2,17 +2,8 @@
 # down what they were given: the real ones are never run. Read by cases.sh.
 # shellcheck shell=bash
 
-# A shared setup whose pieces need programs that no computer has. The stand-ins install them.
-made_up_needs() {
-    sed -i -e '/^better_with = { bat = "bat" }$/d' -e 's/^programs = { fastfetch = .*/programs = { x-info = "x-info" }\nbetter_with = { x-extra = "x-extra" }/' -e 's/^programs = { spf = .*/programs = { x-files = "x-files (AUR)" }/' "$WORK/home/.chezmoidata/pieces.toml"
-    commit needs; git -C "$DOTFILES" pull -q
-    printf '%s\n' 'fzf 0.76.0-1' 'tmux 3.8-1' > /tmp/packages; : > /tmp/ran
-    fake sudo 'echo "sudo $*" >> /tmp/ran; exec "$@"'
-    fake pacman 'if [ "$1" = -Q ]; then cat /tmp/packages; exit; fi; echo "pacman $*" >> /tmp/ran; [ ! -e /tmp/broken ] || exit 1; shift 2; for p; do printf "#!/bin/sh\n" > /tmp/fake/$p; chmod +x /tmp/fake/$p; done'
-    fake yay 'echo "yay $*" >> /tmp/ran; [ ! -e /tmp/broken ] || exit 1; shift 2; for p; do printf "#!/bin/sh\n" > /tmp/fake/$p; chmod +x /tmp/fake/$p; done'
-}
 with_install() { LIST_ENV="DOTS_PLAIN=yes DOTS_INSTALL=yes"; open_dots w 150 60 apply; LIST_ENV=''; }
-again_with_install() { driver kill-server; sleep 0.3; with_install; }
+again_with_install() { again; with_install; }
 case_installing_after_a_yes() {
     new_machine server; made_up_needs; choose '"info", "files"'; with_install; answer w 'Go ahead?' y; until_shows w 'Install?'; out=$(said w)
     says "$out" 'x-info, for info'; says "$out" 'x-files (AUR), for files'; says "$out" 'sudo pacman -S --needed x-info'; says "$out" 'yay -S --needed x-files'; says "$out" 'x-extra, for info'
@@ -79,13 +70,13 @@ case_ctrl_c_while_installing() { # it ends the installing, also when the program
     new_machine server; made_up_needs; for tool in sudo pacman; do
         [ $tool = sudo ] && fake sudo 'echo "sudo $*" >> /tmp/ran; trap "exit 1" INT; echo asking; sleep 20 & wait' || { fake sudo 'exec "$@"'; fake pacman 'if [ "$1" = -Q ]; then cat /tmp/packages; exit; fi; echo "pacman $*" >> /tmp/ran; trap "exit 0" INT; echo asking; sleep 20 & wait'; }
         : > /tmp/ran; choose '"info", "files"'; with_install; until_true '[[ $(said w) == *"Go ahead?"* || $(said w) == *"Install?"* ]]'; [[ $(said w) == *'Install?'* ]] || press w y Enter; until_shows w 'Install?'; press w a Enter; until_shows w asking; press w C-c; until_shows w 'ended with 0'; out=$(said w)
-        [ "$(wc -l < /tmp/ran)" = 1 ] || die "it went on after Ctrl-C: $(cat /tmp/ran)"; says "$out" 'So this was not run:  yay'; says "$out" 'info: no x-info'; driver kill-server; sleep 0.3
+        [ "$(wc -l < /tmp/ran)" = 1 ] || die "it went on after Ctrl-C: $(cat /tmp/ran)"; says "$out" 'So this was not run:  yay'; says "$out" 'info: no x-info'; again
     done
 }
 case_only_what_can_run_is_offered() { # no y that does nothing
     new_machine server; made_up_needs; most_programs yay paru; rm /tmp/fake/yay
     LIST_ENV="DOTS_PLAIN=yes DOTS_INSTALL=yes PATH=/tmp/fake:/tmp/most"; choose '"files"'; open_dots w 150 60 apply; answer w 'Go ahead?' y; until_shows w 'ended with 0'; out=$(said w); says "$out" 'yay or paru is needed: x-files'; says "$out" 'Nothing was installed.'; says_not "$out" 'Install?'
-    driver kill-server; sleep 0.3; fake x-info :; choose '"files", "info"'; open_dots w 150 60 apply; answer w 'Go ahead?' y; until_shows w 'Install?'; until_shows w 'a all of them'; says_not "$(said w)" 'y the needed'; press w y Enter; until_shows w 'ended with 0'; says "$(said w)" 'Nothing was installed.'; [ ! -s /tmp/ran ] || die "ran: $(cat /tmp/ran)"
+    again; fake x-info :; choose '"files", "info"'; open_dots w 150 60 apply; answer w 'Go ahead?' y; until_shows w 'Install?'; until_shows w 'a all of them'; says_not "$(said w)" 'y the needed'; press w y Enter; until_shows w 'ended with 0'; says "$(said w)" 'Nothing was installed.'; [ ! -s /tmp/ran ] || die "ran: $(cat /tmp/ran)"
 }
 case_pacman_cannot_say_the_versions() { # ERR-023: no answer is not "new enough"
     new_machine server; made_up_needs; choose '"sessions"'; quietly >/dev/null 2>&1; fake vercmp 'exit 1'; says "$(dots status)" 'pacman could not say'; rm /tmp/fake/vercmp; says_not "$(dots status)" 'could not say'; fake pacman 'exit 1'; for out in "$(dots status)" "$(quietly 2>&1)"; do says "$out" 'pacman could not say'; says "$out" 'tmux'; done

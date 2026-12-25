@@ -2,22 +2,46 @@
 # Read by bin/dots.
 # shellcheck shell=bash
 
-# Steps 1 and 2, before any question. Nothing is changed when one of them fails.
-ready_to_change() {
-    local place dirty branch
+# Step 1. Nothing is changed when it fails.
+lock_home() {
+    local place
     # The home folder itself is the lock, so that two checkouts cannot change it at once, and
     # nothing is made in it before the yes
     exec 8< "$HOME" || fail "cannot read $HOME; nothing was changed"
     flock -n 8 || fail "dots is already changing this machine in another window"
     # Private files would become public there
     ! place=$(inside_a_checkout) || fail "$place Make the linked folder a real one first; nothing was changed"
-    branch=$(git -C "$REPO" symbolic-ref --quiet --short HEAD)
-    [ "$branch" = master ] || fail "$REPO is on ${branch:-no branch}, not master, so nothing was changed"
+}
+# Step 2, before any question. Nothing is changed when it fails.
+ready_to_change() {
+    local dirty branch
+    lock_home
+    branch=$(git -C "$CHECKOUT" symbolic-ref --quiet --short HEAD)
+    say_cut_off
+    keep_for_jobs
+    [ "$branch" = master ] || fail "$CHECKOUT is on ${branch:-no branch}, not master, so nothing was changed"
     if [ -L "$LOCAL/leave-out" ] && [ ! -e "$LOCAL/leave-out" ]; then fail "$LOCAL/leave-out leads nowhere, so nothing was changed"; fi
     # Asked in full, whatever the owner's git hides
-    dirty=$(git -C "$REPO" status --porcelain --untracked-files=all --ignored -- home bin lib .chezmoiroot) || fail "git cannot read $REPO, so nothing was changed"
-    [ -z "$dirty" ] || fail "$REPO has changes that are not shared, so nothing was changed:"$'\n'"$dirty"
+    kept_in_clone
+    dirty=$(git -C "$CHECKOUT" status --porcelain --untracked-files=all --ignored -- home bin lib .chezmoiroot "${KEPT[@]/#/:(exclude,literal)}") || fail "git cannot read $CHECKOUT, so nothing was changed"
+    [ -z "$dirty" ] || fail "$CHECKOUT has changes that are not shared, so nothing was changed:"$'\n'"$dirty"
 }
+
+# A run that changes something leaves a note until it is done, so that the next one can say that
+# it was stopped. The kinds: setup, for the menu, dots apply, and dots update, then restore and
+# remove. The note of a restore names the files.
+note_start() { (umask 077 && printf '%s\n' "${2:-}" > "$STATE/unfinished-$1.part" && mv -- "$STATE/unfinished-$1.part" "$STATE/unfinished-$1"); }
+note_end() {
+    local kind
+    for kind in "$@"; do rm -f -- "${STATE:?}/unfinished-$kind"; done
+}
+was_stopped() { [ -e "$STATE/unfinished-$1" ]; }
+say_stopped() {
+    ! was_stopped setup || printf '  %s!%s The last set-up was stopped before it was done.\n\n' "$WARN" "$PLAIN"
+    ! was_stopped remove || printf '  %s!%s The last dots remove was stopped before it was done.\n\n' "$WARN" "$PLAIN"
+}
+# How to start dots here, also once its link is gone
+dots_name() { if [ -x "$HOME/.local/bin/dots" ]; then echo dots; else echo "${CHECKOUT/#"$HOME"/\~}/bin/dots"; fi; }
 
 # The checksum of a file, or of where a link leads, as chezmoi's record has it
 checksum() {
@@ -103,105 +127,6 @@ all_but_pieces() {
         [ -n "$data" ] && [ -n "$rest" ] && printf '%s\n' "$data" "$rest"
 }
 
-# Asks about one file that is in the way or was changed here. Prints take, keep, take-all,
-# keep-all, or stop.
-ask_about() {
-    local path=$1 why=$2 answer
-    while true; do
-        forget_typed
-        printf '%s %s\n  d see the difference, t take the shared one and save mine, k keep mine,\n  T take for all left, K keep for all left, q stop: ' "$BOLD$(clean "$path")$PLAIN" "$why" > /dev/tty
-        read -r answer < /dev/tty || answer=q
-        case $answer in
-            d) show_diffs "$path" 2>&1 | readable | in_colour | in_pages ;;
-            t) echo take; return ;;
-            k) echo keep; return ;;
-            T) echo take-all; return ;;
-            K) echo keep-all; return ;;
-            q) echo stop; return ;;
-        esac
-    done
-}
-
-# The last question. Only a typed y or yes goes ahead, so that no key pressed too early, and no
-# text pasted by accident, can say it. That is also why it is not a list to choose from.
-ask_to_go_ahead() {
-    local answer total question
-    total=$(($(count add) + $(count update) + $(count take) + $(count remove) + $(count tidy)))
-    case $total in
-        0) question="Only the choice of pieces changes." ;;
-        1) question="1 file to change." ;;
-        *) question="$total files to change." ;;
-    esac
-    while true; do
-        say_check
-        forget_typed
-        printf '%s%s Go ahead?%s   %sy%s yes   %sl%s list all   %sEnter%s stops: ' "$BOLD" "$question" "$PLAIN" "$TURN" "$PLAIN" "$TURN" "$PLAIN" "$TURN" "$PLAIN" > /dev/tty
-        read -r answer < /dev/tty || return 1
-        case $answer in
-            l)
-                {
-                    say_list "Will be added:" "$WORK/add"
-                    say_list "Will be updated:" "$WORK/update"
-                    say_list "Will be replaced, with yours saved first:" "$WORK/take"
-                    say_list "Will be removed:" "$WORK/remove"
-                    say_list "Will be removed, with yours saved first:" "$WORK/tidy"
-                    say_list "Stays as it is:" "$WORK/leave"
-                } | in_pages
-                ;;
-            [yY] | [yY][eE][sS]) return 0 ;;
-            *) return 1 ;;
-        esac
-    done
-}
-
-# What the yes is for. The files that are the owner's now are named, as far as they fit.
-say_check() {
-    printf '\n%s\n\n' "$(list_steps 3)"
-    [ -z "$TURNED_ON" ] || printf '  %sPieces on %s%s\n' "$BOLD" "$PLAIN" "$TURNED_ON"
-    [ -z "$TURNED_OFF" ] || printf '  %sPieces off%s%s\n' "$BOLD" "$PLAIN" "$TURNED_OFF"
-    [ -z "$TURNED_ON$TURNED_OFF" ] || echo
-    say_list "$WARN!$PLAIN$BOLD Pieces that need another one:" "$WORK/unmet"
-    say_part "$GOOD+" add "new"
-    say_part "$PLACE~" update "updated"
-    say_part "$WARN!" take "replaced by the shared one" names
-    say_part "$GOES✗" remove "not part of your setup any more, removed" names
-    say_part "$GOES✗" tidy "old, removed" names
-    say_part "$TURN●" leave "kept as yours" names
-    say_part "$TURN●" old-left "old, and left where they are" names
-    [ ! -s "$WORK/unanswered" ] || printf '  %s?%s %s of these had no answer\n\n' "$WARN" "$PLAIN" "$(count unanswered)"
-    ! pretty || say_list "Old files that stay, since they may still be read:" "$WORK/old-read"
-    [ ! -s "$WORK/take" ] && [ ! -s "$WORK/remove" ] && [ ! -s "$WORK/tidy" ] || printf '  Yours are saved first, in %s\n\n' "${BACKUPS/#"$HOME"/\~}"
-}
-say_part() { # a sign, a list, what happens to it, and whether to name the files
-    local path number=0
-    [ -s "$WORK/$2" ] || return 0
-    printf '  %s %s%s %s\n' "$1" "$(count "$2")" "$PLAIN" "$3"
-    if [ "${4:-}" = names ]; then
-        while IFS= read -r path; do
-            number=$((number + 1))
-            [ $number -le 8 ] || continue
-            printf '      %s\n' "${path//$UNSAFE/?}"
-        done < "$WORK/$2"
-        [ $number -le 8 ] || printf '      and %s more, which l lists\n' $((number - 8))
-    fi
-    echo
-}
-
-# A list for the preview: a folder with many files is one line, and l shows them all
-say_short() {
-    [ -s "$2" ] || return 0
-    echo "$1"
-    awk -F / '
-        { line[NR] = $0; group[NR] = NF > 2 ? $1 "/" $2 : $0; size[group[NR]]++ }
-        END {
-            for (i = 1; i <= NR; i++) {
-                if (size[group[i]] <= 6) print "  " line[i]
-                else if (!(group[i] in told)) { told[group[i]]; print "  " group[i] "/ (" size[group[i]] " files)" }
-            }
-        }' "$2" | readable || fail "cannot show what would change, so nothing was changed"
-    echo
-}
-
 # Where the folder of a file really is, which a link can change
 real_folder() { local path=$HOME/$1; readlink -m -- "${path%/*}"; }
 
@@ -213,14 +138,15 @@ under_a_blocker() {
 
 # Step 3, the plan: what each file needs, in lists under $WORK
 make_plan() {
-    local kind path sum folder
+    local kind path sum
     local -A differs=() sums=()
-    empty settled unanswered old-left add update ask take leave remove remove-from same kept
+    empty settled unanswered old-left add update ask take leave same differing
     differences > "$WORK/differences.new" || fail "could not compare this machine with the shared setup; nothing was changed"
     mv -- "$WORK/differences.new" "$WORK/differences" || no_room
     [ ${#CHECKOUTS[@]} -eq 0 ] || fail "this machine is on the old layout, linked to ${CHECKOUTS[0]}. dots cannot move it over yet; nothing was changed"
     while IFS=$'\t' read -r kind path; do
         differs[$path]=1
+        note differing "$path"
         case $kind in
             missing) note add "$path" ;;
             waiting) note update "$path" ;;
@@ -256,13 +182,24 @@ make_plan() {
             fail "$path changed in the meantime, or cannot be compared, so nothing was changed. Run dots again."
         note same "$sum $path"
     done < "$WORK/managed"
-    # Files the setup has no more: ours to remove only when unchanged since they were noted
+    plan_removals
+}
+# Files the setup has no more: ours to remove only when unchanged since they were noted, and when
+# no job here uses them
+plan_removals() {
+    local path sum folder
+    empty remove remove-from kept closed
     leftovers > "$WORK/leftovers" || fail "could not list what is not part of the setup any more, so nothing was changed"
+    find_used leftovers
     while IFS= read -r path; do
-        [ -z "${differs[$path]-}" ] || continue
+        # One of the setup that was asked about is not left over
+        if listed "$path" differing || listed "$path" used-names; then continue; fi
         sum=
         if [ -L "$HOME/$path" ] || { [ -f "$HOME/$path" ] && [ -r "$HOME/$path" ]; }; then
             sum=$(checksum "$HOME/$path") || fail "$path cannot be compared, so nothing was changed"
+        elif [ -f "$HOME/$path" ]; then
+            note closed "$path"
+            continue
         fi
         if [ "$sum" = "${RECORDED[$HOME/$path]}" ]; then
             note remove "$path"
@@ -330,7 +267,7 @@ back_up() {
     local path file now list
     local -A ours=()
     empty to-save yours
-    for list in take remove tidy same; do
+    for list in take remove tidy update same; do
         while IFS= read -r path; do
             [ $list != same ] || path=${path#* } # there the checksum comes first
             if [ -e "$HOME/$path" ] || [ -L "$HOME/$path" ]; then note to-save "$path"; fi
@@ -345,8 +282,8 @@ back_up() {
     while IFS= read -r path; do
         [ -n "${ours[$path]-}" ] || { [ ! -e "$HOME/$path" ] && [ ! -L "$HOME/$path" ]; } || note yours "$path"
     done < "$WORK/to-look-at"
-    if (umask 077 && tar -cf "$file.part" -C "$HOME" --verbatim-files-from -T "$WORK/to-save") &&
-        holds_all "$file.part" && { [ ! -s "$WORK/yours" ] || (umask 077 && cp -- "$WORK/yours" "$file.yours"); } && mv -- "$file.part" "$file"; then
+    if (umask 077 && tar -cf "$file.part" -C "$HOME" --hard-dereference --verbatim-files-from -T "$WORK/to-save") &&
+        holds_all "$file.part" && (umask 077 && cp -- "$WORK/yours" "$file.yours") && mv -- "$file.part" "$file"; then
         SAVED=$file
         return 0
     fi
@@ -456,23 +393,27 @@ remove_files() {
 # that fails for another reason leads to the question and never past it.
 nothing_to_do() {
     [ ! -s "$WORK/add" ] && [ ! -s "$WORK/update" ] && [ ! -s "$WORK/remove" ] && [ ! -s "$WORK/take" ] && [ ! -s "$WORK/tidy" ] &&
-        [ -s "$1" ] && [ -z "$TURNED_ON" ] && [ -z "$TURNED_OFF" ]
+        [ -s "$1" ] && [ -z "$NEWEST" ] && [ -z "$TURNED_ON" ] && [ -z "$TURNED_OFF" ]
 }
 
 # All six steps, for the pieces named. ready_to_change has done the first two.
 put_in_place() {
-    local failed=0 saved_config config_was nothing=no
+    local failed=0 saved_config config_was nothing=no stopped=no undone=no choices=same
     saved_config=$(readlink -m "$CONFIG") && [[ $saved_config == /* ]] || fail "cannot tell where $CONFIG is, so nothing was changed"
     config_was=$(looks "$saved_config") || fail "cannot read $saved_config, so nothing was changed"
+    ! was_stopped setup || stopped=yes
+    ! was_stopped remove || undone=yes
     write_choices "$WORK/chezmoi.toml" "$saved_config" "$@"
     unmet "$@" > "$WORK/unmet" || no_room
     CONFIG=$WORK/chezmoi.toml
+    settle_stopped_restore
     make_plan
     if [ "$UNATTENDED" = no ] && pretty; then
         decide_in_list || { echo "Stopped. Nothing was changed."; return 1; }
         ! nothing_to_do "$saved_config" || say_list "Old files that may still be read here, so they stay:" "$WORK/old-read"
     else
         echo
+        [ -z "$NEWEST" ] || say_list "New in the shared setup:" "$WORK/news"
         say_short "Will be added:" "$WORK/add"
         say_short "Will be updated:" "$WORK/update"
         say_short "Will be removed, since it is not part of your setup any more:" "$WORK/remove"
@@ -497,12 +438,20 @@ put_in_place() {
     still_as_shown
     # Most of its lines are the owner's, who can have written one since
     [ "$(looks "$saved_config")" = "$config_was" ] || fail "$saved_config changed in the meantime, so nothing was changed. Run dots again."
-    # Saved before the files are written, so that a run that is stopped can be finished by the next
-    if ! cmp -s "$WORK/chezmoi.toml" "$saved_config" &&
-        ! (umask 077 && cp "$WORK/chezmoi.toml" "$saved_config.part" && mv -- "$saved_config.part" "$saved_config"); then
-        fail "could not save the choices, so nothing was changed"
+    # Saved before the files are written, so that a run that is stopped can be finished by the
+    # next. Written beside its place first, so that nothing has changed when that fails.
+    if ! cmp -s "$WORK/chezmoi.toml" "$saved_config"; then
+        choices=new
+        (umask 077 && cp -- "$WORK/chezmoi.toml" "$saved_config.part") || { rm -f -- "$saved_config.part"; fail "could not save the choices, so nothing was changed"; }
+    fi
+    if [ $nothing = no ] && ! note_start setup; then rm -f -- "$saved_config.part"; fail "no room to write in $STATE, so nothing was changed"; fi
+    if [ -n "$NEWEST" ] && ! move_checkout; then
+        rm -f -- "$saved_config.part"
+        [ $stopped = yes ] || note_end setup
+        fail "$NOT_MOVED"
     fi
     CONFIG=$saved_config CHANGING=yes
+    [ $choices = same ] || mv -- "$saved_config.part" "$saved_config" || fail "could not save the choices. Run dots to choose them again"
     # An empty record says as little as none, and chezmoi cannot open it
     if [ -e "$RECORD" ] && [ ! -s "$RECORD" ]; then rm -f -- "${RECORD:?}" || fail "cannot use $RECORD"; fi
     write_files || failed=1
@@ -515,6 +464,8 @@ put_in_place() {
     [ -z "$SAVED" ] || printf '%sYour files from before are saved in%s\n  %s\n\n' "$BOLD" "$PLAIN" "${SAVED/#"$HOME"/\~}"
     say_list "Left as it is, and different from the shared setup:" "$WORK/leave"
     say_list "Not part of your setup any more, and kept because you changed it:" "$WORK/kept"
+    say_list "Not part of your setup any more, and kept since it cannot be read:" "$WORK/closed"
+    say_list "Kept, since a job here uses it. The setup has it no more, so it is yours to decide about:" "$WORK/used"
     say_list "Could not be removed, or changed just now:" "$WORK/not-removed"
     show_what_was_before
     # Otherwise it was said at the last question
@@ -523,9 +474,11 @@ put_in_place() {
     say_list "Private values these pieces still need:" "$WORK/private-missing"
     show_restarts
     # Last, since Ctrl-C at its question ends the run. First things first when a step failed.
-    [ $failed = 0 ] || DOTS_INSTALL=no
+    if [ $failed = 0 ]; then note_end setup remove; else DOTS_INSTALL=no; fi
     show_missing_programs core "$@"
     [ $failed = 0 ] || fail "not everything could be done; the lines above say what. Run dots apply to finish"
     [ "$UNATTENDED" = no ] || [ ! -s "$WORK/leave" ] || return 1
-    if [ "$nothing" = yes ]; then echo "$GOOD✓$PLAIN Done. Nothing had to change."; else echo "$GOOD✓$PLAIN Done."; fi
+    if [ $undone = yes ]; then echo "$GOOD✓$PLAIN Done. The setup is in place again, after a dots remove that was stopped."
+    elif [ $stopped = yes ]; then echo "$GOOD✓$PLAIN Done. The run before was stopped, and this one finished it."
+    elif [ "$nothing" = yes ]; then echo "$GOOD✓$PLAIN Done. Nothing had to change."; else echo "$GOOD✓$PLAIN Done."; fi
 }

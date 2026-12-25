@@ -157,18 +157,18 @@ show_local() {
 
 show_behind() {
     local behind ahead dirty
-    if ! GIT_TERMINAL_PROMPT=0 timeout "${1:-15}" git -C "$REPO" fetch --quiet origin master 2>/dev/null; then
+    if ! GIT_TERMINAL_PROMPT=0 timeout "${1:-15}" git -C "$CHECKOUT" fetch --quiet origin master 2>/dev/null; then
         echo "Could not reach the shared setup, so this may not be the newest version."
         echo
         return
     fi
-    if ! behind=$(git -C "$REPO" rev-list --count HEAD..FETCH_HEAD -- home bin lib .chezmoiroot) ||
-        ! ahead=$(git -C "$REPO" rev-list --count FETCH_HEAD..HEAD -- home .chezmoiroot) ||
-        ! dirty=$(git -C "$REPO" status --porcelain --untracked-files=all -- home .chezmoiroot); then
+    if ! behind=$(git -C "$CHECKOUT" rev-list --count HEAD..FETCH_HEAD -- home bin lib scripts .chezmoiroot) ||
+        ! ahead=$(git -C "$CHECKOUT" rev-list --count FETCH_HEAD..HEAD -- home .chezmoiroot) ||
+        ! dirty=$(git -C "$CHECKOUT" status --porcelain --untracked-files=all -- home .chezmoiroot); then
         printf 'git could not tell whether this machine is behind the shared setup.\n\n'
         return
     fi
-    [ "$behind" = 0 ] || printf 'This machine is behind the shared setup by %s change(s).\n\n' "$behind"
+    [ "$behind" = 0 ] || printf 'This machine is behind the shared setup by %s change(s). To see and take them: dots update\n\n' "$behind"
     if [ "$ahead" != 0 ] || [ -n "$dirty" ]; then
         printf 'The repo here has changes under home/ that are not shared yet, and files are compared with those.\n\n'
     fi
@@ -220,11 +220,16 @@ show_exposed() {
 }
 
 status() {
-    local pieces=()
+    local pieces=() chosen
     differences > "$WORK/differences" || fail "could not compare this machine with the shared setup"
     show_behind
     show_exposed
-    [ -f "$CONFIG" ] || printf 'This machine is not set up yet, so it is compared with every piece.\n\n'
+    ! was_stopped setup || printf 'The last run was stopped before it was done. To finish it: %s apply\n\n' "$(dots_name)"
+    ! was_stopped remove || printf 'The last dots remove was stopped before it was done. To finish it: %s remove\n\n' "$(dots_name)"
+    ! was_stopped restore || printf 'The last dots restore was stopped, so not every file may be back. To look: %s restore\n\n' "$(dots_name)"
+    # A config can also hold only lines of the owner's
+    chosen=$(saved_pieces) || fail "the saved choice of pieces cannot be read: $CONFIG"
+    [ -n "$chosen" ] || printf 'This machine is not set up yet, so it is compared with every piece.\n\n'
     show_kind blocking "In the way of a folder of the shared setup:"
     show_kind unread "Cannot be read, so not compared:"
     show_kind changed "Changed here:"
@@ -235,7 +240,7 @@ status() {
     leftovers > "$WORK/leftovers" || fail "could not list what is not part of the setup any more"
     say_list "Not part of your setup any more, and still here:" "$WORK/leftovers"
     show_kind linked "Linked to the old layout, not changed here:"
-    if [ -f "$CONFIG" ]; then
+    if [ -n "$chosen" ]; then
         load_pieces
         load_programs && pieces_on > "$WORK/on" && mapfile -t pieces < "$WORK/on" && not_ready "${pieces[@]}" > "$WORK/not-ready" &&
             private_missing "${pieces[@]}" > "$WORK/private-missing" || fail "could not tell which pieces are ready"

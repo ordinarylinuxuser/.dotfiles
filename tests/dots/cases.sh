@@ -64,6 +64,15 @@ sessions() { tmux list-sessions -F '#{session_name}' 2>/dev/null | sort | tr '\n
 fake() { mkdir -p /tmp/fake; printf '#!/bin/sh\n%s\n' "$2" > "/tmp/fake/$1"; chmod +x "/tmp/fake/$1"; export PATH=/tmp/fake:/usr/bin; }
 # A folder of links to every program but those named, since the sandbox has the real ones
 most_programs() { local tool; mkdir /tmp/most; for tool in /usr/bin/*; do [[ " $* " == *" ${tool##*/} "* ]] || ln -s "$tool" /tmp/most/; done; }
+# A shared setup whose pieces need programs that no computer has. The stand-ins install them.
+made_up_needs() {
+    sed -i -e '/^better_with = { bat = "bat" }$/d' -e 's/^programs = { fastfetch = .*/programs = { x-info = "x-info" }\nbetter_with = { x-extra = "x-extra" }/' -e 's/^programs = { spf = .*/programs = { x-files = "x-files (AUR)" }/' "$WORK/home/.chezmoidata/pieces.toml"
+    commit needs; git -C "$DOTFILES" pull -q
+    printf '%s\n' 'fzf 0.76.0-1' 'tmux 3.8-1' > /tmp/packages; : > /tmp/ran
+    fake sudo 'echo "sudo $*" >> /tmp/ran; exec "$@"'
+    fake pacman 'if [ "$1" = -Q ]; then cat /tmp/packages; exit; fi; echo "pacman $*" >> /tmp/ran; [ ! -e /tmp/broken ] || exit 1; shift 2; for p; do printf "#!/bin/sh\n" > /tmp/fake/$p; chmod +x /tmp/fake/$p; done'
+    fake yay 'echo "yay $*" >> /tmp/ran; [ ! -e /tmp/broken ] || exit 1; shift 2; for p; do printf "#!/bin/sh\n" > /tmp/fake/$p; chmod +x /tmp/fake/$p; done'
+}
 shell_add_ons() { [ -d /oh-my-zsh ] || skip "the shell's add-ons are not on this computer"; cp -R /oh-my-zsh ~/.oh-my-zsh; write "$LOCAL/zsh-early.zsh" "zstyle ':omz:update' mode disabled"; }
 
 # The menu and the six steps, answered as a person would, in a window (DOT-05, DOT-06)
@@ -77,8 +86,13 @@ new_machine() { publish /new one; git clone -q $UP "$DOTFILES"; machine "${1:-se
 # dots in a window of its own: its name, width, and height, then what dots is given
 open_dots() { driver new-session -d -s "$1" -x "$2" -y "$3" env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" DOTS_INSTALL=no ${LIST_ENV:-A=b} bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:4}" || die "no window"; }
 asks() { LIST_ENV=DOTS_PLAIN=yes open_dots "$1" 150 40 "${@:2}"; }
+again() { driver kill-server 2>/dev/null; sleep 0.3; } # the window is closed, for the next one
+in_list() { command -v fzf >/dev/null || skip "fzf is not installed"; open_dots w "$@"; }
+key() { press w "$1"; until_shows w "$2"; } # a key, and what shows that it was taken
+go_to() { local _; for _ in $(seq 40); do [[ $(screen w) =~ '>'[^$'\n']*"$1" ]] && return; press w Down; sleep 0.15; done; die "never got to $1: $(screen w)"; }
 # Only when the question is the last thing there, since what is typed before it is forgotten
 answer() { until_shows "$1" "$2"; until_true "[[ \$(screen $1 | grep . | tail -n 1) =~ (stop|stops):\$ ]]"; press "$1" "${3:-}" ${4:-Enter}; }
+yes_if_asked() { until_true '[[ $(said w) == *"Go ahead?"* || $(said w) == *"ended with"* ]]'; [[ $(said w) == *'ended with'* ]] || answer w 'Go ahead?' y; }
 quietly() { DOTS_TEST_SYSTEM=/tmp/system dots apply --unattended; }
 choose() { mkdir -p ~/.config/dotfiles; chmod 700 ~/.config/dotfiles; printf '[data]\npieces = [%s]\n' "$1" > ~/.config/dotfiles/chezmoi.toml; }
 backups() { find ~/.local/share/dotfiles/backups -name '*.tar' 2>/dev/null | sort; }

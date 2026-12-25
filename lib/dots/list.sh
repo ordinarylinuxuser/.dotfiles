@@ -5,7 +5,8 @@
 # The list as it is now, one line each: the file, its kind, what was answered, and a note. The
 # kinds: ask is the owner's and differs, old has a new name, and read is old and still in use.
 # These need no answer: new and update, gone for one the setup has no more, turned for one that
-# becomes a folder, and folder and gonefolder for all the new or gone files of one folder. The
+# becomes a folder, script for one in the clone, used for one that a job here uses, news for what
+# is new in words, and folder and gonefolder for all the new or gone files of one folder. The
 # answers: take, keep, or - for none yet. The list of pieces has rows of the kind piece.
 
 list_rows() {
@@ -28,9 +29,10 @@ list_rows() {
             old-take) sign="$GOES✗ remove$PLAIN" ;;
             old-keep) sign="$TURN● leave $PLAIN" ;;
             old-*) sign="$WARN?$PLAIN ${BOLD}old   $PLAIN" ;;
-            read-*) sign="$TURN● stays $PLAIN" ;;
+            news-*) sign="$TURN★ news  $PLAIN" ;;
+            read-* | used-*) sign="$TURN● stays $PLAIN" ;;
             gone*) sign="$GOES✗ gone  $PLAIN" ;;
-            update-* | turned-*) sign="$PLACE~ update$PLAIN" ;;
+            update-* | turned-* | script-*) sign="$PLACE~ update$PLAIN" ;;
             *) sign="$GOOD+ new   $PLAIN" ;;
         esac
         # Counts of lines have the colours of the lines
@@ -117,7 +119,7 @@ list_count() {
 list_preview() {
     local path kind old new note why shown
     list_row "$1" "$2" || return 0
-    if [ "$kind" != piece ]; then
+    if [ "$kind" != piece ] && [ "$kind" != news ]; then
         list_short "${path//$UNSAFE/?}" $((${FZF_PREVIEW_COLUMNS:-60} - 8))
         [ "$shown" = "$path" ] || echo "$FAINT~/${path//$UNSAFE/?}$PLAIN"
     fi
@@ -145,6 +147,9 @@ list_preview() {
             difference say_changes "$HOME/$path" "$WORK/shared/$new"
             ;;
         read) echo "${BOLD}Old name, but it may still be read here$PLAIN"; echo; while IFS= read -r note; do [[ $note != "$path, "* ]] || echo "${note#"$path, "}"; done < "$WORK/old-read" ;;
+        news) echo "${BOLD}New in the shared setup since your version$PLAIN"; echo; while IFS= read -r note; do echo "$TURN★$PLAIN $note"; done < <(readable < "$WORK/news") ;;
+        script) echo "${BOLD}Changed in the clone, where ~/scripts and jobs find it$PLAIN"; echo; readable < "$WORK/script-changes/$path" | in_colour ;;
+        used) echo "${BOLD}Taken out of the setup, but a job here uses it$PLAIN"; echo "It is kept, and yours to decide about"; echo; while IFS= read -r note; do [[ $note != "$path, "* ]] || echo "${note#"$path, "}"; done < "$WORK/used" ;;
         gone) echo "${BOLD}Not part of your setup any more$PLAIN"; echo "Not changed since dots wrote it"; echo; show_text "$HOME/$path" ;;
         turned) echo "${BOLD}It becomes a folder in the shared setup$PLAIN"; echo "Not changed since dots wrote it, and saved first" ;;
         gonefolder) echo "${BOLD}Not part of your setup any more$PLAIN"; echo "Not changed since dots wrote them"; echo; while IFS= read -r note; do [[ $note != "$path"* ]] || echo "$GOES-$PLAIN ${note//$UNSAFE/?}"; done < "$WORK/remove" ;;
@@ -175,6 +180,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     source "${0%/*}/work-lists.sh" || exit 1
     # shellcheck source=lib/dots/tree.sh
     source "${0%/*}/tree.sh" || exit 1
+    # shellcheck source=lib/dots/restore.sh
+    source "${0%/*}/restore.sh" || exit 1
     # shellcheck source=lib/dots/compare.sh
     source "${0%/*}/compare.sh" || exit 1
     set_colours
@@ -182,25 +189,30 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
         rows) list_rows ;;
         answer) shift; list_answer "$@" ;;
         count) list_count ;;
+        saved-rows) saved_rows ;;
+        saved-turn) saved_turn "$2" ;;
+        saved-keys) saved_keys ;;
+        saved-preview) saved_preview "$2" 2>&1 ;;
         tree-rows) tree_rows ;;
         tree-turn) shift; tree_turn "$@" ;;
         tree-keys) tree_keys ;;
         keys) list_keys "$2" "${FZF_QUERY:-}" ;;
-        title) list_row "$2" && list_short "${path//$UNSAFE/?}" $((${FZF_PREVIEW_COLUMNS:-60} - 8)) && printf ' ~/%s ' "$shown" ;;
+        title) list_row "$2" && if [ "$kind" = news ]; then printf ' What is new '; exit; fi && list_short "${path//$UNSAFE/?}" $((${FZF_PREVIEW_COLUMNS:-60} - 8)) && printf ' ~/%s ' "$shown" ;;
         preview) list_preview "$2" "$3" 2>&1 ;;
     esac
     exit
 fi
 
 # The steps, for the top line
+STEPS=(Pieces Files Check)
 list_steps() {
     local number=0 step line=
-    for step in Pieces Files Check; do
+    for step in "${STEPS[@]}"; do
         number=$((number + 1))
         if [ $number -lt "$1" ]; then line+="$GOOD✓ $step$PLAIN"
         elif [ $number = "$1" ]; then line+="$BOLD$TURN$number $step$PLAIN"
         else line+="$FAINT$number $step$PLAIN"; fi
-        [ $number = 3 ] || line+="  ›  "
+        [ $number = ${#STEPS[@]} ] || line+="  ›  "
     done
     printf '%s' "$line"
 }
@@ -309,6 +321,7 @@ list_folders() {
 make_list() {
     local path new why note
     empty list
+    [ -z "$NEWEST" ] || note list "What is new"$'\tnews\t-\t'"$(count news) changes"
     while IFS=$'\t' read -r path why; do
         note=$(list_note "$HOME/$path" "$WORK/shared/$path") || fail "$path cannot be compared, so nothing was changed"
         note list "$path"$'\task\t-\t'"$note"
@@ -323,7 +336,9 @@ make_list() {
         note=$(list_note "$HOME/$path" "$WORK/shared/$path") || fail "$path cannot be compared, so nothing was changed"
         note list "$path"$'\tupdate\t-\t'"$note"
     done < "$WORK/update"
+    [ ! -f "$WORK/changing-scripts" ] || while IFS= read -r path; do note list "$path"$'\tscript\t-\tin the clone'; done < "$WORK/changing-scripts"
     list_folders add new folder
+    while IFS= read -r path; do note list "$path"$'\tused\tkeep\ta job uses it'; done < "$WORK/used-names"
     while IFS= read -r note; do note list "${note%%, *}"$'\tread\tkeep\t'; done < "$WORK/old-read"
 }
 
