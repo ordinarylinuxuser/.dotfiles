@@ -396,7 +396,7 @@ case_what_is_in_the_way() {
     write ~/other 'mine-other'; mkdir -p ~/.config/sesh ~/.config/zsh; ln -s ~/other ~/.config/sesh/sesh.toml; write ~/.config/zsh/pieces 'a file for a folder'; write ~/.config/unrelated x
     choose '"shell", "sessions"'; asks w apply; answer w 'pieces is in the way' t; answer w '.bash_profile was here' d; until_shows w '- keep-me'; until_shows w 'q stop'; answer w 'q stop' k; answer w 'q stop' T; answer w 'Go ahead?' l; until_true '[[ $(said w | grep -c "Go ahead?") -ge 2 ]]'
     out=$(said w); for name in .zshrc .config/tmux/tmux.conf .config/tmux/end-idle-sessions.sh .config/sesh/sesh.toml .config/zsh/pieces; do says "$out" "  $name"; done
-    press w y Enter; until_shows w 'ended with 0'; says "$(driver capture-pane -p -S - -t w)" 'Your files from before are saved in ~/.local/share/dotfiles/backups/'
+    press w y Enter; until_shows w 'ended with 0'; says "$(driver capture-pane -p -S - -t w)" $'Your files from before are saved in\n  ~/.local/share/dotfiles/backups/'
     grep -q mine-file ~/.zshrc && die ".zshrc was not replaced"; [ "$(cat ~/.bash_profile)" = keep-me ] || die "the kept file changed"; [ -f ~/.config/tmux/tmux.conf ] && [ -x ~/.config/tmux/end-idle-sessions.sh ] && [ ! -L ~/.config/sesh/sesh.toml ] && [ -f ~/.config/zsh/pieces/aliases.zsh ] || die "not everything arrived"
     [ "$(cat ~/other)" = mine-other ] || die "a file was written through a link"
     [ "$(saved .zshrc) $(saved .config/tmux/tmux.conf/inner) $(saved .config/zsh/pieces)" = 'mine-file mine-folder a file for a folder' ] || die "the backup is not whole"; tar -tvf "$(backups)" | grep -q 'end-idle-sessions.sh -> /nowhere' || die "the dead link was not saved"
@@ -408,7 +408,7 @@ case_unattended() {
     out=$(quietly 2>&1) && die "it hid that a file was left"; says "$out" $'Left as it is, and different from the shared setup:\n  .zshrc'; [ "$(cat ~/.zshrc)" = mine ] || die "it replaced a file"; [ -f ~/.config/fastfetch/config.jsonc ] || die "it did not do the rest"
     [ -z "$(backups)" ] || die "it saved something for nothing"; for _ in 1 2 3; do quietly >/dev/null 2>&1; done; [ -z "$(backups)" ] || die "an idle run saved something"
     out=$("$DOTFILES/bin/dots" apply 2>&1 </dev/null) && die "it went on without a terminal"; says "$out" 'no terminal'
-    mkdir -p /tmp/few; for tool in bash readlink dirname mktemp rm cat; do ln -s /usr/bin/$tool /tmp/few/; done; out=$(PATH=/tmp/few "$DOTFILES/bin/dots" 2>&1) && die "it started without chezmoi"; says "$out" 'sudo pacman -S --needed git chezmoi gum'
+    mkdir -p /tmp/few; for tool in bash readlink dirname mktemp rm cat; do ln -s /usr/bin/$tool /tmp/few/; done; out=$(PATH=/tmp/few "$DOTFILES/bin/dots" 2>&1) && die "it started without chezmoi"; says "$out" 'sudo pacman -S --needed git chezmoi fzf'
 }
 case_programs_that_are_missing() {
     new_machine server; sed -i 's/^needs = { spf = /needs = { no-such-program = /' $WORK/home/.chezmoidata/pieces.toml; commit needs; git -C "$DOTFILES" pull -q; choose '"files", "shell"'
@@ -507,7 +507,38 @@ case_an_update_makes_a_folder() {
 # A folder in the way is shown with what is in it, and old names are named
 case_folders_and_old_names_are_shown() {
     new_machine desktop; write ~/scripts/myown.sh 'mine'; write ~/.aliases.zsh 'alias work=1'; cp /old/.hist.conf.zsh ~/; cp /new/home/dot_config/zsh/pieces/fzf.zsh ~/.fzf.conf.zsh; choose '"shell", "helpers"'; asks w apply; answer w 'scripts was here' d; until_shows w 'myown.sh'
-    out=$(driver capture-pane -p -S - -t w); says "$out" '.aliases.zsh, which differs from ~/.config/zsh/pieces/aliases.zsh'; says "$out" '.fzf.conf.zsh, the same as'; answer w 'q stop' t; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(saved scripts/myown.sh)" = mine ] || die "the folder was not saved"; [ "$(cat ~/.aliases.zsh)" = 'alias work=1' ] || die "an old name was touched"
+    out=$(driver capture-pane -p -S - -t w); answer w 'scripts was here' t; until_shows w 'These old files'; out=$(said w); says "$out" '.aliases.zsh, which differs from'; says "$out" '.fzf.conf.zsh, the same as'; answer w 'These old files' k; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(saved scripts/myown.sh)" = mine ] || die "the folder was not saved"; [ "$(cat ~/.aliases.zsh)" = 'alias work=1' ] || die "an old name was touched"
+}
+# DOT-06, D-DOT-024: old files that nothing reads are offered for removal, never the others
+old_files() { new_machine server; write ~/.aliases.zsh 'alias work=1'; cp /new/home/dot_config/zsh/pieces/fzf.zsh ~/.fzf.conf.zsh; choose '"shell"'; }
+case_old_files_are_saved_and_removed() {
+    old_files; write ~/.zshrc 'source ~/.aliases.zsh'; asks w apply; answer w '.zshrc was here' t; answer w 'These old files' d; until_shows w '- alias work=1'; until_shows w 'They are the same'; answer w 'q stop' s; until_shows w '2 old, removed'; answer w 'Go ahead?' y; until_shows w 'ended with 0'
+    [ ! -e ~/.aliases.zsh ] && [ ! -e ~/.fzf.conf.zsh ] && [ "$(saved .aliases.zsh)" = 'alias work=1' ] && saved .fzf.conf.zsh | cmp -s - /new/home/dot_config/zsh/pieces/fzf.zsh || die "not saved and removed"
+}
+case_old_files_that_are_read_stay() {
+    old_files; write ~/.zshrc '# not ~/.fzf.conf.zsh' '[ -f ~/.aliases.zsh ] && source ~/.aliases.zsh'; write "$LOCAL/zsh.zsh" 'source ~/.fzf.conf.zsh'; chmod 700 ~/.config/dotfiles
+    asks w apply; answer w '.zshrc was here' k; answer w 'Go ahead?' y; until_shows w 'ended with 0'; out=$(said w); says_not "$out" 'These old files'; says "$out" '.aliases.zsh, named in ~/.zshrc'; says "$out" '.fzf.conf.zsh, named in ~/.config/dotfiles/local/zsh.zsh'; [ -f ~/.aliases.zsh ] && [ -f ~/.fzf.conf.zsh ] || die "a file that is read was removed"
+}
+case_old_files_need_a_yes() {
+    old_files; out=$(quietly) || die "$out"; says "$out" 'run dots to have them saved'; [ -f ~/.aliases.zsh ] || die "removed without a question"
+    asks w apply; answer w 'These old files' s; answer w 'Go ahead?' n; until_shows w 'ended with 1'; [ -f ~/.aliases.zsh ] && [ -f ~/.fzf.conf.zsh ] || die "removed after a no"
+    driver kill-server; sleep 0.3; asks w apply; answer w 'These old files' s; until_shows w 'Go ahead?'; echo 'alias more=1' >> ~/.aliases.zsh; answer w 'Go ahead?' y; until_shows w 'ended with 1'; says "$(screen w)" 'changed in the meantime'; [ -f ~/.fzf.conf.zsh ] && grep -q more ~/.aliases.zsh || die "an edit was lost"
+}
+case_old_files_stay_when_something_fails() {
+    old_files; fake chezmoi 'case " $* " in *" apply "*) exit 1;; esac; exec /usr/bin/chezmoi "$@"'; asks w apply; answer w 'These old files' s; answer w 'Go ahead?' y; until_shows w 'ended with 1'; [ -f ~/.aliases.zsh ] && [ -f ~/.fzf.conf.zsh ] || die "removed though the new ones did not arrive"; says "$(said w)" $'Old files that were left, since not everything else worked:\n  .aliases.zsh'
+}
+# Every way a shell may still read an old file keeps it, and what no shell reads does not
+case_old_files_and_their_readers() {
+    old_files; quietly >/dev/null || die "set-up failed"; cp -a ~ /tmp/ready
+    again() { find ~ -mindepth 1 -delete; cp -a /tmp/ready/. ~; }
+    for place in .oh-my-zsh/custom/mine.zsh .zshrc.d/10.zsh .config/shell/common .aliases .bashrc; do for text in 'source ~/.aliases.zsh' 'for f in ~/.*.zsh(N); do source $f; done' 'for f in ~/.{aliases,hist.conf}.zsh; do . $f; done' 'for f in aliases; do source ~/.$f.zsh; done' 'source $HOME/.alias*' $'print "caf\xe9"; source ~/.aliases.zsh'; do
+        again; write ~/"$place" '# a comment' "$text"; out=$(quietly); says "$out" ".aliases.zsh, named in ~/$place"
+    done; done
+    again; ln -sf ~/.aliases.zsh ~/.config/zsh/more.zsh; says "$(quietly)" '.aliases.zsh, named in ~/.config/zsh/more.zsh'
+    again; ln -s ../zsh ~/.config/zsh/loop; out=$(quietly) || die "a loop of links ends the run: $out"; says "$out" 'can be searched'
+    again; write "$LOCAL/leave-out" '.config/zsh/pieces/aliases.zsh'; says "$(quietly)" '.aliases.zsh, since ~/.config/zsh/pieces/aliases.zsh is not the shared one here'
+    for place in .zsh_history .zshrc.pre-oh-my-zsh .config/zsh/.zsh_history .zshrc.bak; do again; write ~/"$place" 'source ~/.aliases.zsh'; says "$(quietly)" '.aliases.zsh, which differs from'; done
+    again; rm ~/.aliases.zsh ~/.fzf.conf.zsh; mkdir -m 000 ~/.config/zsh/closed; out=$(quietly) || die "a closed folder ends the run: $out"; says_not "$out" 'Old files'
 }
 case_enter_is_not_a_yes() { new_machine server; choose '"info"'; asks w apply; answer w 'Go ahead?' ''; until_shows w 'ended with 1'; [ ! -e ~/.config/fastfetch ] || die "Enter alone went ahead"; }
 # ERR-022: a slow cat once made the last question be skipped
@@ -587,34 +618,90 @@ case_when_chezmoi_fails() { when_it_fails chezmoi; }
 case_what_git_hides() { new_machine server; choose '"info"'; git config --global status.showUntrackedFiles no; write "$DOTFILES/home/dot_newthing" x; out=$(quietly 2>&1) && die "it went on"; says "$out" dot_newthing; rm "$DOTFILES/home/dot_newthing"; mkdir -p "$LOCAL"; ln -s /gone "$LOCAL/leave-out"; out=$(quietly 2>&1) && die "it went on"; says "$out" 'leads nowhere'; }
 case_a_piece_that_is_gone() { new_machine server; choose '"info", "oldpiece"'; asks w; until_shows w 'Enter to go on'; says "$(said w)" 'oldpiece is not a piece any more'; }
 
-case_with_gum() { # what gum is asked, since it is not on every computer
-    new_machine server; write ~/.zshrc mine
-    fake gum 'echo "$@" >> /tmp/gum; case "$*" in "choose --no-limit"*) for l in "$@"; do case $l in shell*|info*) echo "$l";; esac; done;; choose*) echo "Take the shared one, and save mine";; esac'
-    window w env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots"; answer w 'Go ahead?' y; until_shows w 'ended with 0'
-    says "$(cat /tmp/gum)" '--selected '; says "$(cat /tmp/gum)" ',editor'; awk -F ' -- ' '/no-limit/ { print $2 }' /tmp/gum | grep -q . || die 'no labels'; [ -f ~/.config/fastfetch/config.jsonc ] && [ ! -e ~/.config/nvim ] && [ "$(saved .zshrc)" = mine ] || die "the answers of gum were not followed"
+# D-ST-006: the list with a live preview, drawn by the real fzf
+in_list() { command -v fzf >/dev/null || skip "fzf is not installed"; driver new-session -d -s w -x "$1" -y "$2" env DOTS_TEST_SYSTEM=/tmp/system ${LIST_ENV:-A=b} bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:3}"; }
+key() { press w "$1"; until_shows w "$2"; } # a key, and what shows that it was taken
+go_to() { local _; for _ in $(seq 40); do [[ $(screen w) =~ '>'[^$'\n']*"$1" ]] && return; press w Down; sleep 0.15; done; die "never got to $1: $(screen w)"; }
+case_the_list() { # from the pieces to the end
+    new_machine server; write ~/.zshrc 'source ~/.aliases.zsh' mine; write ~/.bash_profile keep-me; write ~/.aliases.zsh 'alias work=1'; in_list 130 34
+    until_shows w 'What do you want on this server'; until_shows w '✓ info'; go_to 'info '; until_shows w 'A summary of the machine'; press w Space; sleep 0.4; press w Enter
+    until_shows w '3 to decide'; until_shows w '- keep-me'; says "$(screen w)" "/.bash_profile "; key Space '✓ shared .bash_profile'; key Space '● mine   .bash_profile'; until_shows w '2 to decide'
+    go_to '.zshrc'; until_shows w '- mine'; key Space '✓ shared .zshrc'; go_to '.aliases.zsh'; until_shows w 'Now ~/'; key Space '✗ remove .aliases.zsh'; until_shows w 'all decided'
+    press w Enter; until_shows w 'Go ahead?'; out=$(screen w); says "$out" $'1 replaced by the shared one\n      .zshrc'; says "$out" $'1 old, removed\n      .aliases.zsh'; says "$out" $'1 kept as yours\n      .bash_profile'; says "$out" 'Pieces on  azure'; answer w 'Go ahead?' y; until_shows w 'ended with 0'
+    [ "$(cat ~/.bash_profile)" = keep-me ] && [ "$(saved .zshrc | tail -n 1)" = mine ] && [ ! -e ~/.aliases.zsh ] && [ "$(saved .aliases.zsh)" = 'alias work=1' ] && [ -f ~/.config/tmux/tmux.conf ] && [ ! -e ~/.config/fastfetch ] || die "not as it was answered"; says_not "$(cat ~/.config/dotfiles/chezmoi.toml)" '"info"'
 }
-case_with_the_real_gum() { # its keys, and what they lead to, in a small window
-    command -v gum >/dev/null || skip "gum is not installed"
-    new_machine server; write ~/.zshrc mine
-    driver new-session -d -s w -x 80 -y 24 env DOTS_TEST_SYSTEM=/tmp/system bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots"
-    until_shows w 'x ticks a piece'; until_shows w '✓ info'; for _ in $(seq 20); do [[ $(screen w) != *'> ✓ info'* ]] || break; press w Down; sleep 0.2; done; press w x; until_shows w '• info'; press w Enter
-    # The difference is longer than the window, so it stops after a page
-    until_shows w 'See the difference'; press w Enter; until_shows w 'Lines that would come'; sleep 0.3; says_not "$(screen w)" 'Keep mine'; press w q; until_shows w 'Keep mine'
-    press w Down Enter; answer w 'Go ahead?' l; until_shows w '.config/nvim/init.lua'; sleep 0.3; says_not "$(screen w)" 'Go ahead?'; press w q; answer w 'Go ahead?' y; until_shows w 'ended with 0'
-    [ "$(saved .zshrc)" = mine ] && [ -f ~/.config/tmux/tmux.conf ] || die "not set up"; says_not "$(cat ~/.config/dotfiles/chezmoi.toml)" '"info"'; [ ! -e ~/.config/fastfetch ] || die "a piece that was unticked came"
+case_the_list_for_all_at_once() {
+    old_files; write ~/.zshrc 'source ~/.aliases.zsh'; write ~/.bash_profile mine; in_list 80 24 apply; until_shows w '4 to decide'; key a 'all decided'; key m '4 mine'; key a '2 remove'; press w Escape; until_shows w 'ended with 1'; [ "$(cat ~/.bash_profile)" = mine ] || die "Esc went ahead"
+    # Without an answer everything stays, and an old file that a kept file reads is not removed
+    driver kill-server; sleep 0.3; in_list 80 24 apply; until_shows w '4 to decide'; go_to '.aliases.zsh'; key Space '✗ remove .aliases.zsh'; press w Enter; until_shows w 'Go ahead?'; out=$(said w); says "$out" '.aliases.zsh, named in ~/.zshrc'; says "$out" '2 kept as yours'; says "$out" '2 of these had no answer'; says "$out" $'1 old, and left where they are\n      .fzf.conf.zsh'; says_not "$out" 'old, removed'; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ -f ~/.aliases.zsh ] && [ "$(cat ~/.bash_profile)" = mine ] || die "something of the owner's changed"
 }
-gum_window() { command -v gum >/dev/null || skip "gum is not installed"; driver new-session -d -s w -x "$1" -y "$2" env DOTS_TEST_SYSTEM=/tmp/system bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:3}"; }
-# UI-007: gum takes an Enter that came too early as a step down, which once led to a yes
-only_enter() { new_machine server; choose '"info"'; gum_window 80 24 apply; for _ in $(seq 60); do press w Enter; sleep "$1"; done; [ ! -e ~/.config/fastfetch ] || die "Enter alone went ahead"; }
-# The same with a gum that takes its time to start, so that every key comes before it reads any
-case_only_enter_before_gum_is_there() {
-    new_machine server; choose '"info"'; write ~/.config/fastfetch/config.jsonc mine; fake gum 'sleep 0.5; exec /usr/bin/gum "$@"'
+case_the_list_with_many_files() { # it scrolls, finds by name, and folds folders
+    new_machine server; for n in $(seq 120); do write "$WORK/home/dot_config/fastfetch/many/f$n" shared; mkdir -p ~/.config/fastfetch/many; echo mine > ~/.config/fastfetch/many/f$n; done; commit many; git -C "$DOTFILES" pull -q; choose '"info", "files"'; in_list 100 24 apply; until_shows w '120 to decide'
+    press w /; until_shows w 'find:'; types w 'f117'; until_shows w '/many/f117'; press w Enter; sleep 0.4; key Space '✓ shared .config/fastfetch/many/f117'; press w Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(cat ~/.config/fastfetch/many/f117)$(cat ~/.config/fastfetch/many/f116)" = sharedmine ] || die "the wrong file was taken"
+}
+case_the_list_after_an_update() {
+    new_machine server; choose '"info", "files"'; quietly >/dev/null; echo '// newer' >> $WORK/home/dot_config/fastfetch/config.jsonc; commit newer; git -C "$DOTFILES" pull -q; choose '"info"'; in_list 130 34 apply; until_shows w '~ update .config/fastfetch/config.jsonc '; until_shows w '+1 -0'; until_shows w '✗ gone   .config/superfile/ '; until_shows w '24 files'; says "$(screen w)" 'Nothing to decide'
+    go_to '.config/fastfetch'; until_shows w '+ // newer'; press w Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'; grep -q newer ~/.config/fastfetch/config.jsonc && [ ! -e ~/.config/superfile ] || die "not updated"
+}
+case_no_piece_is_ticked() { new_machine server; in_list 80 24; until_shows w '✓ info'; key a '✓ helm'; press w a; sleep 0.6; press w Enter; until_shows w 'ended with'; says "$(said w)" 'no piece was chosen'; [ ! -e ~/.config/dotfiles/chezmoi.toml ] || die "a choice was saved"; }
+case_answers_are_for_what_is_shown() { # ERR-025: a and m with a filter on, and the way out of a search
+    new_machine server; write ~/.zshrc mine; write ~/.bash_profile mine; mkdir -p ~/.config/tmux; echo mine > ~/.config/tmux/tmux.conf; choose '"shell", "sessions"'; in_list 130 34 apply; until_shows w '3 to decide'
+    press w /; until_shows w 'Type a name'; types w tmux; until_shows w '>  ? decide .config/tmux/tmux.conf'; until_true '[[ $(screen w) != *".zshrc "* ]]'; press w Enter; until_shows w 'Only tmux shown'; key a '1 shared'; until_shows w '2 to decide'
+    press w Escape; until_shows w '.zshrc '; until_shows w 'keep all'; press w /; until_shows w 'Type a name'; types w qqqq; until_true '[[ $(screen w) != *".zshrc "* ]]'; press w Enter; until_shows w '.zshrc '
+    press w /; until_shows w 'Type a name'; types w bash; until_true '[[ $(screen w) != *".zshrc "* ]]'; press w Escape; until_shows w '.zshrc '; until_shows w '1 shared'; press w Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'
+    [ "$(cat ~/.zshrc ~/.bash_profile)" = $'mine\nmine' ] && ! grep -qx mine ~/.config/tmux/tmux.conf || die "a file that was not shown was answered"
+}
+case_one_search_after_another() { # each starts empty, and Esc stops once all is shown again
+    new_machine server; mkdir -p ~/.config/fastfetch/many; for n in $(seq 10 40); do write "$WORK/home/dot_config/fastfetch/many/f$n" shared; echo mine > ~/.config/fastfetch/many/f$n; done; commit many; git -C "$DOTFILES" pull -q; choose '"info"'; in_list 100 24 apply; until_shows w '31 to decide'
+    press w /; until_shows w 'Type a name'; types w f32; until_true '[[ $(screen w) != *"/f31 "* ]]'; press w Enter; until_shows w 'Only f32 shown'; press w Escape; until_shows w 'take all'; until_shows w '/f31 '
+    press w /; until_shows w 'Type a name'; types w f33; until_true '[[ $(screen w) != *"/f32 "* ]]'; until_shows w '/f33 '; press w Enter; until_shows w 'Only f33 shown'; key a '1 shared'; until_shows w '30 to decide'; press w Escape; until_shows w 'take all'; until_shows w '/f32 '
+    press w /; until_shows w 'Type a name'; types w f34; until_true '[[ $(screen w) != *"/f33 "* ]]'; press w Escape; until_shows w 'take all'; until_shows w '/f33 '; press w Escape; until_shows w 'ended with 1'; [ -z "$(grep -rl shared ~/.config/fastfetch/many)" ] || die "something was taken"
+}
+case_names_that_are_easy_to_misread() {
+    new_machine server; mkdir -p ~/.config/fastfetch; names=('a' 'a ' ' lead' '-dash' "it's" 'é' $'red\e[31m'); for name in "${names[@]}"; do write "$WORK/home/dot_config/fastfetch/$name" shared; echo mine > ~/.config/fastfetch/"$name"; done; commit names; git -C "$DOTFILES" pull -q; choose '"info"'; in_list 130 34 apply; until_shows w '7 to decide'; key m '7 mine'
+    # Each row by itself: the one the cursor is on is the one that is answered
+    key Space '1 shared'; for _ in 1 2 3 4 5 6; do press w Down; sleep 0.25; done; key Space '2 shared'; press w Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'
+    taken=0; for name in "${names[@]}"; do [ "$(cat ~/.config/fastfetch/"$name")" = mine ] || taken=$((taken + 1)); done; [ $taken = 2 ] || die "$taken were taken: $(grep -r shared ~/.config/fastfetch)"
+}
+case_the_list_keeps_what_the_plan_settled() { # ERR-026: a file of dots that becomes a folder
+    new_machine server; write $WORK/home/dot_config/fastfetch/thing a; commit file; git -C "$DOTFILES" pull -q; choose '"info"'; quietly >/dev/null; rm $WORK/home/dot_config/fastfetch/thing; write $WORK/home/dot_config/fastfetch/thing/inner b; commit folder; git -C "$DOTFILES" pull -q
+    in_list 130 34 apply; until_shows w 'becomes a folder'; press w Enter; until_shows w 'Go ahead?'; echo more >> ~/.config/fastfetch/thing; answer w 'Go ahead?' y; until_shows w 'ended with 1'; grep -q more ~/.config/fastfetch/thing || die 'the edit went'
+    printf 'a\n' > ~/.config/fastfetch/thing; driver kill-server; sleep 0.3; in_list 130 34 apply; until_shows w 'becomes a folder'; echo more >> ~/.config/fastfetch/thing; press w Enter; until_shows w 'ended with 1'; says "$(said w)" 'changed in the meantime'
+    printf 'a\n' > ~/.config/fastfetch/thing; driver kill-server; sleep 0.3; in_list 130 34 apply; until_shows w 'becomes a folder'; press w Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(cat ~/.config/fastfetch/thing/inner)" = b ] || die "it did not arrive"
+}
+case_an_edit_while_the_list_is_open() {
+    old_files; write ~/.zshrc mine; in_list 130 34 apply; until_shows w '3 to decide'; key a 'all decided'; echo more >> ~/.zshrc; press w Enter; until_shows w 'ended with 1'; says "$(said w)" '.zshrc changed in the meantime'; [ "$(cat ~/.zshrc)" = $'mine\nmore' ] && [ -f ~/.aliases.zsh ] || die "it went on"
+}
+case_only_the_choice_changes() {
+    new_machine server; choose '"info", "files"'; quietly >/dev/null; choose '"files", "info"'; in_list 100 24; until_shows w '✓ info'; press w Enter; until_shows w 'ended with 0'; says "$(said w)" 'Nothing had to change'; says "$(cat ~/.config/dotfiles/chezmoi.toml)" '["files", "info"]'
+    choose '"info"'; driver kill-server; sleep 0.3; in_list 100 24; until_shows w '✓ info'; go_to 'files '; key Space '✓ files'; press w Enter; answer w 'Only the choice of pieces changes. Go ahead?' y; says "$(said w)" 'Pieces on  files'; until_shows w 'ended with 0'; says "$(cat ~/.config/dotfiles/chezmoi.toml)" '"files"'
+}
+case_names_cannot_draw() { # in the summary, just before the yes
+    old_files; mkdir ~/.zsh; echo 'source ~/.aliases.zsh' > ~/.zsh/$'evil\e]0;PWNED\a\e[2J.zsh'; in_list 100 24 apply; until_shows w '● stays'; press w Enter; until_shows w 'Go ahead?'; says "$(screen w)" 'named in ~/.zsh/evil?]0;PWNED??[2J.zsh'; says_not "$(driver display -p -t w '#{pane_title}')" PWNED; answer w 'Go ahead?' l; until_shows w 'Will be added:'; says_not "$(said w)" '[1m'
+    driver kill-server; sleep 0.3; rm -r ~/.zsh; mkdir ~/.zsh; echo 'source ~/.aliases.zsh' > ~/.zsh/$'a\nb.zsh'; says "$(quietly)" 'not every folder'
+}
+# Names and texts cannot run a command or draw on the screen, and the owner's settings of fzf are left out
+case_odd_things_in_the_list() {
+    new_machine server; write "$WORK/home/dot_config/fastfetch/a'b \$(touch hacked) \`touch hacked\` {q} ; x" shared; commit odd; git -C "$DOTFILES" pull -q; write ~/.config/fastfetch/"a'b \$(touch hacked) \`touch hacked\` {q} ; x" $'mine \e[31m \e]0;title'; choose '"info"'
+    echo 'echo hi from env' > /tmp/be; LIST_ENV="FZF_DEFAULT_OPTS=--bind=start:abort BASH_ENV=/tmp/be" in_list 130 34 apply; until_shows w '1 to decide'; until_shows w 'mine ?[31m'; key Space '✓ shared'; press w Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(cat ~/.config/fastfetch/a*)" = shared ] || die "not taken"; [ -z "$(find / -name hacked 2>/dev/null)" ] || die "a name ran as a command"
+}
+case_the_list_without_colour() { old_files; write ~/.bash_profile mine; LIST_ENV=NO_COLOR=1 in_list 100 24 apply; until_shows w '? decide .bash_profile'; driver capture-pane -p -e -t w > /tmp/shown; ! grep -q $'\e\[[0-9;]*3[0-7]m' /tmp/shown || die "there is colour"; press w Escape; until_shows w 'ended with 1'; }
+# An fzf that is too old, or that breaks, never counts as an answer
+case_an_old_fzf() { new_machine server; choose '"info"'; fake fzf 'echo "unknown option" >&2; exit 2'; window w env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" apply; until_shows w 'Will be added'; answer w 'Go ahead?' y; until_shows w 'ended with 0'; }
+case_an_fzf_that_breaks() {
+    new_machine server; choose '"info"'; write ~/.config/fastfetch/config.jsonc mine; fake fzf 'case " $* " in *" --filter "*) exec /usr/bin/fzf "$@";; esac; exit 2'; window w env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" apply; until_shows w 'ended with 1'; [ "$(cat ~/.config/fastfetch/config.jsonc)" = mine ] && [ ! -e ~/.config/environment.d ] || die "it went on"
+}
+# UI-007: only a typed yes goes ahead, whatever was pressed before
+only_enter() { new_machine server; choose '"info"'; in_list 80 24 apply; for _ in $(seq 60); do press w Enter; sleep "$1"; done; [ ! -e ~/.config/fastfetch ] || die "Enter alone went ahead"; }
+# The same with an fzf that takes its time to start, so that every key comes before it reads any
+case_only_enter_before_the_list_is_there() {
+    new_machine server; choose '"info"'; write ~/.config/fastfetch/config.jsonc mine; fake fzf 'sleep 0.5; exec /usr/bin/fzf "$@"'
     driver new-session -d -s w -x 80 -y 24 env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" apply
     for _ in $(seq 150); do press w Enter; sleep 0.07; done; [ "$(cat ~/.config/fastfetch/config.jsonc)" = mine ] && [ ! -e ~/.config/environment.d ] || die "Enter alone went ahead"
 }
 # Nor does text that is pasted, or any other key, at any moment
 no_key_says_yes() { # the keys
-    new_machine server; choose '"info"'; write ~/.config/fastfetch/config.jsonc mine; fake gum 'sleep 0.4; exec /usr/bin/gum "$@"'; printf 'echo Go\nyarn install\nG\n' > /tmp/paste
+    new_machine server; choose '"info"'; write ~/.config/fastfetch/config.jsonc mine; fake fzf 'sleep 0.4; exec /usr/bin/fzf "$@"'; printf 'echo Go\nyarn install\nG\n' > /tmp/paste
     for keys in "$@"; do for wait in 0.3 0.8 1.3; do
         driver kill-server 2>/dev/null; sleep 0.2; driver new-session -d -s w -x 80 -y 24 env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" apply; sleep "$wait"
         for _ in 1 2 3 4 5; do if [ "$keys" = paste ]; then driver load-buffer /tmp/paste; driver paste-buffer -t w; else for key in $keys; do press w "$key"; done; fi; sleep 0.3; done
@@ -625,7 +712,7 @@ case_up_or_end_is_not_a_yes() { no_key_says_yes 'Up Enter' 'G Enter' 'End Enter'
 case_down_or_a_paste_is_not_a_yes() { no_key_says_yes 'Down Down Down Enter' paste; }
 # Stopped at any moment, the terminal is as it was
 case_the_terminal_stays_as_it_was() {
-    new_machine server; choose '"info"'; write ~/.config/fastfetch/config.jsonc mine; fake gum 'sleep 0.3; exec /usr/bin/gum "$@"'
+    new_machine server; choose '"info"'; write ~/.config/fastfetch/config.jsonc mine; fake fzf 'sleep 0.3; exec /usr/bin/fzf "$@"'
     window w env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" zsh -f -i; prompt w; press w 'stty -g > /tmp/tty1' Enter; until_true '[ -s /tmp/tty1 ]'
     for wait in 0.3 0.5 0.6 0.7 0.8 0.9 1 1.1 1.3 1.6; do
         press w "$DOTFILES/bin/dots apply" Enter; sleep "$wait"; press w C-c; sleep 0.5; press w Escape; sleep 0.2; press w C-c; sleep 0.2; rm -f /tmp/tty2; press w 'stty -g > /tmp/tty2' Enter; until_true '[ -s /tmp/tty2 ]'; cmp -s /tmp/tty1 /tmp/tty2 || die "after $wait s: $(cat /tmp/tty1 /tmp/tty2)"
@@ -633,7 +720,7 @@ case_the_terminal_stays_as_it_was() {
 }
 case_only_enter_slowly() { only_enter 0.15; }
 case_only_enter_quickly() { only_enter 0.04; }
-case_the_menu_in_a_low_window() { new_machine desktop; gum_window 60 15; until_shows w 'x toggle'; says "$(screen w)" 'x ticks a piece'; says "$(screen w)" '> '; }
+case_the_list_in_a_low_window() { new_machine desktop; in_list 60 15; until_shows w '✓ azure' || until_shows w 'azure'; says "$(screen w)" 'Space tick'; says "$(screen w)" 'What do you want on this desktop?'; press w Escape; until_shows w 'ended with 1'; driver kill-server; sleep 0.3; in_list 60 11; until_shows w 'Enter to go on'; }
 # DOT-17.2, the list itself: each file of home/ is in one piece
 case_every_file_has_a_piece() {
     set_up; chezmoi --source "$DOTFILES" --config /dev/null --config-format toml --persistent-state /tmp/s.db managed --include files,symlinks > /tmp/all

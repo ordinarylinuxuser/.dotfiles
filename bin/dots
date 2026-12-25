@@ -48,13 +48,17 @@ source "$REPO/lib/dots/common.sh" || exit 1
 source "$REPO/lib/dots/compare.sh" || exit 1
 # shellcheck source=lib/dots/pieces.sh
 source "$REPO/lib/dots/pieces.sh" || exit 1
+# shellcheck source=lib/dots/list.sh
+source "$REPO/lib/dots/list.sh" || exit 1
 # shellcheck source=lib/dots/change.sh
 source "$REPO/lib/dots/change.sh" || exit 1
+
+if [ -t 1 ]; then set_colours; else NO_COLOR=1 set_colours; fi
 
 case ${1:-menu} in help | -h | --help) usage; exit 0 ;; esac
 missing=()
 for program in git chezmoi diff; do command -v "$program" >/dev/null || missing+=("$program"); done
-[ ${#missing[@]} -eq 0 ] || fail "${missing[*]} missing. Install what dots needs with: sudo pacman -S --needed git chezmoi gum diffutils"
+[ ${#missing[@]} -eq 0 ] || fail "${missing[*]} missing. Install what dots needs with: sudo pacman -S --needed git chezmoi fzf diffutils"
 case ${1:-menu} in
     menu) menu ;;
     apply)

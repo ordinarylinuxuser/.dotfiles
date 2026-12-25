@@ -32,7 +32,7 @@ flowchart LR
 
 - **The checkout.** Each machine keeps the repo at `~/.dotfiles`, on `master`. Work on the repo happens in another folder.
   - chezmoi reads files as they are there, committed or not. So `dots` refuses to change anything while the checkout is on another branch or has changes under `home/`, `bin/`, or `lib/`, and names them.
-- **The first command** on a new machine installs git, chezmoi, and gum, clones the repo, and starts `dots`. gum draws the menu (D-ST-003), and without it `dots` asks plain questions. It is one line in the README. The core piece then puts `dots` on the path.
+- **The first command** on a new machine installs git, chezmoi, and fzf, clones the repo, and starts `dots`. fzf draws the menu and the list of files (D-ST-006), and without it `dots` asks plain questions. It is one line in the README. The core piece then puts `dots` on the path.
 - **The old layout.** Files at the top of the repo stay as they are until CH-09.
   - Each new path at the top of the repo is named in `.stow-local-ignore`, or today's sync would link it. This was tried with the real sync script: with those lines nothing in the home folder changed.
   - The old files themselves are not changed for the new layout. A machine with its own edit to one could get conflict marks in a live file at its next sync.
@@ -91,10 +91,13 @@ Every command that changes the home folder goes through the same six steps, in t
 
 1. **Lock.** A second run is refused.
 2. **Check.** Refuse when the pieces or the source cannot be read, or when the local, state, or backup folder is really inside a git checkout. A missing answer never means "remove it".
-3. **Show and ask.** List what will be added, changed, and removed. For each file in the way or changed here, show what taking the shared one would add and take away (D-DOT-023), and ask: take the shared one, or keep mine. Then one yes for all of it. Stopping here changes nothing.
+3. **Show and ask.** One list holds every file that would be added, changed, or removed, with what it would change beside it (D-DOT-025, D-DOT-023). Then a summary, and one typed yes for all of it. Stopping here changes nothing.
+   - A file in the way or changed here is answered in the list: take the shared one, or keep mine. Without an answer it stays the owner's.
+   - An update (CH-06) opens the same list with only what changed.
 4. **Back up.** Save every file about to be replaced or removed into one dated archive. No archive, no change.
 5. **Write.** chezmoi writes the accepted files, then all the others, and leaves alone any file in the way that was not accepted.
 6. **Remove.** Take out files of pieces now off, when they are unchanged since chezmoi wrote them. Name the rest, and any saved copy of what was there before, with the command that brings it back.
+   - Files under a name the setup had before go here too, when the owner says so and nothing here reads them any more (D-DOT-024).
 
 | Command | Does | Built in |
 | --- | --- | --- |

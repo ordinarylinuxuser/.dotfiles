@@ -4,18 +4,18 @@
 
 # Where the guesses look, so that a test can show them another machine
 SYSTEM=${DOTS_TEST_SYSTEM:-}
-declare -A ABOUT SUITS SCREEN FOUND ALWAYS SUGGESTED REASON
+declare -A ABOUT SUITS SCREEN FOUND ALWAYS FILES SUGGESTED REASON
 PIECES=() OFFERED=() MACHINE=
 
 # One line for each piece, from home/.chezmoidata/pieces.toml, read by chezmoi
 load_pieces() {
-    local name about suits screen found always
+    local name about suits screen found always files
     PIECES=()
-    cm execute-template '{{ range $name, $p := .piece }}{{ $name }}|{{ $p.about }}|{{ get $p "suits" | default list | join " " }}|{{ get $p "screen" | default false }}|{{ get $p "found" | default "" }}|{{ get $p "always" | default false }}
+    cm execute-template '{{ range $name, $p := .piece }}{{ $name }}|{{ $p.about }}|{{ get $p "suits" | default list | join " " }}|{{ get $p "screen" | default false }}|{{ get $p "found" | default "" }}|{{ get $p "always" | default false }}|{{ $p.files | join " " }}
 {{ end }}' < /dev/null > "$WORK/pieces" || fail "the list of pieces cannot be read; nothing was changed"
-    while IFS='|' read -r name about suits screen found always; do
+    while IFS='|' read -r name about suits screen found always files; do
         PIECES+=("$name")
-        ABOUT[$name]=$about SUITS[$name]=$suits SCREEN[$name]=$screen FOUND[$name]=$found ALWAYS[$name]=$always
+        ABOUT[$name]=$about SUITS[$name]=$suits SCREEN[$name]=$screen FOUND[$name]=$found ALWAYS[$name]=$always FILES[$name]=$files
     done < "$WORK/pieces"
     [ ${#PIECES[@]} -gt 0 ] || fail "the list of pieces cannot be read; nothing was changed"
 }
@@ -81,24 +81,12 @@ guess() {
 # Asks for the pieces, starting from the names given, and prints the names chosen. The
 # questions go to the terminal, since what is printed is the answer.
 choose_pieces() {
-    local name labels=() ticked=() line answer i rows
+    local name line answer i
     local -A on=()
     for name in "$@"; do on[$name]=yes; done
     if pretty; then
-        for name in "${OFFERED[@]}"; do
-            line=$(printf '%-13s %s (%s)' "$name" "${ABOUT[$name]}" "${REASON[$name]}")
-            line=${line//,/;} # gum splits what is ticked at each comma
-            labels+=("$line")
-            [ -z "${on[$name]-}" ] || ticked+=("$line")
-        done
-        # In a low window gum would draw its first lines out of sight
-        rows=$(stty size < /dev/tty) && rows=$((${rows% *} - 6)) || rows=18
-        [ "$rows" -le 20 ] || rows=20
-        [ "$rows" -ge 3 ] || rows=3
-        answer=$(IFS=,; choose_with_gum --no-limit --height "$rows" --header "x ticks a piece, Enter goes on, Esc stops" \
-            --selected "${ticked[*]-}" -- "${labels[@]}") || return 1
-        while read -r name _; do [ -z "$name" ] || echo "$name"; done <<< "$answer"
-        return 0
+        list_pieces "$@"
+        return
     fi
     while true; do
         {
@@ -128,13 +116,14 @@ menu() {
     load_pieces
     read_saved
     guess "${saved[@]}"
-    echo "This looks like $MACHINE."
+    # Asked here once, and not in each subshell
+    pretty || echo "This looks like $MACHINE."
     show_behind 5
     for name in "${saved[@]}"; do [ -n "${ABOUT[$name]-}" ] || echo "$name is not a piece any more, so it counts as turned off."; done
     ready_to_change
     if [ ! -f "$CONFIG" ]; then
         for name in "${OFFERED[@]}"; do [ -z "${SUGGESTED[$name]-}" ] || saved+=("$name"); done
-        echo "The pieces that suit it are ticked. Change what you like: nothing happens before you say yes."
+        pretty || echo "The pieces that suit it are ticked. Change what you like: nothing happens before you say yes."
     fi
     chosen=$(choose_pieces "${saved[@]}") || { echo "Stopped. Nothing was changed."; return 1; }
     [ -n "$chosen" ] || fail "no piece was chosen, so nothing was changed"

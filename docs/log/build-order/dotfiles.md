@@ -23,7 +23,7 @@ Done: history search, copying, and sessions. Three old files got their fixes too
 Built: the menu and its guesses, the list of pieces, and the six steps with their backup. Two attacks by agents that did not write it found what its tests now hold.
 
 - **First real use.** The owner sets up the virtual machine with it, after a snapshot. Each later chunk is tried there before it is done. This does not finish DOT-10, which CH-09 ships whole.
-- **Look at first there.** How the menu reads on a real screen, and the README's one line on a clean Arch install. The menu ran with the real gum in a test only, and the one line not at all.
+- **Look at first there.** How the menu reads on a real screen, and the README's one line on a clean Arch install. The menu ran in tests only, and the one line not at all.
 
 ### CH-04
 
@@ -39,6 +39,7 @@ Built: the menu and its guesses, the list of pieces, and the six steps with thei
 
 ### CH-06
 
+- **Reuses.** The list from CH-03, which already has rows for what an update changes and takes out.
 - **Why together.** An update is the run most likely to need a saved copy, or to be stopped partway. Both use the steps from CH-03.
 - **DOT-02's line about updates** runs again here with the real update.
 - **Not built.** Undo by itself, merging, and putting back a failed update are left out (D-ST-002).
