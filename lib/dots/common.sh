@@ -40,21 +40,44 @@ count() {
     mapfile -t lines < "$WORK/$1" && echo "${#lines[@]}"
 }
 
-# Keys pressed before a question is there must not answer it: gum takes an Enter from then as a
-# step down, to another answer
+# Keys pressed before a question is there must not answer it
 forget_typed() { while read -rsn 1000 -t 0.05 _ < /dev/tty; do :; done; }
 
-# Text of a file for the terminal, where a control character could hide or change a line
-readable() { tr '\000-\010\013-\037\177' '?'; }
+# gum choose, called in a subshell. Until gum has started, the terminal would turn an Enter into
+# a line feed, which gum takes as a step down, so an Enter from then is dropped. Other keys can
+# still move to another answer: no answer given here may change a file by itself.
+choose_with_gum() {
+    local before
+    before=$(stty -g < /dev/tty) || return 1
+    # shellcheck disable=SC2064 # the settings as they are now
+    trap "stty $before < /dev/tty" EXIT
+    stty igncr < /dev/tty || return 1
+    forget_typed
+    gum choose "$@"
+}
 
-# To the terminal, in pages when it is longer than the window
+# Text of a file for the terminal, where a control character could hide or change a line
+readable() { tr '\000-\010\013-\037\177' '?' | LC_ALL=C sed 's/\xc2[\x80-\x9f]/?/g'; }
+
+# Green for what would come and red for what would go, as git and chezmoi have it. The signs say
+# the same, so nothing is lost without colour. Comes after readable, which would stop the colour.
+in_colour() {
+    if [ -n "${NO_COLOR:-}" ] || [ "${TERM:-dumb}" = dumb ]; then
+        cat
+    else
+        LC_ALL=C sed -E $'s/^([+].*)$/\e[32m\\1\e[0m/; s/^(-.*)$/\e[31m\\1\e[0m/; s/^(── .*)$/\e[1m\\1\e[0m/'
+    fi
+}
+
+# To the terminal, in pages when it is longer than the window. What it is given has been through
+# readable.
 in_pages() {
     if command -v less >/dev/null; then
-        readable | LESS='' less -FX > /dev/tty
+        LESS='' less -FRX > /dev/tty
     elif command -v more >/dev/null; then
-        readable | MORE='' more > /dev/tty # a small system has only this one
+        MORE='' more > /dev/tty # a small system has only this one
     else
-        readable > /dev/tty
+        cat > /dev/tty
     fi
 }
 

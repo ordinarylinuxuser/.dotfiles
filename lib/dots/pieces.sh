@@ -95,7 +95,7 @@ choose_pieces() {
         rows=$(stty size < /dev/tty) && rows=$((${rows% *} - 6)) || rows=18
         [ "$rows" -le 20 ] || rows=20
         [ "$rows" -ge 3 ] || rows=3
-        answer=$(IFS=,; gum choose --no-limit --height "$rows" --header "x ticks a piece, Enter goes on, Esc stops" \
+        answer=$(IFS=,; choose_with_gum --no-limit --height "$rows" --header "x ticks a piece, Enter goes on, Esc stops" \
             --selected "${ticked[*]-}" -- "${labels[@]}") || return 1
         while read -r name _; do [ -z "$name" ] || echo "$name"; done <<< "$answer"
         return 0

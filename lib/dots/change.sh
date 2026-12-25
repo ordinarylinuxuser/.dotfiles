@@ -95,16 +95,16 @@ all_but_pieces() {
 ask_about() {
     local path=$1 why=$2 answer
     while true; do
-        forget_typed
         if pretty; then
-            answer=$(gum choose --header "$path $why" "See the difference" "Take the shared one, and save mine" "Keep mine" \
+            answer=$(choose_with_gum --header "$path $why" "See the difference" "Take the shared one, and save mine" "Keep mine" \
                 "Take the shared one for all that are left" "Keep mine for all that are left" "Stop, and change nothing") || answer=Stop
         else
+            forget_typed
             printf '%s %s\n  d see the difference, t take the shared one and save mine, k keep mine,\n  T take for all left, K keep for all left, q stop: ' "$path" "$why" > /dev/tty
             read -r answer < /dev/tty || answer=q
         fi
         case $answer in
-            See* | d) show_diffs "$path" 2>&1 | sed 's/^/    /' | in_pages ;;
+            See* | d) show_diffs "$path" 2>&1 | readable | in_colour | in_pages ;;
             "Take the shared one, and"* | t) echo take; return ;;
             "Keep mine" | k) echo keep; return ;;
             "Take the shared one for"* | T) echo take-all; return ;;
@@ -114,30 +114,26 @@ ask_about() {
     done
 }
 
-# The last question. Enter alone never says yes: it is two steps from where the menu starts, and
-# what was typed before is forgotten.
+# The last question. Only a typed y or yes goes ahead, so that no key pressed too early, and no
+# text pasted by accident, can say it. That is also why it is not a list to choose from.
 ask_to_go_ahead() {
     local answer
     printf '%s to add, %s to update, %s to replace, %s to remove.\n' "$(count add)" "$(count update)" "$(count take)" "$(count remove)"
     while true; do
         forget_typed
-        if pretty; then
-            answer=$(gum choose --header "Go ahead?" "See every file" "Stop, and change nothing" "Yes, go ahead") || answer=Stop
-        else
-            printf 'Go ahead? [y/N, or l to list every file] ' > /dev/tty
-            read -r answer < /dev/tty || return 1
-        fi
+        printf 'Go ahead? Type y for yes or l to list every file. Enter alone stops: ' > /dev/tty
+        read -r answer < /dev/tty || return 1
         case $answer in
-            See* | l)
+            l)
                 {
                     say_list "Will be added:" "$WORK/add"
                     say_list "Will be updated:" "$WORK/update"
                     say_list "Will be replaced, with yours saved first:" "$WORK/take"
                     say_list "Will be removed:" "$WORK/remove"
                     say_list "Stays as it is:" "$WORK/leave"
-                } | in_pages
+                } | readable | in_pages
                 ;;
-            Yes* | [yY]*) return 0 ;;
+            [yY] | [yY][eE][sS]) return 0 ;;
             *) return 1 ;;
         esac
     done

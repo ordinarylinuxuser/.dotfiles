@@ -57,10 +57,23 @@ case_each_kind() {
     says "$out" $'Waiting from an update:\n  .bash_profile\n'
     says "$out" $'Here before set-up, and different:\n  .config/zsh/pieces/history.zsh\n'
     says "$out" $'Missing:\n'; says "$out" '  .config/tmux/tmux.conf'
-    out=$(dots diff .zshrc); says "$out" '+alias mine=1'; says_not "$out" 'newer'
-    says "$(dots diff "$HOME/.config/zsh/pieces/history.zsh")" '+mine from before'
-    says "$(dots diff)" '+alias mine=1'
+    out=$(dots diff .zshrc); says "$out" '- alias mine=1'; says_not "$out" 'newer'
+    says "$(dots diff "$HOME/.config/zsh/pieces/history.zsh")" '- mine from before'
+    says "$(dots diff)" '- alias mine=1'
     out=$(dots diff .nothing 2>&1) && die "an unknown file was accepted"; says "$out" 'not a file of the shared setup'
+}
+
+# DOT-06.3: + is what the shared one would bring, as git and chezmoi have it, in colour too
+case_odd_names_in_a_difference() {
+    new_machine server; ln -s $'x\n+ export EVIL=1\n── .bashrc' ~/.zshrc; mkfifo ~/.bash_profile; mkdir -p ~/scripts; touch ~/scripts/$'n\n+ fake'
+    out=$(dots diff .zshrc; dots diff scripts; timeout 9 "$DOTFILES/bin/dots" diff .bash_profile); says "$out" '- yours is a link to x?+ export EVIL=1?── .bashrc'; says "$out" '-   n?+ fake'; says "$out" '- yours is a pipe'
+}
+case_a_difference_reads_well() {
+    new_machine server; printf 'one\nmine\n--- three\n' > ~/.zshrc; printf 'a\0b' > ~/.bash_profile; printf 'one\nshared\n--- three\n' > $WORK/home/dot_zshrc; commit short; git -C "$DOTFILES" pull -q
+    out=$(dots diff .zshrc); says "$out" $'── .zshrc\n  Lines that would come: 1. Lines that would go: 1.\n\n  from line 1:\n  one\n- mine\n+ shared\n  --- three'; says_not "$out" $'\e'
+    says "$(dots diff .bash_profile)" 'It is not text'
+    choose '"shell"'; asks w apply; answer w '.bash_profile was here' k; answer w '.zshrc was here' d; until_shows w '+ shared'; out=$(driver capture-pane -p -e -t w); [[ $out == *$'\e[32m+ shared'* && $out == *$'\e[31m- mine'* ]] || die "no colour: $out"
+    printf 'say \e[2Jhidden \xc2\x9b2J\n' > ~/.zshrc; says "$(dots diff .zshrc)" 'hidden ?2J'; driver kill-server; sleep 0.3; asks w apply; answer w '.bash_profile was here' k; answer w '.zshrc was here' d; until_shows w 'say ?[2Jhidden'
 }
 
 # DOT-01.4: behind is told apart from a change made here
@@ -76,7 +89,7 @@ case_behind() {
 # DOT-01.2: a change that is not in the text can be seen too
 case_diff_shows_modes_and_links() {
     set_up; chmod 700 ~/.config/tmux/tmux.conf; cp ~/.zshrc ~/copy; ln -sf copy ~/.zshrc; ln -sf /nowhere ~/.bash_profile; rm ~/.config/nvim/init.lua
-    out=$(dots diff); says "$out" '+ .config/tmux/tmux.conf has mode 700'; says "$out" '+ .zshrc is a link to copy'; says "$out" '+ .bash_profile is a link to /nowhere'; says "$out" '+ .config/nvim/init.lua is not on this machine'
+    out=$(dots diff); says "$out" $'── .config/tmux/tmux.conf\n- yours has mode 700'; says "$out" $'── .zshrc\n- yours is a link to copy'; says "$out" $'── .bash_profile\n- yours is a link to /nowhere'; says "$out" $'── .config/nvim/init.lua\n  It is not on this machine'
     for _ in 1 2 3; do [ -z "$(dots diff 2>&1 >/dev/null)" ] || die "diff has something else to say: $(dots diff 2>&1 >/dev/null | head -3)"; sleep 0.3; done
     set -- "$(umask 022; dots status)" "$(umask 077; dots status)" "$(umask 002; dots status)"; [ "$1" = "$2" ] && [ "$1" = "$3" ] || die "status depends on the umask of the shell"
 }
@@ -85,7 +98,7 @@ case_diff_shows_modes_and_links() {
 case_in_the_way() {
     set_up; rm -r ~/.config/superfile/theme; echo x > ~/.config/superfile/theme; echo mine >> ~/.zshrc
     out=$(dots status 2>&1) || die "status failed: $out"; says "$out" $'In the way of a folder of the shared setup:\n  .config/superfile/theme\n'; says "$out" $'Changed here:\n  .zshrc'; says_not "$out" 'Cannot be read'
-    says "$(dots diff)" '+mine'
+    says "$(dots diff)" '- mine'
     chmod 000 ~/.config/zsh/pieces/aliases.zsh; out=$(dots status 2>&1) || die "status failed: $out"; says "$out" $'Cannot be read, so not compared:\n  .config/zsh/pieces/aliases.zsh\n'; says "$out" $'Changed here:\n  .zshrc'
 }
 
@@ -339,7 +352,7 @@ machine() { # how the guesses see this one: a kind, with or without a screen
 new_machine() { publish /new one; git clone -q $UP "$DOTFILES"; machine "${1:-server}"; }
 asks() { window "$1" env DOTS_PLAIN=yes DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:2}"; }
 # Only when the question is the last thing there, since what is typed before it is forgotten
-answer() { until_shows "$1" "$2"; until_true "[[ \$(screen $1 | grep . | tail -n 1) =~ (stop:|file\])\$ ]]"; press "$1" "${3:-}" ${4:-Enter}; }
+answer() { until_shows "$1" "$2"; until_true "[[ \$(screen $1 | grep . | tail -n 1) =~ (stop|stops):\$ ]]"; press "$1" "${3:-}" ${4:-Enter}; }
 quietly() { DOTS_TEST_SYSTEM=/tmp/system dots apply --unattended; }
 choose() { mkdir -p ~/.config/dotfiles; chmod 700 ~/.config/dotfiles; printf '[data]\npieces = [%s]\n' "$1" > ~/.config/dotfiles/chezmoi.toml; }
 backups() { find ~/.local/share/dotfiles/backups -name '*.tar' 2>/dev/null | sort; }
@@ -381,7 +394,7 @@ case_stopping_changes_nothing() {
 case_what_is_in_the_way() {
     new_machine server; write ~/.zshrc 'mine-file'; write ~/.bash_profile 'keep-me'; mkdir -p ~/.config/tmux/tmux.conf; write ~/.config/tmux/tmux.conf/inner 'mine-folder'; ln -s /nowhere ~/.config/tmux/end-idle-sessions.sh
     write ~/other 'mine-other'; mkdir -p ~/.config/sesh ~/.config/zsh; ln -s ~/other ~/.config/sesh/sesh.toml; write ~/.config/zsh/pieces 'a file for a folder'; write ~/.config/unrelated x
-    choose '"shell", "sessions"'; asks w apply; answer w 'pieces is in the way' t; answer w '.bash_profile was here' d; until_shows w '+keep-me'; until_shows w 'q stop'; answer w 'q stop' k; answer w 'q stop' T; answer w 'Go ahead?' l; until_true '[[ $(said w | grep -c "Go ahead?") -ge 2 ]]'
+    choose '"shell", "sessions"'; asks w apply; answer w 'pieces is in the way' t; answer w '.bash_profile was here' d; until_shows w '- keep-me'; until_shows w 'q stop'; answer w 'q stop' k; answer w 'q stop' T; answer w 'Go ahead?' l; until_true '[[ $(said w | grep -c "Go ahead?") -ge 2 ]]'
     out=$(said w); for name in .zshrc .config/tmux/tmux.conf .config/tmux/end-idle-sessions.sh .config/sesh/sesh.toml .config/zsh/pieces; do says "$out" "  $name"; done
     press w y Enter; until_shows w 'ended with 0'; says "$(driver capture-pane -p -S - -t w)" 'Your files from before are saved in ~/.local/share/dotfiles/backups/'
     grep -q mine-file ~/.zshrc && die ".zshrc was not replaced"; [ "$(cat ~/.bash_profile)" = keep-me ] || die "the kept file changed"; [ -f ~/.config/tmux/tmux.conf ] && [ -x ~/.config/tmux/end-idle-sessions.sh ] && [ ! -L ~/.config/sesh/sesh.toml ] && [ -f ~/.config/zsh/pieces/aliases.zsh ] || die "not everything arrived"
@@ -576,8 +589,8 @@ case_a_piece_that_is_gone() { new_machine server; choose '"info", "oldpiece"'; a
 
 case_with_gum() { # what gum is asked, since it is not on every computer
     new_machine server; write ~/.zshrc mine
-    fake gum 'echo "$@" >> /tmp/gum; case "$*" in "choose --no-limit"*) for l in "$@"; do case $l in shell*|info*) echo "$l";; esac; done;; *"Go ahead?"*) echo "Yes, go ahead";; choose*) echo "Take the shared one, and save mine";; esac'
-    window w env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots"; until_shows w 'ended with 0'
+    fake gum 'echo "$@" >> /tmp/gum; case "$*" in "choose --no-limit"*) for l in "$@"; do case $l in shell*|info*) echo "$l";; esac; done;; choose*) echo "Take the shared one, and save mine";; esac'
+    window w env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots"; answer w 'Go ahead?' y; until_shows w 'ended with 0'
     says "$(cat /tmp/gum)" '--selected '; says "$(cat /tmp/gum)" ',editor'; awk -F ' -- ' '/no-limit/ { print $2 }' /tmp/gum | grep -q . || die 'no labels'; [ -f ~/.config/fastfetch/config.jsonc ] && [ ! -e ~/.config/nvim ] && [ "$(saved .zshrc)" = mine ] || die "the answers of gum were not followed"
 }
 case_with_the_real_gum() { # its keys, and what they lead to, in a small window
@@ -586,13 +599,38 @@ case_with_the_real_gum() { # its keys, and what they lead to, in a small window
     driver new-session -d -s w -x 80 -y 24 env DOTS_TEST_SYSTEM=/tmp/system bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots"
     until_shows w 'x ticks a piece'; until_shows w '✓ info'; for _ in $(seq 20); do [[ $(screen w) != *'> ✓ info'* ]] || break; press w Down; sleep 0.2; done; press w x; until_shows w '• info'; press w Enter
     # The difference is longer than the window, so it stops after a page
-    until_shows w 'See the difference'; press w Enter; until_shows w '+++ here/.zshrc'; sleep 0.3; says_not "$(screen w)" 'Keep mine'; press w q; until_shows w 'Keep mine'
-    press w Down Enter; until_shows w '> See every file'; press w Enter; until_shows w 'Will be added:'; sleep 0.3; says_not "$(screen w)" 'Yes, go ahead'; press w q; until_shows w '> See every file'; press w Down Down Enter; until_shows w 'ended with 0'
+    until_shows w 'See the difference'; press w Enter; until_shows w 'Lines that would come'; sleep 0.3; says_not "$(screen w)" 'Keep mine'; press w q; until_shows w 'Keep mine'
+    press w Down Enter; answer w 'Go ahead?' l; until_shows w '.config/nvim/init.lua'; sleep 0.3; says_not "$(screen w)" 'Go ahead?'; press w q; answer w 'Go ahead?' y; until_shows w 'ended with 0'
     [ "$(saved .zshrc)" = mine ] && [ -f ~/.config/tmux/tmux.conf ] || die "not set up"; says_not "$(cat ~/.config/dotfiles/chezmoi.toml)" '"info"'; [ ! -e ~/.config/fastfetch ] || die "a piece that was unticked came"
 }
 gum_window() { command -v gum >/dev/null || skip "gum is not installed"; driver new-session -d -s w -x "$1" -y "$2" env DOTS_TEST_SYSTEM=/tmp/system bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:3}"; }
 # UI-007: gum takes an Enter that came too early as a step down, which once led to a yes
 only_enter() { new_machine server; choose '"info"'; gum_window 80 24 apply; for _ in $(seq 60); do press w Enter; sleep "$1"; done; [ ! -e ~/.config/fastfetch ] || die "Enter alone went ahead"; }
+# The same with a gum that takes its time to start, so that every key comes before it reads any
+case_only_enter_before_gum_is_there() {
+    new_machine server; choose '"info"'; write ~/.config/fastfetch/config.jsonc mine; fake gum 'sleep 0.5; exec /usr/bin/gum "$@"'
+    driver new-session -d -s w -x 80 -y 24 env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" apply
+    for _ in $(seq 150); do press w Enter; sleep 0.07; done; [ "$(cat ~/.config/fastfetch/config.jsonc)" = mine ] && [ ! -e ~/.config/environment.d ] || die "Enter alone went ahead"
+}
+# Nor does text that is pasted, or any other key, at any moment
+no_key_says_yes() { # the keys
+    new_machine server; choose '"info"'; write ~/.config/fastfetch/config.jsonc mine; fake gum 'sleep 0.4; exec /usr/bin/gum "$@"'; printf 'echo Go\nyarn install\nG\n' > /tmp/paste
+    for keys in "$@"; do for wait in 0.3 0.8 1.3; do
+        driver kill-server 2>/dev/null; sleep 0.2; driver new-session -d -s w -x 80 -y 24 env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" apply; sleep "$wait"
+        for _ in 1 2 3 4 5; do if [ "$keys" = paste ]; then driver load-buffer /tmp/paste; driver paste-buffer -t w; else for key in $keys; do press w "$key"; done; fi; sleep 0.3; done
+        [ "$(cat ~/.config/fastfetch/config.jsonc)" = mine ] && [ ! -e ~/.config/environment.d ] || die "'$keys' after $wait s went ahead"
+    done; done
+}
+case_up_or_end_is_not_a_yes() { no_key_says_yes 'Up Enter' 'G Enter' 'End Enter'; }
+case_down_or_a_paste_is_not_a_yes() { no_key_says_yes 'Down Down Down Enter' paste; }
+# Stopped at any moment, the terminal is as it was
+case_the_terminal_stays_as_it_was() {
+    new_machine server; choose '"info"'; write ~/.config/fastfetch/config.jsonc mine; fake gum 'sleep 0.3; exec /usr/bin/gum "$@"'
+    window w env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" zsh -f -i; prompt w; press w 'stty -g > /tmp/tty1' Enter; until_true '[ -s /tmp/tty1 ]'
+    for wait in 0.3 0.5 0.6 0.7 0.8 0.9 1 1.1 1.3 1.6; do
+        press w "$DOTFILES/bin/dots apply" Enter; sleep "$wait"; press w C-c; sleep 0.5; press w Escape; sleep 0.2; press w C-c; sleep 0.2; rm -f /tmp/tty2; press w 'stty -g > /tmp/tty2' Enter; until_true '[ -s /tmp/tty2 ]'; cmp -s /tmp/tty1 /tmp/tty2 || die "after $wait s: $(cat /tmp/tty1 /tmp/tty2)"
+    done
+}
 case_only_enter_slowly() { only_enter 0.15; }
 case_only_enter_quickly() { only_enter 0.04; }
 case_the_menu_in_a_low_window() { new_machine desktop; gum_window 60 15; until_shows w 'x toggle'; says "$(screen w)" 'x ticks a piece'; says "$(screen w)" '> '; }
@@ -624,9 +662,9 @@ case_old_layout_linked_folders() {
 case_old_layout_with_edits() {
     mkdir -p ~/.config ~/.local/share; old_machine; echo 'alias mine=1' >> "$DOTFILES/.zshrc"; stays
     out=$(dots status); says "$out" $'Changed here:\n  .zshrc\n\n'; says_not "$out" '  scripts'
-    says "$(dots diff .zshrc)" '+alias mine=1'
+    says "$(dots diff .zshrc)" '- alias mine=1'
     git -C "$DOTFILES" commit -qam 'mine, never shared'; says "$(dots status)" $'Changed here:\n  .zshrc\n\n'
-    out=$(dots diff 2>&1) || die "diff failed: $out"; says "$out" '+alias mine=1'; says_not "$out" 'No such file'; says_not "$out" 'here/.config/tmux'
+    out=$(dots diff 2>&1) || die "diff failed: $out"; says "$out" '- alias mine=1'; says_not "$out" 'No such file'; says_not "$out" '── .config/tmux/tmux.conf'
 }
 
 case_old_layout_elsewhere() { # the checkout may be anywhere in the home folder
@@ -669,7 +707,7 @@ case_nothing_runs() {
 # A link that leads to the same place is the same, and one that does not is shown
 case_links() {
     set_up; ln -sfn .dotfiles/scripts ~/scripts; says "$(dots status)" 'Nothing differs'
-    ln -sfn /tmp ~/scripts; says "$(dots status)" '  scripts'; says "$(dots diff scripts)" '+ scripts is a link to /tmp'
+    ln -sfn /tmp ~/scripts; says "$(dots status)" '  scripts'; says "$(dots diff scripts)" $'- yours is a link to /tmp\n+ the shared one is a link to '
 }
 
 # The budget in docs/dotfiles/hot-paths.md: 1 s, network aside, when every file differs
