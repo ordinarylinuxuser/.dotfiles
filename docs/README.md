@@ -82,3 +82,5 @@ The code review's ledger, `log/review/`, is on the owner's computer only: it lis
 | [User flows](dotfiles/user-flows.md) | The dotfiles area's flows. |
 | [Threat model](dotfiles/threat-model.md) | What is protected, who could attack it, and where trust changes. |
 | [Hot paths](dotfiles/hot-paths.md) | What runs often or on a lot of data, and its budget. |
+
+Research notes, `docs/research/`, are on the owner's computer only: they describe the owner's machines, and this repo is public.

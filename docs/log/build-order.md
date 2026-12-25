@@ -6,7 +6,7 @@ The order every area's stories are built in, chunk by chunk. How it is made, and
 
 | Area | Stories | Frames | Architecture | Build |
 | --- | --- | --- | --- | --- |
-| [dotfiles](build-order/dotfiles.md) | Not started | Not started | Not started | Not started |
+| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started | Not started | Not started |
 
 ## Chunks
 
