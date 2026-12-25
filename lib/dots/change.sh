@@ -54,17 +54,34 @@ looks() {
     fi
 }
 
+# The same for less work, kept from the moment a file is compared until the owner has answered
+declare -A SHOWN
+quick_look() {
+    if [ -d "$1" ] && [ ! -L "$1" ]; then
+        (cd "$1" && find . -printf '%p %y %s %T@ %C@\n' | sort | sha256sum)
+    elif [ -e "$1" ] || [ -L "$1" ]; then
+        stat -c '%f %s %i %y %z' -- "$1"
+    else
+        echo nothing
+    fi
+}
+remember() { [ -n "${SHOWN[$1]-}" ] || SHOWN[$1]=$(quick_look "$HOME/$1") || SHOWN[$1]=unknown; }
+
 # The config chezmoi and dots read, with the pieces named. Every other line of it is the owner's.
 write_choices() {
     local file=$1 old=$2 line names before after
     shift 2
     names=$(printf '%s\n' "$@")
-    line=$(printf '"%s", ' "$@")
-    line="pieces = [${line%, }]"
     [ -s "$old" ] || printf '# The choices of the shared setup on this machine. dots writes the line with the pieces.\n[data]\n' > "$file.old" || no_room
     [ ! -s "$old" ] || cp -- "$old" "$file.old" || no_room
-    # The same choice needs no writing
-    if [ -s "$old" ] && [ "$(CONFIG=$old saved_pieces)" = "$names" ]; then
+    before=$(CONFIG=$old saved_pieces) || fail "the saved choice of pieces cannot be read, so nothing was changed: $old"
+    TURNED_ON='' TURNED_OFF=''
+    while IFS= read -r line; do [ -z "$line" ] || [[ $'\n'$names$'\n' == *$'\n'"$line"$'\n'* ]] || TURNED_OFF+=" $line"; done <<< "$before"
+    while IFS= read -r line; do [[ $'\n'$before$'\n' == *$'\n'"$line"$'\n'* ]] || TURNED_ON+=" $line"; done <<< "$names"
+    line=$(printf '"%s", ' "$@")
+    line="pieces = [${line%, }]"
+    # The same choice needs no writing, in whatever order it was saved
+    if [ -s "$old" ] && [ -z "$TURNED_ON$TURNED_OFF" ]; then
         cp -- "$file.old" "$file" || no_room
         return
     fi
@@ -95,21 +112,16 @@ all_but_pieces() {
 ask_about() {
     local path=$1 why=$2 answer
     while true; do
-        if pretty; then
-            answer=$(choose_with_gum --header "$path $why" "See the difference" "Take the shared one, and save mine" "Keep mine" \
-                "Take the shared one for all that are left" "Keep mine for all that are left" "Stop, and change nothing") || answer=Stop
-        else
-            forget_typed
-            printf '%s %s\n  d see the difference, t take the shared one and save mine, k keep mine,\n  T take for all left, K keep for all left, q stop: ' "$path" "$why" > /dev/tty
-            read -r answer < /dev/tty || answer=q
-        fi
+        forget_typed
+        printf '%s %s\n  d see the difference, t take the shared one and save mine, k keep mine,\n  T take for all left, K keep for all left, q stop: ' "$BOLD$path$PLAIN" "$why" > /dev/tty
+        read -r answer < /dev/tty || answer=q
         case $answer in
-            See* | d) show_diffs "$path" 2>&1 | readable | in_colour | in_pages ;;
-            "Take the shared one, and"* | t) echo take; return ;;
-            "Keep mine" | k) echo keep; return ;;
-            "Take the shared one for"* | T) echo take-all; return ;;
-            "Keep mine for"* | K) echo keep-all; return ;;
-            Stop* | q) echo stop; return ;;
+            d) show_diffs "$path" 2>&1 | readable | in_colour | in_pages ;;
+            t) echo take; return ;;
+            k) echo keep; return ;;
+            T) echo take-all; return ;;
+            K) echo keep-all; return ;;
+            q) echo stop; return ;;
         esac
     done
 }
@@ -117,11 +129,17 @@ ask_about() {
 # The last question. Only a typed y or yes goes ahead, so that no key pressed too early, and no
 # text pasted by accident, can say it. That is also why it is not a list to choose from.
 ask_to_go_ahead() {
-    local answer
-    printf '%s to add, %s to update, %s to replace, %s to remove.\n' "$(count add)" "$(count update)" "$(count take)" "$(count remove)"
+    local answer total question
+    total=$(($(count add) + $(count update) + $(count take) + $(count remove) + $(count tidy)))
+    case $total in
+        0) question="Only the choice of pieces changes." ;;
+        1) question="1 file to change." ;;
+        *) question="$total files to change." ;;
+    esac
     while true; do
+        say_check
         forget_typed
-        printf 'Go ahead? Type y for yes or l to list every file. Enter alone stops: ' > /dev/tty
+        printf '%s%s Go ahead?%s   %sy%s yes   %sl%s list all   %sEnter%s stops: ' "$BOLD" "$question" "$PLAIN" "$TURN" "$PLAIN" "$TURN" "$PLAIN" "$TURN" "$PLAIN" > /dev/tty
         read -r answer < /dev/tty || return 1
         case $answer in
             l)
@@ -130,13 +148,46 @@ ask_to_go_ahead() {
                     say_list "Will be updated:" "$WORK/update"
                     say_list "Will be replaced, with yours saved first:" "$WORK/take"
                     say_list "Will be removed:" "$WORK/remove"
+                    say_list "Will be removed, with yours saved first:" "$WORK/tidy"
                     say_list "Stays as it is:" "$WORK/leave"
-                } | readable | in_pages
+                } | in_pages
                 ;;
             [yY] | [yY][eE][sS]) return 0 ;;
             *) return 1 ;;
         esac
     done
+}
+
+# What the yes is for. The files that are the owner's now are named, as far as they fit.
+say_check() {
+    printf '\n%s\n\n' "$(list_steps 3)"
+    [ -z "$TURNED_ON" ] || printf '  %sPieces on %s%s\n' "$BOLD" "$PLAIN" "$TURNED_ON"
+    [ -z "$TURNED_OFF" ] || printf '  %sPieces off%s%s\n' "$BOLD" "$PLAIN" "$TURNED_OFF"
+    [ -z "$TURNED_ON$TURNED_OFF" ] || echo
+    say_part "$GOOD+" add "new"
+    say_part "$PLACE~" update "updated"
+    say_part "$WARN!" take "replaced by the shared one" names
+    say_part "$GOES✗" remove "not part of your setup any more, removed" names
+    say_part "$GOES✗" tidy "old, removed" names
+    say_part "$TURN●" leave "kept as yours" names
+    say_part "$TURN●" old-left "old, and left where they are" names
+    [ ! -s "$WORK/unanswered" ] || printf '  %s?%s %s of these had no answer\n\n' "$WARN" "$PLAIN" "$(count unanswered)"
+    ! pretty || say_list "Old files that stay, since they may still be read:" "$WORK/old-read"
+    [ ! -s "$WORK/take" ] && [ ! -s "$WORK/remove" ] && [ ! -s "$WORK/tidy" ] || printf '  Yours are saved first, in %s\n\n' "${BACKUPS/#"$HOME"/\~}"
+}
+say_part() { # a sign, a list, what happens to it, and whether to name the files
+    local path number=0
+    [ -s "$WORK/$2" ] || return 0
+    printf '  %s %s%s %s\n' "$1" "$(count "$2")" "$PLAIN" "$3"
+    if [ "${4:-}" = names ]; then
+        while IFS= read -r path; do
+            number=$((number + 1))
+            [ $number -le 8 ] || continue
+            printf '      %s\n' "${path//[[:cntrl:]]/?}"
+        done < "$WORK/$2"
+        [ $number -le 8 ] || printf '      and %s more, which l lists\n' $((number - 8))
+    fi
+    echo
 }
 
 # A list for the preview: a folder with many files is one line, and l shows them all
@@ -167,7 +218,7 @@ under_a_blocker() {
 make_plan() {
     local kind path sum folder
     local -A differs=()
-    empty add update ask take leave remove remove-from same kept
+    empty unanswered old-left add update ask take leave remove remove-from same kept
     differences > "$WORK/differences.new" || fail "could not compare this machine with the shared setup; nothing was changed"
     mv -- "$WORK/differences.new" "$WORK/differences" || no_room
     [ ${#CHECKOUTS[@]} -eq 0 ] || fail "this machine is on the old layout, linked to ${CHECKOUTS[0]}. dots cannot move it over yet; nothing was changed"
@@ -180,6 +231,7 @@ make_plan() {
             deleted) note ask "$path"$'\t'"was deleted here" ;;
             earlier) note ask "$path"$'\t'"was here before" ;;
             blocking)
+                remember "$path"
                 # One that we wrote, and that an update now makes a folder, needs no question
                 if [ "$(checksum "$HOME/$path")" = "${RECORDED[$HOME/$path]-none}" ]; then
                     note take "$path"
@@ -190,6 +242,7 @@ make_plan() {
             *) fail "$path cannot be compared ($kind); nothing was changed" ;;
         esac
     done < "$WORK/differences"
+    while IFS=$'\t' read -r path _; do remember "$path"; done < "$WORK/ask"
     # Files that are the same already, and that chezmoi does not know, or knows as they were
     # before. The checksum noted is that of the shared file, so an edit made from now on shows.
     make_shared_copy || fail "could not read the shared setup, so nothing was changed"
@@ -240,11 +293,14 @@ ask_about_each() {
 note_looks() {
     local path now
     empty looks
+    cat "$WORK/take" "$WORK/tidy" > "$WORK/to-look-at" || no_room
     while IFS= read -r path; do
         ! mounted_in "$HOME/$path" || fail "something is mounted in $path, and would be emptied. Unmount it first; nothing was changed"
         now=$(looks "$HOME/$path") || fail "$path cannot be read, so it cannot be saved; nothing was changed"
+        [ -z "${SHOWN[$path]-}" ] || [ "${SHOWN[$path]}" = "$(quick_look "$HOME/$path")" ] ||
+            fail "$path changed in the meantime, so nothing was changed. Run dots again."
         note looks "$path"$'\t'"$now"
-    done < "$WORK/take"
+    done < "$WORK/to-look-at"
 }
 # Whether a drive or a share is mounted in a folder. The kernel writes a space in a name as \040.
 mounted_in() {
@@ -272,7 +328,7 @@ still_as_shown() {
 back_up() {
     local path file now list
     empty to-save
-    for list in take remove same; do
+    for list in take remove tidy same; do
         while IFS= read -r path; do
             [ $list != same ] || path=${path#* } # there the checksum comes first
             if [ -e "$HOME/$path" ] || [ -L "$HOME/$path" ]; then note to-save "$path"; fi
@@ -386,6 +442,7 @@ remove_files() {
 # What the chosen pieces need and this machine lacks: a program, or a file when it has a path
 show_missing_programs() {
     local kind name what package
+    local -A needed=() useful=()
     empty needed useful
     cm execute-template '{{ range $name, $p := .piece }}{{ if or (get $p "always") (has $name $.pieces) }}{{ range $what, $package := (get $p "needs" | default dict) }}needed|{{ $name }}|{{ $what }}|{{ $package }}
 {{ end }}{{ range $what, $package := (get $p "better_with" | default dict) }}useful|{{ $name }}|{{ $what }}|{{ $package }}
@@ -396,56 +453,170 @@ show_missing_programs() {
             /*) [ ! -e "$what" ] || continue ;;
             *) ! command -v "$what" >/dev/null || continue ;;
         esac
-        echo "$package, for $name" >> "$WORK/$kind"
+        if [ "$kind" = needed ]; then needed[$package]+="${needed[$package]:+ and }$name"; else useful[$package]+="${useful[$package]:+ and }$name"; fi
     done < "$WORK/wants"
+    for package in "${!needed[@]}"; do echo "$package, for ${needed[$package]}"; done | sort > "$WORK/needed"
+    for package in "${!useful[@]}"; do [ -n "${needed[$package]-}" ] || echo "$package, for ${useful[$package]}"; done | sort > "$WORK/useful"
     say_list "Missing, and needed. Nothing was installed:" "$WORK/needed"
     say_list "Missing, and useful to have:" "$WORK/useful"
 }
 
-# Files put here by hand under a name they had before, which nothing reads any more
-show_no_longer_read() {
-    local old new
-    empty unread-now
+# Files put here by hand under a name they had before. Which of them nothing reads any more
+# depends on what was answered: a .zshrc that is kept goes on reading them.
+find_old_files() {
+    local old new reader sure=yes
+    empty old-here old-files old-shown old-read tidy
     cm execute-template '{{ range $name, $p := .piece }}{{ if or (get $p "always") (has $name $.pieces) }}{{ range $old, $new := (get $p "moved" | default dict) }}{{ $old }}|{{ $new }}
 {{ end }}{{ end }}{{ end }}' < /dev/null > "$WORK/moved" || fail "the list of pieces cannot be read, so nothing was changed"
     while IFS='|' read -r old new; do
         [ -f "$HOME/$old" ] || continue
-        if cmp -s "$HOME/$old" "$WORK/shared/$new"; then
-            note unread-now "$old, the same as ~/$new"
-        else
-            note unread-now "$old, which differs from ~/$new"
-        fi
+        note old-here "$old|$new"
+        remember "$old"
     done < "$WORK/moved"
-    say_list "Not read any more, since these have a new name. What is yours in them belongs in ~/.config/dotfiles/local/zsh.zsh:" "$WORK/unread-now"
+    [ -s "$WORK/old-here" ] || return 0
+    list_readers || sure=no
+    while IFS='|' read -r old new; do
+        if [ $sure = no ]; then
+            note old-read "$old, since not every folder with start files can be searched"
+        elif [ ! -f "$WORK/shared/$new" ] || listed "$new" leave; then
+            note old-read "$old, since ~/$new is not the shared one here"
+        elif reader=$(reader_of "$old"); then
+            reader=${reader//[[:cntrl:]]/?}
+            note old-read "$old, named in ${reader/#"$HOME"/\~}"
+        else
+            note old-files "$old|$new"
+            cmp -s "$HOME/$old" "$WORK/shared/$new"
+            case $? in
+                0) note old-shown "$old, the same as ~/$new" ;;
+                1) note old-shown "$old, which differs from ~/$new" ;;
+                *) note old-shown "$old, which cannot be compared with ~/$new" ;;
+            esac
+        fi
+    done < "$WORK/old-here"
+}
+
+# The files that a shell here may read, as far as they stay. Fails when a folder cannot be
+# searched, and then every old file stays. No list of such places can be complete, so an old
+# file is only ever offered, and saved first.
+list_readers() {
+    local path places=("$HOME/.config/zsh" "$HOME/.config/bash" "$HOME/.config/shell" "$HOME/.zsh" "$HOME/.bash" "$HOME/.zshrc.d" "$HOME/.bashrc.d" "$LOCAL")
+    # Copies and histories, which no shell reads as commands
+    local not=(! -name '*history*' ! -name '.zcompdump*' ! -name '*.zwc' ! -name '*.pre-oh-my-zsh*' ! -name '*.bak' ! -name '*.orig' ! -name '*~' ! -name .viminfo ! -name .lesshst)
+    [ -z "${ZDOTDIR:-}" ] || places+=("$ZDOTDIR")
+    empty readers
+    while IFS= read -r path; do note readers "$HOME/$path"; done < "$WORK/leave"
+    while IFS='|' read -r path _; do note readers "$HOME/$path"; done < "$WORK/old-here"
+    find "$HOME/" -maxdepth 1 -name '.*' ! -type d "${not[@]}" -print > "$WORK/start-files" || return 1
+    for path in "${places[@]}"; do
+        [ ! -d "$path" ] || find -L "$path/" -type f "${not[@]}" -print >> "$WORK/start-files" || return 1
+    done
+    path=$HOME/.oh-my-zsh/custom
+    [ ! -d "$path" ] || find -L "$path/" \( -path '*/plugins' -o -path '*/themes' \) -prune -o -type f "${not[@]}" -print >> "$WORK/start-files" || return 1
+    while IFS= read -r path; do
+        path=${path//\/\//\/}
+        # A name with a line break in it arrives here in parts
+        [ -e "$path" ] || [ -L "$path" ] || return 1
+        path=${path#"$HOME"/}
+        listed "$path" take || listed "$path" update || listed "$path" remove || note readers "$HOME/$path"
+    done < "$WORK/start-files"
+}
+
+# The first file that names this one outside a comment, is a link to it, or reads files of the
+# home folder by a pattern. One that cannot be searched counts too: a wrong hit only makes a
+# file stay.
+reader_of() {
+    local reader any='(~|[$]HOME|[$][{]HOME[}])/[^][:space:]/:;"'"'"']*[[*?{$]'
+    while IFS= read -r reader; do
+        [ "$reader" != "$HOME/$1" ] && [ -f "$reader" ] || continue
+        if [ ! "$reader" -ef "$HOME/$1" ] || [ -L "$HOME/$1" ]; then
+            LC_ALL=C grep -qE "^[[:space:]]*([^#[:space:]].*)?(${1//./\\.}|$any)" -- "$reader" 2>/dev/null
+            [ $? -ne 1 ] || continue
+        fi
+        printf '%s\n' "$reader"
+        return 0
+    done < "$WORK/readers"
+    return 1
+}
+
+# Offers to save and remove the old files that nothing reads. Fails when the owner stops.
+offer_to_tidy() {
+    local answer old new
+    find_old_files
+    say_list "Old files that may still be read here, so they stay:" "$WORK/old-read"
+    [ -s "$WORK/old-files" ] || return 0
+    if [ "$UNATTENDED" = yes ]; then
+        say_list "Old files that no start file here reads any more. They stay where they are; run dots to have them saved and removed:" "$WORK/old-shown"
+        return 0
+    fi
+    say_list "Old files that no start file here reads any more, since the shared setup has them under a new name:" "$WORK/old-shown"
+    while true; do
+        forget_typed
+        printf 'These old files:\n  d see the differences, s save them in the backup and remove them,\n  k leave them where they are, q stop: ' > /dev/tty
+        read -r answer < /dev/tty || answer=q
+        case $answer in
+            d) show_old_files 2>&1 | readable | in_colour | in_pages ;;
+            s)
+                while IFS='|' read -r old _; do note tidy "$old"; done < "$WORK/old-files"
+                return 0
+                ;;
+            k) return 0 ;;
+            q) return 1 ;;
+        esac
+    done
+}
+show_old_files() {
+    local old new
+    echo "Lines with + are only in the new file, lines with - only in the old one."
+    while IFS='|' read -r old new; do
+        printf '\n── %s, now ~/%s\n' "$old" "$new"
+        if cmp -s "$HOME/$old" "$WORK/shared/$new"; then echo "  They are the same."; continue; fi
+        say_changes "$HOME/$old" "$WORK/shared/$new" || echo "  They cannot be compared."
+    done < "$WORK/old-files"
+}
+
+# Only once everything else is in place, since until then the old files may still be needed
+remove_old_files() {
+    local path failed=0
+    while IFS= read -r path; do
+        if ! is_as_shown "$path" || ! rm -f -- "${HOME:?}/${path:?}"; then
+            note not-removed "$path"
+            failed=1
+        fi
+    done < "$WORK/tidy"
+    return $failed
 }
 
 # Whether the last question can be left out. Each test has to say so by itself, so that one
 # that fails for another reason leads to the question and never past it.
 nothing_to_do() {
-    [ ! -s "$WORK/add" ] && [ ! -s "$WORK/update" ] && [ ! -s "$WORK/remove" ] && [ ! -s "$WORK/take" ] &&
+    [ ! -s "$WORK/add" ] && [ ! -s "$WORK/update" ] && [ ! -s "$WORK/remove" ] && [ ! -s "$WORK/take" ] && [ ! -s "$WORK/tidy" ] &&
         cmp -s "$WORK/chezmoi.toml" "$1"
 }
 
 # All six steps, for the pieces named. ready_to_change has done the first two.
 put_in_place() {
-    local failed=0 saved_config
+    local failed=0 saved_config nothing=no
     saved_config=$(readlink -m "$CONFIG") && [[ $saved_config == /* ]] || fail "cannot tell where $CONFIG is, so nothing was changed"
     write_choices "$WORK/chezmoi.toml" "$saved_config" "$@"
     CONFIG=$WORK/chezmoi.toml
     make_plan
-    echo
-    say_short "Will be added:" "$WORK/add"
-    say_short "Will be updated:" "$WORK/update"
-    say_short "Will be removed, since it is not part of your setup any more:" "$WORK/remove"
-    show_no_longer_read
-    cut -f 1 "$WORK/ask" > "$WORK/asked" || no_room
-    [ "$UNATTENDED" = yes ] || say_list "Yours, and different from the shared setup. You are asked about each:" "$WORK/asked"
-    ask_about_each || { echo "Stopped. Nothing was changed."; return 1; }
+    if [ "$UNATTENDED" = no ] && pretty; then
+        decide_in_list || { echo "Stopped. Nothing was changed."; return 1; }
+        ! nothing_to_do "$saved_config" || say_list "Old files that may still be read here, so they stay:" "$WORK/old-read"
+    else
+        echo
+        say_short "Will be added:" "$WORK/add"
+        say_short "Will be updated:" "$WORK/update"
+        say_short "Will be removed, since it is not part of your setup any more:" "$WORK/remove"
+        cut -f 1 "$WORK/ask" > "$WORK/asked" || no_room
+        [ "$UNATTENDED" = yes ] || say_list "Yours, and different from the shared setup. You are asked about each:" "$WORK/asked"
+        ask_about_each && offer_to_tidy || { echo "Stopped. Nothing was changed."; return 1; }
+    fi
     note_looks
-    if [ "$UNATTENDED" = no ] && ! nothing_to_do "$saved_config"; then
-        say_short "Will be replaced, with yours saved first:" "$WORK/take"
-        say_short "Stays as it is:" "$WORK/leave"
+    ! nothing_to_do "$saved_config" || nothing=yes
+    if [ "$UNATTENDED" = no ] && [ $nothing = no ]; then
         ask_to_go_ahead || { echo "Stopped. Nothing was changed."; return 1; }
+        printf '\n%sSaving yours, then writing...%s\n\n' "$FAINT" "$PLAIN"
     fi
     still_as_shown
     (umask 077 && mkdir -p "$(dirname "$RECORD")" "$BACKUPS" "$HOME/.config/dotfiles") || fail "cannot make the folders dots needs, so nothing was changed"
@@ -466,12 +637,17 @@ put_in_place() {
     if [ -e "$RECORD" ] && [ ! -s "$RECORD" ]; then mv -- "$RECORD" "$RECORD.empty" || fail "cannot use $RECORD"; fi
     write_files || failed=1
     remove_files || failed=1
-    [ -z "$SAVED" ] || printf 'Your files from before are saved in %s\n\n' "${SAVED/#"$HOME"/\~}"
+    if [ $failed = 0 ]; then
+        remove_old_files || failed=1
+    else
+        say_list "Old files that were left, since not everything else worked:" "$WORK/tidy"
+    fi
+    [ -z "$SAVED" ] || printf '%sYour files from before are saved in%s\n  %s\n\n' "$BOLD" "$PLAIN" "${SAVED/#"$HOME"/\~}"
     say_list "Left as it is, and different from the shared setup:" "$WORK/leave"
     say_list "Not part of your setup any more, and kept because you changed it:" "$WORK/kept"
     say_list "Could not be removed, or changed just now:" "$WORK/not-removed"
     show_missing_programs
     [ $failed = 0 ] || fail "not everything could be done; the lines above say what. Run dots apply to finish"
     [ "$UNATTENDED" = no ] || [ ! -s "$WORK/leave" ] || return 1
-    echo "Done."
+    if [ "$nothing" = yes ]; then echo "$GOOD✓$PLAIN Done. Nothing had to change."; else echo "$GOOD✓$PLAIN Done."; fi
 }

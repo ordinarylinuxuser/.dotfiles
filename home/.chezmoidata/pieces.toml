@@ -16,7 +16,7 @@ about = "The dots command"
 always = true
 files = [".local/bin/dots", ".config/environment.d/zz-local.conf"]
 needs = { git = "git", chezmoi = "chezmoi" }
-better_with = { gum = "gum" }
+better_with = { fzf = "fzf" }
 
 [piece.shell]
 about = "zsh with history and fuzzy search"

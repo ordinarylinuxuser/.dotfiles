@@ -18,7 +18,7 @@ None.
 
 | Chunk | Title | Who | Stories | Area | What it builds | Waits on | Likely new libraries | Status | Detail |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| CH-03 | Set-up menu with a preview | developer | DOT-05, DOT-06 | dotfiles | The menu, its guesses, saved choices, the preview, and a saved copy before each change | CH-01 | gum (D-ST-003) | Waiting | Built 2026-12-25. Left: the owner's first run on the virtual machine, after a snapshot |
+| CH-03 | Set-up menu with a preview | developer | DOT-05, DOT-06 | dotfiles | The menu, its guesses, saved choices, the preview, and a saved copy before each change | CH-01 | fzf (D-ST-006) | Waiting | Built 2026-12-25. Left: the owner's first run on the virtual machine, after a snapshot |
 
 ### Not started
 

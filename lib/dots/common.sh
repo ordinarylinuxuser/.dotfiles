@@ -20,13 +20,14 @@ cm() {
 }
 
 can_ask() { [ "$UNATTENDED" = no ] && [ -t 0 ] && [ -t 1 ]; }
-pretty() { command -v gum >/dev/null && [ "${DOTS_PLAIN:-}" != yes ]; }
 
-say_list() { # a title, and the lines of a file, unless it is empty
+# A title, and the lines of a file, unless it is empty. A name can hold anything, so what could
+# move the cursor or change a colour is shown as a question mark.
+say_list() {
     local line
     [ -s "$2" ] || return 0
-    echo "$1"
-    while IFS= read -r line; do printf '  %s\n' "$line"; done < "$2"
+    echo "${BOLD-}$1${PLAIN-}"
+    while IFS= read -r line; do printf '  %s\n' "${line//[[:cntrl:]]/?}"; done < "$2"
     echo
 }
 
@@ -43,19 +44,6 @@ count() {
 # Keys pressed before a question is there must not answer it
 forget_typed() { while read -rsn 1000 -t 0.05 _ < /dev/tty; do :; done; }
 
-# gum choose, called in a subshell. Until gum has started, the terminal would turn an Enter into
-# a line feed, which gum takes as a step down, so an Enter from then is dropped. Other keys can
-# still move to another answer: no answer given here may change a file by itself.
-choose_with_gum() {
-    local before
-    before=$(stty -g < /dev/tty) || return 1
-    # shellcheck disable=SC2064 # the settings as they are now
-    trap "stty $before < /dev/tty" EXIT
-    stty igncr < /dev/tty || return 1
-    forget_typed
-    gum choose "$@"
-}
-
 # Text of a file for the terminal, where a control character could hide or change a line
 readable() { tr '\000-\010\013-\037\177' '?' | LC_ALL=C sed 's/\xc2[\x80-\x9f]/?/g'; }
 
@@ -65,7 +53,7 @@ in_colour() {
     if [ -n "${NO_COLOR:-}" ] || [ "${TERM:-dumb}" = dumb ]; then
         cat
     else
-        LC_ALL=C sed -E $'s/^([+].*)$/\e[32m\\1\e[0m/; s/^(-.*)$/\e[31m\\1\e[0m/; s/^(── .*)$/\e[1m\\1\e[0m/'
+        LC_ALL=C sed -E $'s/^([+].*)$/\e[32m\\1\e[0m/; s/^(-.*)$/\e[31m\\1\e[0m/; s/^(── .*)$/\e[1m\\1\e[0m/; s/^(  from line [0-9]+:)$/\e[35m\\1\e[0m/'
     fi
 }
 

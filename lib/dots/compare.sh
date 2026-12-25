@@ -117,7 +117,7 @@ show_kind() {
     local kind path said=
     while IFS=$'\t' read -r kind path; do
         [ "$kind" = "$1" ] || continue
-        [ -n "$said" ] || echo "$2"
+        [ -n "$said" ] || echo "${BOLD-}$2${PLAIN-}"
         said=yes
         printf '  %s\n' "$path"
     done < "$WORK/differences"
@@ -228,39 +228,44 @@ leads_to() { # on one line, whatever is in the name
 # The changes in the files named, as taking the shared ones would make them: a line with + would
 # come, and one with - is only here and would go. That is the way of git and of chezmoi.
 show_diffs() {
-    local path ours yours trouble=0
+    local path trouble=0
     make_shared_copy || return 1
     echo "Lines with + would come from the shared setup, lines with - are only in yours and would go."
     for path in "$@"; do
         printf '\n── %s\n' "$path"
-        if [ -L "$HOME/$path" ]; then
-            echo "- yours is a link to $(leads_to "$HOME/$path")"
-        elif [ -d "$HOME/$path" ]; then
-            say_folder "$path" || trouble=1
-        elif [ ! -e "$HOME/$path" ]; then
-            echo "  It is not on this machine."
-        elif [ ! -f "$HOME/$path" ]; then
-            echo "- yours is a pipe, a socket, or a device"
-        fi
-        if [ -L "$WORK/shared/$path" ]; then
-            [ ! -f "$HOME/$path" ] || [ -L "$HOME/$path" ] || echo "- yours is a file"
-            echo "+ the shared one is a link to $(leads_to "$WORK/shared/$path")"
-        elif [ -f "$HOME/$path" ]; then
-            say_changes "$path" || trouble=1
-            ours=$(stat -c %a "$WORK/shared/$path") && yours=$(stat -L -c %a "$HOME/$path") || trouble=1
-            [ "$ours" = "$yours" ] || printf -- '- yours has mode %s\n+ the shared one has mode %s\n' "$yours" "$ours"
-        fi
+        show_difference "$path" || trouble=1
     done
     return $trouble
 }
+show_difference() {
+    local path=$1 ours yours trouble=0
+    if [ -L "$HOME/$path" ]; then
+        echo "- yours is a link to $(leads_to "$HOME/$path")"
+    elif [ -d "$HOME/$path" ]; then
+        say_folder "$path" || trouble=1
+    elif [ ! -e "$HOME/$path" ]; then
+        echo "  It is not on this machine."
+    elif [ ! -f "$HOME/$path" ]; then
+        echo "- yours is a pipe, a socket, or a device"
+    fi
+    if [ -L "$WORK/shared/$path" ]; then
+        [ ! -f "$HOME/$path" ] || [ -L "$HOME/$path" ] || echo "- yours is a file"
+        echo "+ the shared one is a link to $(leads_to "$WORK/shared/$path")"
+    elif [ -f "$HOME/$path" ]; then
+        say_changes "$HOME/$path" "$WORK/shared/$path" || trouble=1
+        ours=$(stat -c %a "$WORK/shared/$path") && yours=$(stat -L -c %a "$HOME/$path") || trouble=1
+        [ "$ours" = "$yours" ] || printf -- '- yours has mode %s\n+ the shared one has mode %s\n' "$yours" "$ours"
+    fi
+    return $trouble
+}
 
-# The lines of one file that differ, with a few around them
+# The lines that differ between two files, with a few around them
 say_changes() {
-    local line lines come=0 go=0 code=0
-    diff -U 2 -- "$HOME/$1" "$WORK/shared/$1" > "$WORK/changes" || code=$?
+    local line lines come=0 go=0 code=0 into=$WORK/changes-$BASHPID
+    diff -U 2 -- "$1" "$2" > "$into" || code=$?
     [ $code -ne 0 ] || return 0
     [ $code -eq 1 ] || return 1
-    mapfile -t lines < "$WORK/changes"
+    mapfile -t lines < "$into" || return 1
     # The first two lines name the files, unless it only says that something is not text
     if [[ ${lines[0]-} != "--- "* ]]; then echo "  It is not text, and differs."; return 0; fi
     lines=("${lines[@]:2}")
