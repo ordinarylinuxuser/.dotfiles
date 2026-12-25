@@ -19,8 +19,8 @@ flowchart TD
   offerPrograms --> putPiecesInPlace
   putPiecesInPlace --> checkHealth
   checkHealth --> machineReady
-  putPiecesInPlace -. stopped midway .-> finishOrPutBack
-  finishOrPutBack --> checkHealth
+  putPiecesInPlace -. stopped midway .-> runItAgain
+  runItAgain --> checkHealth
 ```
 
 The menu is DOT-05, the preview and conflicts DOT-06, programs and private values DOT-08, and a stopped run DOT-09. The last check is DOT-18.
@@ -60,7 +60,8 @@ flowchart TD
   applyUpdate --> removeWhatWasTakenOut
   removeWhatWasTakenOut --> askAboutNewPieces
   askAboutNewPieces --> checkHealth
-  applyUpdate -. fails .-> stayAsItWas
+  applyUpdate -. fails partway .-> eachFileOldOrNew
+  eachFileOldOrNew --> sayWhatToDo
   stayAsItWas --> sayWhatToDo
 ```
 
@@ -97,7 +98,7 @@ flowchart TD
   openCatalogue --> openMenuAgain
   openMenuAgain --> turnPieceOnOrOff
   turnPieceOnOrOff --> newTerminalWorks
-  newTerminalWorks -. not right .-> undo
+  newTerminalWorks -. not right .-> bringBackSavedFiles
 ```
 
-Shortcuts are DOT-11, helpers DOT-15, the catalogue DOT-17, switching a piece DOT-07, and undo DOT-09. DOT-12, DOT-13, DOT-14, DOT-16, and DOT-21 describe how things behave and have no path of their own.
+Shortcuts are DOT-11, helpers DOT-15, the catalogue DOT-17, switching a piece DOT-07, and bringing files back DOT-09. DOT-12, DOT-13, DOT-14, DOT-16, and DOT-21 describe how things behave and have no path of their own.

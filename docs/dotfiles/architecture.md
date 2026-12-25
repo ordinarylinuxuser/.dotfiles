@@ -1,0 +1,156 @@
+# dotfiles architecture
+
+How the setup is kept, put in place, and changed on each machine. Step 3 of the area, for whoever builds a chunk. What each machine keeps is in [the data model](data-model.md).
+
+## At a glance
+
+- **chezmoi writes the files.** It holds one source in this repo, writes real files into the home folder, and knows which ones changed since (D-ST-001).
+- **One short script, `dots`, is the way to run it.** It adds the pieces, the questions, a dated backup, and the refusals that keep files safe (D-ST-002).
+- **One list describes the pieces.** The menu, the health check, and the catalogue all read it.
+- **Local settings live in one folder outside the repo.** Git never sees them.
+- **chezmoi's config is kept off its usual path.** `chezmoi` typed by hand then finds no setup to act on, since on its own it can replace or delete files without saying so.
+
+```mermaid
+flowchart LR
+  repo[repoOnGitHub] -->|update| checkout[checkoutOnMachine]
+  checkout -->|dots, through chezmoi| home[homeFolder]
+  local[localSettings] --> home
+  home -->|dots share| branch[branchAndPullRequest]
+  branch --> repo
+```
+
+## Where things live
+
+| Path in the repo | Holds |
+| --- | --- |
+| `home/` | chezmoi's source: every file that goes into the home folder, in chezmoi's names, such as `dot_zshrc` |
+| `home/.chezmoidata/pieces.toml` | The list of pieces |
+| `home/.chezmoiignore` | Leaves out the files of pieces that are off, and folders no chosen piece uses |
+| `.chezmoiroot` | Tells chezmoi that its source is `home/`, so nothing else in the repo can reach the home folder |
+| `bin/dots` | The script |
+| `tests/dots/` | Its tests, each in a sandbox with an empty home folder and no network |
+
+- **The checkout.** Each machine keeps the repo at `~/.dotfiles`, on `master`. Work on the repo happens in another folder.
+  - chezmoi reads files as they are there, committed or not. So `dots` refuses to change anything while the checkout is on another branch or has changes under `home/` or `bin/`, and names them.
+- **The first command** on a new machine installs git, chezmoi, and gum, clones the repo, and starts `dots`. gum draws the menu (D-ST-003), and without it `dots` asks plain questions. It is one line in the README. The core piece then puts `dots` on the path.
+- **The old layout.** Files at the top of the repo stay as they are until CH-09.
+  - Each new path at the top of the repo is named in `.stow-local-ignore`, or today's sync would link it. This was tried with the real sync script: with those lines nothing in the home folder changed.
+  - A test reports an old file that changed after its new copy was made, so neither falls behind unseen.
+
+## Pieces
+
+A piece is one entry in `pieces.toml`. Nothing else decides what a machine gets.
+
+| Field | Says |
+| --- | --- |
+| `about` | What it is for, in one line |
+| `files` | The files it owns, as paths in the home folder |
+| `needs`, `better_with` | Programs it cannot work without, and optional ones, each with the oldest version that works and where it comes from |
+| `wants` | Other pieces it cannot work without |
+| `suits` | The kinds of machine it is suggested for: desktop, server, virtual machine, laptop |
+| `local` | The local settings file it reads, if any |
+| `private` | Names of the private values it needs, never the values |
+| `restart` | What to restart after a change |
+| `suggested`, `decision` | What the research suggests, with its gain and cost, and the owner's decision |
+
+- **One owner per file.** A test fails when a file belongs to no piece or to two.
+- **The shell is many pieces.** `.zshrc` only loads each file in `~/.config/zsh/pieces/`, so a tool's aliases, keys, and completions come and go as one file.
+- **A new piece is asked about once.** The machine keeps which pieces it has already been offered.
+- **A retired piece** is one a machine has on and the repo no longer lists. It counts as turned off, and is named. A mistyped name is refused.
+
+## Local settings
+
+Everything that belongs to one machine is in `~/.config/dotfiles/local/`. chezmoi does not manage the folder.
+
+| Program | How the shared file reads the local one | Limit |
+| --- | --- | --- |
+| zsh | Sources two: one before the add-ons load, one before tmux can start | None |
+| tmux | `source-file -q`, before its add-ons | None |
+| Alacritty | The main file only imports, the shared file first and the local one last | None |
+| sesh | `import` | The file must exist, and it can only add sessions |
+| Neovim | An optional module | To be tried in CH-01: it may load too late to switch an add-on off |
+| Session variables | A link in `environment.d`, named to be read last | A variable cannot be emptied, only given another value |
+| Programs with no include, such as MangoHud and superfile | A template reads named values from `values.toml` in the same folder | Only the values the template names |
+
+- **A note** on why a setting is there is a comment beside it, and `dots status` shows the comments with the setting.
+- **A value typed into a shared file** is a difference to settle, not a local setting. `dots` asks about that file at each update until it is moved or shared.
+
+## The script
+
+Every command that changes the home folder goes through the same six steps, in this order.
+
+1. **Lock.** A second run is refused.
+2. **Check.** Refuse when the pieces or the source cannot be read, or when the local, state, or backup folder is really inside a git checkout. A missing answer never means "remove it".
+3. **Show and ask.** List what will be added, changed, and removed. For each file in the way or changed here, show the difference and ask: take the shared one, or keep mine. Then one yes for all of it. Stopping here changes nothing.
+4. **Back up.** Save every file about to be replaced or removed into one dated archive. No archive, no change.
+5. **Write.** chezmoi writes the accepted files, then all the others, and leaves alone any file in the way that was not accepted.
+6. **Remove.** Take out files of pieces now off, when they are unchanged since chezmoi wrote them. Name the rest, and any saved copy of what was there before, with the command that brings it back.
+
+| Command | Does | Built in |
+| --- | --- | --- |
+| `dots status`, `dots diff` | Says what differs here, what is still waiting from an update, and whether this machine is behind; shows a change | CH-01 |
+| `dots` | Opens the menu with today's choices ticked | CH-03, CH-04 |
+| `dots apply` | Puts the saved choices in place. With `--unattended` it asks nothing, leaves each file in the way, and lists them | CH-03 |
+| `dots update` | Fetches, shows the plan from the new version, and moves the checkout only after the yes. Then the new script carries on | CH-06 |
+| `dots restore` | Lists the backups, and brings back the files named, asking first when one was edited since | CH-06 |
+| `dots remove` | Takes the whole setup out | CH-06 |
+| `dots check` | The health check | CH-07 |
+| `dots share` | From a changed file to a pull request | CH-08 |
+| `dots adopt` | Brings in a machine on the old layout: links become real files first, then each difference is kept, shared, or dropped | CH-09 |
+| `dots list`, `dots keys`, `dots run` | The catalogue, the shortcuts, and the helper scripts | CH-10, CH-12, CH-14 |
+
+- **Which chezmoi options.** Writing without questions needs `--less-interactive`, `--error-on-conflict`, and `--keep-going` together. Without the first, chezmoi replaces files it never wrote and says nothing.
+- **A link to a folder** in the way, such as a linked `~/.config`, is treated as the folder it leads to and never replaced.
+- **What was put here** is chezmoi's own record, with a checksum for each file. The script keeps no second copy.
+- **Kept small.** The script asks chezmoi for anything chezmoi can answer. It never merges, and never parses another program's messages.
+
+## Sharing a change
+
+`dots share <file>` never touches the running checkout.
+
+1. Make a temporary worktree from the newest `master`.
+2. Let chezmoi copy the changed file into it, with a throwaway record. With the machine's own record, the next apply would put the old version back over the change.
+3. Let the owner pick the parts to share.
+4. Run the private check, and show exactly what will be public.
+5. After a yes, push the branch and open the pull request. Without a network or a sign-in, keep the branch and say how to finish.
+
+- **A file made from a template** cannot be copied back. `dots share` opens the template beside the difference, and says so when nothing changed.
+- **The private check** is one script around gitleaks, which this repo's review already uses, with rules of our own for private addresses and sign-ins. It names the file and line, never the value.
+  - It runs before a commit, in `dots share`, and on GitHub before a merge.
+  - The commit hook goes in a tracked folder that the workflow kit's `hooks.chain` runs after its own check.
+
+## Programs and add-ons
+
+- **Programs** come from Arch's repos, or from the AUR when `pieces.toml` says so. The script shows the full command and runs it only after a yes.
+- **Add-ons** of the shell, tmux, and the editor are pinned to exact versions in the repo. How each is fetched is settled in CH-11.
+- **Node's version manager** loads on first use. Node itself stays on the path, since the git hooks need it (D-DOT-019).
+
+## What the stories need from outside
+
+Each outside thing, and the chunk whose stand-in lets a test reach it.
+
+| Outside thing | Stand-in | Chunk |
+| --- | --- | --- |
+| The shared repo, and a newer version of it | A bare repo in the sandbox | CH-01 |
+| A machine on the old layout | A sandbox home linked by the real sync script | CH-01 |
+| A person answering at a terminal | A scripted terminal | CH-03 |
+| A fresh Arch install | A clean container | CH-03 |
+| The package manager | A fake that records what it was asked | CH-05 |
+| No network | The sandbox, which has none | CH-06 |
+| GitHub: a push, a pull request, a missing sign-in | A bare repo and a fake `gh` | CH-08 |
+| The machines in use | Copies of their old layouts, then the owner on each machine | CH-09 |
+
+## Settled in a later chunk
+
+What this design leaves open, and the chunk that settles it.
+
+| Open | Chunk |
+| --- | --- |
+| How the kind of machine is guessed, and that being on SSH does not change it | CH-03 |
+| A plain shell when config is broken, and session variables for a shell that signs in over SSH | CH-07 |
+| Finding jobs that run from the checkout, and work set aside there | CH-07, CH-09 |
+| Suggested changes and keys in the catalogue | CH-10 |
+| How add-ons are fetched, and what happens offline | CH-11 |
+| Where `dots keys` gets its list, and how a clash is found | CH-12 |
+| Where the one theme choice lives | CH-13 |
+| How a helper says what it needs | CH-14 |
