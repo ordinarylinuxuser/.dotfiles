@@ -96,6 +96,11 @@ case_one_session_for_all_windows() {
     set_up; write "$LOCAL/zsh-early.zsh" 'tmux_window=same'; terminal one; until_true '[ -n "$(tmux list-clients -t =Home 2>/dev/null)" ]'; terminal two; until_true '[ "$(tmux list-clients -t =Home | wc -l)" = 2 ]'; [ "$(sessions)" = 'Home ' ] || die "$(sessions)"
     write "$LOCAL/zsh-early.zsh" 'tmux_start=no'; terminal three; press three 'echo plain$((1+1))' Enter; until_shows three plain2; [ "$(sessions)" = 'Home ' ] || die "tmux started all the same"
 }
+case_yakuake_starts_tmux() { # known by its name, while Konsole and a shell inside a shell stay plain
+    set_up; for name in yakuake konsole; do cp /usr/bin/bash /tmp/$name; done; tab() { window "$1" env -u TMUX -u TMUX_PANE TERM=xterm-256color "/tmp/$2" -c 'zsh -i; :'; }
+    tab one yakuake; until_true '[ "$(clients Home)" = 1 ]'; tab two yakuake; until_true '[ "$(how_many)" = 2 ]'; tab three konsole; press three 'echo plain$((1+1))' Enter; until_shows three plain2; [ "$(how_many)" = 2 ] || die "Konsole started tmux"
+    write "$LOCAL/zsh-early.zsh" 'tmux_start=no'; tab four yakuake; press four 'echo plain$((1+1)); zsh -i' Enter; until_shows four plain2; press four 'echo inner$((1+1))' Enter; until_shows four inner2; [ "$(how_many)" = 2 ] || die "it started all the same"
+}
 case_a_shell_when_tmux_fails() {
     set_up; fake tmux 'echo broken; exit 1'
     # shellcheck disable=SC2033 # as above

@@ -86,7 +86,7 @@ Everything that belongs to one machine is in `~/.config/dotfiles/local/`. The sh
 
 - **A tmux inside a tmux.** A session you come to over SSH takes Ctrl-B as its prefix key and has its bar at the bottom, so the two do not take each other's keys.
   - `@ssh_prefix` in the local `tmux.conf` picks another key, and an empty one turns this off. With the same key in both, pressing it twice reaches the inner one.
-- **What a new terminal window opens.** Two settings for `zsh-early.zsh`, which is read before tmux starts: `tmux_window=same` shares one session between windows, and `tmux_start=yes` or `no` says whether this window starts tmux at all. Without them, only Alacritty does, and each window gets its own session (D-DOT-022).
+- **What a new terminal window opens.** Two settings for `zsh-early.zsh`, which is read before tmux starts: `tmux_window=same` shares one session between windows, and `tmux_start=yes` or `no` says whether this window starts tmux at all. Without them, only Alacritty and Yakuake do, and each window gets its own session (D-DOT-022).
   - That session ends with its window, but only when nothing at all runs in it: not in front, in the background, or suspended. Renaming it, or leaving it with the prefix key and `d`, keeps it.
 - **A note** on why a setting is there is a comment beside it, and `dots status` shows it under the file's name. It never prints a setting, nor a comment that looks like one, since that may be an old value.
 - **A value typed into a shared file** is a difference to settle, not a local setting. `dots` asks about that file at each update until it is moved or shared.

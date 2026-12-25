@@ -1,8 +1,13 @@
 # Starts tmux in a new terminal window. Two settings, for ~/.config/dotfiles/local/zsh-early.zsh:
-#   tmux_start=yes|no       whether this window starts tmux; without it, only Alacritty does
+#   tmux_start=yes|no       whether this window starts tmux; without it, only Alacritty and Yakuake do
 #   tmux_window=own|same    a session of its own for each window, or Home in all of them
 if [[ -o interactive && -z $TMUX ]] && command -v tmux &>/dev/null; then
-  [[ -n $tmux_start || $TERM != alacritty ]] || tmux_start=yes
+  if [[ -z $tmux_start ]]; then
+    # Yakuake has no name of its own in TERM, so it is known by the program that opened this shell
+    [[ $TERM == alacritty ]] || read -r tmux_parent 2>/dev/null < /proc/$PPID/comm
+    [[ $TERM != alacritty && $tmux_parent != yakuake ]] || tmux_start=yes
+    unset tmux_parent
+  fi
   if [[ $tmux_start == yes ]]; then
     # The window closes with tmux, and stays a plain shell when tmux cannot start
     if [[ ${tmux_window:-own} == same ]]; then
