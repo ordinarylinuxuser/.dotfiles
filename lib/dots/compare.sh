@@ -220,6 +220,7 @@ show_exposed() {
 }
 
 status() {
+    local pieces=()
     differences > "$WORK/differences" || fail "could not compare this machine with the shared setup"
     show_behind
     show_exposed
@@ -234,6 +235,14 @@ status() {
     leftovers > "$WORK/leftovers" || fail "could not list what is not part of the setup any more"
     say_list "Not part of your setup any more, and still here:" "$WORK/leftovers"
     show_kind linked "Linked to the old layout, not changed here:"
+    if [ -f "$CONFIG" ]; then
+        load_pieces
+        load_programs && pieces_on > "$WORK/on" && mapfile -t pieces < "$WORK/on" && not_ready "${pieces[@]}" > "$WORK/not-ready" &&
+            private_missing "${pieces[@]}" > "$WORK/private-missing" || fail "could not tell which pieces are ready"
+        say_unsure "${pieces[@]}"
+        say_list "On, but not ready. What to do about it: dots apply" "$WORK/not-ready"
+        say_list "Private values that are still needed:" "$WORK/private-missing"
+    fi
     show_local
     [ -s "$WORK/differences" ] || [ -s "$WORK/leftovers" ] || echo "Nothing differs from the shared setup."
 }

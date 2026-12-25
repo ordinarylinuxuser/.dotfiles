@@ -4,7 +4,7 @@
 
 # Where the guesses look, so that a test can show them another machine
 SYSTEM=${DOTS_TEST_SYSTEM:-}
-declare -A ABOUT SUITS SCREEN FOUND ALWAYS FILES WANTS WAS_IN RESTART RESTART_OFF SUGGESTED REASON NEW
+declare -A ABOUT SUITS SCREEN FOUND ALWAYS FILES NEEDS WAS_IN RESTART RESTART_OFF SUGGESTED REASON NEW UNDER
 PIECES=() OFFERED=() MACHINE=
 # The pieces the owner has been asked about before, and those to note as such, each name between
 # spaces
@@ -12,14 +12,23 @@ ASKED=' ' ASKED_NOW=' '
 
 # One line for each piece, from home/.chezmoidata/pieces.toml, read by chezmoi
 load_pieces() {
-    local name about suits screen found always files wants was_in restart restart_off
+    local name about suits screen found always files needs was_in restart restart_off
     PIECES=()
-    cm execute-template '{{ range $name, $p := .piece }}{{ $name }}|{{ $p.about }}|{{ get $p "suits" | default list | join " " }}|{{ get $p "screen" | default false }}|{{ get $p "found" | default "" }}|{{ get $p "always" | default false }}|{{ $p.files | join " " }}|{{ get $p "wants" | default list | join " " }}|{{ get $p "was_in" | default "" }}|{{ get $p "restart" | default "" }}|{{ get $p "restart_off" | default "" }}
-{{ end }}' < /dev/null > "$WORK/pieces" || fail "the list of pieces cannot be read; nothing was changed"
-    while IFS='|' read -r name about suits screen found always files wants was_in restart restart_off; do
+    cm execute-template '{{ range $name, $p := .piece }}{{ $name }}|{{ $p.about }}|{{ get $p "suits" | default list | join " " }}|{{ get $p "screen" | default false }}|{{ get $p "found" | default "" }}|{{ get $p "always" | default false }}|{{ $p.files | join " " }}|{{ get $p "needs_piece" | default "" }}|{{ get $p "was_in" | default "" }}|{{ get $p "restart" | default "" }}|{{ get $p "restart_off" | default "" }}
+{{ end }}{{ range $name, $p := .piece }}{{ range $what, $package := (get $p "programs" | default dict) }}+program|{{ $name }}|needed|{{ $what }}|{{ $package }}
+{{ end }}{{ range $what, $package := (get $p "better_with" | default dict) }}+program|{{ $name }}|useful|{{ $what }}|{{ $package }}
+{{ end }}{{ range $file, $values := (get $p "private" | default dict) }}+private|{{ $name }}|{{ $file }}|{{ $values }}
+{{ end }}{{ end }}' < /dev/null > "$WORK/pieces" || fail "the list of pieces cannot be read; nothing was changed"
+    empty all-programs private
+    while IFS='|' read -r name about suits screen found always files needs was_in restart restart_off; do
+        # The lists for programs.sh, read here too since each start of chezmoi takes a while
+        case $name in
+            +program) note all-programs "$about|$suits|$screen|$found"; continue ;;
+            +private) note private "$about|$suits|$screen"; continue ;;
+        esac
         PIECES+=("$name")
         ABOUT[$name]=$about SUITS[$name]=$suits SCREEN[$name]=$screen FOUND[$name]=$found ALWAYS[$name]=$always FILES[$name]=$files
-        WANTS[$name]=$wants WAS_IN[$name]=$was_in RESTART[$name]=$restart RESTART_OFF[$name]=$restart_off
+        NEEDS[$name]=$needs WAS_IN[$name]=$was_in RESTART[$name]=$restart RESTART_OFF[$name]=$restart_off
     done < "$WORK/pieces"
     [ ${#PIECES[@]} -gt 0 ] || fail "the list of pieces cannot be read; nothing was changed"
 }
@@ -76,20 +85,6 @@ machine_kind() {
     if has_screen; then echo desktop; else echo server; fi
 }
 
-# Whether a program is there. A name with a / is a file, and commas part the places it can be in.
-is_there() {
-    local place places
-    IFS=, read -ra places <<< "$1"
-    for place in "${places[@]}"; do
-        case $place in
-            '~'/*) [ ! -e "$HOME/${place#'~/'}" ] || return 0 ;;
-            /*) [ ! -e "$SYSTEM$place" ] || return 0 ;;
-            *) ! command -v "$place" >/dev/null || return 0 ;;
-        esac
-    done
-    return 1
-}
-
 # For each piece that can be offered here: whether it is suggested, and why. The pieces chosen
 # before are named, since an answer of the owner counts for more than any guess.
 guess() {
@@ -119,7 +114,9 @@ guess() {
             REASON[$name]="no ${found##*/}"
         fi
     done
-    # On a machine that was set up before, a piece it has not been asked about comes first. One
+    order_as_tree
+    # On a machine that was set up before, a piece it has not been asked about comes first, or
+    # first under the one it needs. One
     # that was a part of another is no news: the owner was asked about that one.
     [ -f "$CONFIG" ] || return 0
     for name in "${OFFERED[@]}"; do
@@ -129,6 +126,21 @@ guess() {
     found=("${OFFERED[@]}") OFFERED=()
     for name in "${found[@]}"; do [ -z "${NEW[$name]-}" ] || { OFFERED+=("$name"); REASON[$name]=new; }; done
     OFFERED+=("${later[@]}")
+    order_as_tree
+}
+# Each piece under the one it needs, when that one is offered too
+order_as_tree() {
+    local name under order=() offered=" ${OFFERED[*]} "
+    UNDER=()
+    for name in "${OFFERED[@]}"; do [ -z "${NEEDS[$name]}" ] || [[ $offered != *" ${NEEDS[$name]} "* ]] || UNDER[$name]=${NEEDS[$name]}; done
+    for name in "${OFFERED[@]}"; do
+        [ -z "${UNDER[$name]-}" ] || continue
+        order+=("$name")
+        for under in "${OFFERED[@]}"; do [ "${UNDER[$under]-}" != "$name" ] || order+=("$under"); done
+    done
+    # None is ever lost: one that found no place comes last
+    for name in "${OFFERED[@]}"; do [[ " ${order[*]} " == *" $name "* ]] || order+=("$name"); done
+    OFFERED=("${order[@]}")
 }
 # The new pieces, for a run without the menu
 say_new() {
@@ -138,46 +150,46 @@ say_new() {
     say_list "New in the shared setup, and off here. To choose, run dots:" "$WORK/new-pieces"
 }
 
+# Whether the piece it needs is not among the ones given
+lacks_piece() { # the piece, then those that are on
+    [ -n "${NEEDS[$1]-}" ] && [[ " ${*:2} " != *" ${NEEDS[$1]} "* ]]
+}
 # What a piece that is on needs from one that is off, one line for each that is off
 unmet() {
-    local name want chosen=" $* "
+    local name
     local -A by=()
-    for name in "$@"; do
-        for want in ${WANTS[$name]-}; do [[ $chosen == *" $want "* ]] || by[$want]+="${by[$want]:+, }$name"; done
-    done
-    for want in "${!by[@]}"; do echo "$want is off, but needed by ${by[$want]}"; done
+    for name in "$@"; do ! lacks_piece "$name" "$@" || by[${NEEDS[$name]}]+="${by[${NEEDS[$name]}]:+, }$name"; done
+    for name in "${!by[@]}"; do echo "$name is off, but needed by ${by[$name]}" || return 1; done
 }
 
 # Asks for the pieces, starting from the names given, and prints the names chosen. The
 # questions go to the terminal, since what is printed is the answer.
 choose_pieces() {
-    local name line answer i
-    local -A on=()
-    for name in "$@"; do on[$name]=yes; done
+    local name answer i chosen=" $* "
+    local -a turned
+    empty tree
+    for name in "${OFFERED[@]}"; do
+        [[ $chosen == *" $name "* ]] && i=yes || i=no
+        note tree "$name|${UNDER[$name]-}|$i|${TROUBLE[$name]-}|${ABOUT[$name]}|${REASON[$name]}|${NEW[$name]-}"
+    done
     if pretty; then
-        list_pieces "$@"
+        list_pieces || return 1
+        tree_chosen
         return
     fi
     while true; do
-        {
-            echo
-            for i in "${!OFFERED[@]}"; do
-                name=${OFFERED[$i]}
-                if [ -n "${on[$name]-}" ]; then line=x; else line=' '; fi
-                printf '  [%s] %2d %-13s %s (%s)\n' "$line" "$((i + 1))" "$name" "${ABOUT[$name]}" "${REASON[$name]}"
-            done
-            printf '\nNumbers to turn on or off, Enter to go on, q to stop: '
-        } > /dev/tty
+        { echo; tree_rows plain; printf '\nNumbers to turn on or off, Enter to go on, q to stop: '; } > /dev/tty
         read -r answer < /dev/tty || return 1
         case $answer in '') break ;; q) return 1 ;; esac
+        turned=()
         for i in ${answer//[!0-9 ]/ }; do
             i=$((10#$i))
             if [ $i -lt 1 ] || [ $i -gt ${#OFFERED[@]} ]; then echo "No piece has the number $i." > /dev/tty; continue; fi
-            name=${OFFERED[$((i - 1))]}
-            if [ -n "${on[$name]-}" ]; then on[$name]=; else on[$name]=yes; fi
+            turned+=($((i - 1)))
         done
+        [ ${#turned[@]} = 0 ] || tree_turn "${turned[@]}" || no_room
     done
-    for name in "${OFFERED[@]}"; do [ -z "${on[$name]-}" ] || echo "$name"; done
+    tree_chosen
 }
 
 menu() {
@@ -191,6 +203,8 @@ menu() {
     show_behind 5
     for name in "${gone[@]}"; do echo "$name is not a piece any more, so it counts as turned off."; done
     ready_to_change
+    load_programs || fail "cannot tell which programs are here; nothing was changed"
+    pretty || say_unsure "${OFFERED[@]}"
     if [ ! -f "$CONFIG" ]; then
         for name in "${OFFERED[@]}"; do [ -z "${SUGGESTED[$name]-}" ] || saved+=("$name"); done
         pretty || echo "The pieces that suit it are ticked. Change what you like: nothing happens before you say yes."

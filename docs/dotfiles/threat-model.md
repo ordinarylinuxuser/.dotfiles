@@ -35,7 +35,7 @@ Each boundary where data crosses from one level of trust to another, what must h
 | Repo to home folder | Files `stow .` links into `~` until CH-09, and files chezmoi writes from `home/` | Only files of a chosen piece arrive, none holds a secret, and nothing of the owner's is replaced or removed without a backup and a yes | `SEC-` |
 | Home folder to public repo | A change picked in `dots share` | The private check passes, and the owner sees every line that becomes public | `SEC-` |
 | `master` to every machine | The script, shell files, and templates, which run as the owner | `master` changes only through a merged pull request, and an update shows its changes first. A test fails when `home/` holds a script chezmoi would run | `SEC-` |
-| Package sources to machine | Names of programs in `pieces.toml` | The full command is shown, and runs only after a yes | `SEC-` |
+| Package sources to machine | Names of programs in `pieces.toml`, and build scripts from the AUR, which strangers write | The full command is shown, and runs only after a typed yes. yay and paru still ask, and offer the script to read first. An unattended run installs nothing | `SEC-` |
 | User to root | Arguments and paths passed to `sudo`, and the libvirt hooks | Values are quoted and checked before use | `SEC-` |
 | Internet to machine | Plugins and tools the shell, tmux, and Neovim download | Each comes from its own project, at a known version | `SEC-` |
 | Private settings to processes | Values sourced from `~/.dotfiles-private` | Never printed, logged, or put on a command line | `SEC-` |

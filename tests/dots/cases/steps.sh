@@ -15,7 +15,7 @@ case_set_up_a_server() {
 }
 case_guesses() {
     new_machine desktop; sed -i 's/^found = "helm"/found = "no-such-program"/' $WORK/home/.chezmoidata/pieces.toml; commit guess; git -C "$DOTFILES" pull -q; fake mangohud true; ask_guess() { driver kill-server 2>/dev/null; sleep 0.3; asks w; until_shows w 'Enter to go on'; screen w; press w q Enter; }
-    out=$(ask_guess); says "$out" 'like a desktop.'; says "$out" 'mangohud found'; [[ $out =~ \[x\]\ +[0-9]+\ gaming ]] || die "$out"; [[ $out =~ \[\ \]\ +[0-9]+\ helm ]] || die "$out"; says "$out" 'no no-such-program'
+    out=$(ask_guess); says "$out" 'like a desktop.'; says "$out" 'mangohud found'; [[ $out =~ \[x\]\ +[0-9]+\ gaming ]] || die "$out"; [[ $out =~ \[\ \]\ +[0-9]+\ (├\ )?helm ]] || die "$out"; says "$out" 'no no-such-program'
     machine laptop; says "$(ask_guess)" 'like a laptop.'; machine vm; out=$(SSH_CONNECTION=1 ask_guess); says "$out" 'like a virtual machine.'; says "$out" terminal; [[ $out =~ \[\ \]\ +[0-9]+\ helpers ]] || die "$out"
 }
 case_change_the_suggestion() {
@@ -52,10 +52,6 @@ case_unattended() {
     [ -z "$(backups)" ] || die "it saved something for nothing"; for _ in 1 2 3; do quietly >/dev/null 2>&1; done; [ -z "$(backups)" ] || die "an idle run saved something"
     out=$("$DOTFILES/bin/dots" apply 2>&1 </dev/null) && die "it went on without a terminal"; says "$out" 'no terminal'
     mkdir -p /tmp/few; for tool in bash readlink dirname mktemp rm cat; do ln -s /usr/bin/$tool /tmp/few/; done; out=$(PATH=/tmp/few "$DOTFILES/bin/dots" 2>&1) && die "it started without chezmoi"; says "$out" 'sudo pacman -S --needed git chezmoi fzf'
-}
-case_programs_that_are_missing() {
-    new_machine server; sed -i 's/^needs = { spf = /needs = { no-such-program = /' $WORK/home/.chezmoidata/pieces.toml; commit needs; git -C "$DOTFILES" pull -q; choose '"files", "shell"'
-    out=$(quietly 2>&1); says "$out" 'superfile, for files'; says "$out" 'oh-my-zsh (its own installer), for shell-addons'
 }
 case_twice() { new_machine server; choose '"shell", "editor", "sessions"'; quietly >/dev/null || die "failed: $(quietly 2>&1)"; before=$(picture | grep -v '/.local/state/'); quietly >/dev/null || die "the second run failed"; [ "$before" = "$(picture | grep -v '/.local/state/')" ] || die "the second run changed something"; }
 # The folders that were here keep their modes, and a linked one stays a link
@@ -176,10 +172,17 @@ case_always_asks_before_a_change() {
     fake cat 'for file in "$@"; do /usr/bin/cat "$file" || exit 141; sleep 0.2; done; [ $# -gt 0 ] || /usr/bin/cat'
     asks w apply; answer w 'Go ahead?' n; until_shows w 'ended with 1'; [ -f ~/.config/fastfetch/config.jsonc ] && [ ! -e ~/.zshrc ] || die "it changed files without a yes"
 }
-case_menu_fits() { # the plain menu as it is printed, on every kind of machine, with each program there or not
-    set_up; for kind in desktop laptop vm server; do
-        chezmoi --source "$DOTFILES" --config /dev/null --config-format toml --persistent-state /tmp/s.db execute-template '{{ range $n, $p := .piece }}{{ $r := list "suits it" }}{{ with get $p "found" }}{{ $r = list (printf "%s found" (base .)) (printf "no %s" (base .)) }}{{ end }}{{ if not (has "'$kind'" (get $p "suits" | default list)) }}{{ $r = list "not usual here" }}{{ end }}{{ range $r }}{{ printf "  [x] 10 %-13s %s (%s)\n" $n $p.about . }}{{ end }}{{ end }}'
-    done | awk 'length > 80 { print; wide = 1 } END { exit wide }' || die "too wide for a window of 80"
+case_menu_fits() { # the plain menu as it is printed, with each reason, and with no program there at all
+    python3 - > /tmp/tree <<'PY'
+import tomllib
+for name, p in tomllib.load(open('/new/home/.chezmoidata/pieces.toml', 'rb'))['piece'].items():
+    found = p.get('found', '').rsplit('/', 1)[-1]
+    lacks = ', '.join('no ' + text.split()[0] for text in p.get('programs', {}).values())
+    for reason in ['suits it', 'not usual here', 'chosen before'] + ([found + ' found', 'no ' + found] if found else []):
+        print(name, p.get('needs_piece', ''), 'yes', lacks, p['about'], reason, '', sep='|')
+PY
+    WARN='' GOOD='' FAINT='' TURN='' PLAIN='' WORK=/tmp bash -c 'source /new/lib/dots/tree.sh; tree_rows plain' > /tmp/rows; [ "$(wc -l < /tmp/rows)" -gt 40 ] || die "too few rows"
+    awk 'length > 80 { print; wide = 1 } END { exit wide }' /tmp/rows || die "too wide for a window of 80"
 }
 # One linked folder is enough to tell the old layout, also when all its files are the same
 case_refuses_one_linked_folder() {
@@ -250,3 +253,10 @@ case_when_git_fails() { when_it_fails git; }
 case_when_chezmoi_fails() { when_it_fails chezmoi; }
 case_what_git_hides() { new_machine server; choose '"info"'; git config --global status.showUntrackedFiles no; write "$DOTFILES/home/dot_newthing" x; out=$(quietly 2>&1) && die "it went on"; says "$out" dot_newthing; rm "$DOTFILES/home/dot_newthing"; mkdir -p "$LOCAL"; ln -s /gone "$LOCAL/leave-out"; out=$(quietly 2>&1) && die "it went on"; says "$out" 'leads nowhere'; }
 case_a_piece_that_is_gone() { new_machine server; choose '"info", "oldpiece"'; asks w; until_shows w 'Enter to go on'; says "$(said w)" 'oldpiece is not a piece any more'; }
+case_the_config_changes_meanwhile() { # a line of the owner's, written while dots asks
+    new_machine server; choose '"info"'; asks w; answer w 'Enter to go on'; until_shows w 'Go ahead?'; echo 'mine = "precious"' >> ~/.config/dotfiles/chezmoi.toml; answer w 'Go ahead?' y; until_shows w 'ended with 1'; says "$(said w)" 'nothing was changed'; grep -q precious ~/.config/dotfiles/chezmoi.toml || die "the line is lost"; [ ! -e ~/.config/fastfetch ] || die "files were written"
+}
+case_a_file_in_the_way_changes_at_the_last_moment() { # after it was saved, and before its place is freed
+    new_machine server; write ~/.config/zsh/pieces mine; choose '"shell"'; sed -i 's/answer=keep-all; else/answer=take-all; else/' $WORK/lib/dots/change.sh; commit take; git -C "$DOTFILES" pull -q
+    fake cmp 'case "$*" in *chezmoi.toml*) echo precious > ~/.config/zsh/pieces ;; esac; exec /usr/bin/cmp "$@"'; out=$(quietly 2>&1) && die "it said all was done"; says "$out" 'changed just now'; [ "$(cat ~/.config/zsh/pieces)" = precious ] || die "the new content is lost"
+}

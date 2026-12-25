@@ -68,6 +68,10 @@ list_answer() {
     done < "$WORK/list" > "$WORK/list.new" && mv -- "$WORK/list.new" "$WORK/list"
 }
 
+tree_keys() {
+    printf '%s\n%s' "$(tree_count)" " ${TURN}Space$PLAIN tick   ${TURN}a$PLAIN all   ${TURN}Enter$PLAIN next   ${TURN}Esc$PLAIN stop"
+}
+
 # The file of a row, into path and kind
 list_row() {
     local rows
@@ -169,6 +173,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     source "${0%/*}/terminal.sh" || exit 1
     # shellcheck source=lib/dots/work-lists.sh
     source "${0%/*}/work-lists.sh" || exit 1
+    # shellcheck source=lib/dots/tree.sh
+    source "${0%/*}/tree.sh" || exit 1
     # shellcheck source=lib/dots/compare.sh
     source "${0%/*}/compare.sh" || exit 1
     set_colours
@@ -176,6 +182,9 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
         rows) list_rows ;;
         answer) shift; list_answer "$@" ;;
         count) list_count ;;
+        tree-rows) tree_rows ;;
+        tree-turn) shift; tree_turn "$@" ;;
+        tree-keys) tree_keys ;;
         keys) list_keys "$2" "${FZF_QUERY:-}" ;;
         title) list_row "$2" && list_short "${path//$UNSAFE/?}" $((${FZF_PREVIEW_COLUMNS:-60} - 8)) && printf ' ~/%s ' "$shown" ;;
         preview) list_preview "$2" "$3" 2>&1 ;;
@@ -234,30 +243,37 @@ pretty() {
 }
 PRETTY=
 
-# Asks for the pieces. The names offered and ticked are in OFFERED and in what is given. Prints
-# the names chosen, and fails when the owner stops.
+# Asks for the pieces, in the list tree. Fails when the owner stops.
 list_pieces() {
-    local name place=0 start='' reason machine=${MACHINE% without a screen}
-    local -A on=()
-    for name in "$@"; do on[$name]=yes; done
+    local name piece kind file package from state least again machine=${MACHINE% without a screen}
     empty pieces-shown
     for name in "${OFFERED[@]}"; do
-        place=$((place + 1))
-        [ -z "${on[$name]-}" ] || start+="pos($place)+select+"
-        reason=${REASON[$name]}
+        note pieces-shown "$name"$'\t'piece
         {
-            printf '%s\n\n%s\n\n%s\n' "$BOLD${ABOUT[$name]}$PLAIN" "$reason" "${TURN}Brings$PLAIN"
-            for path in ${FILES[$name]}; do printf '  ~/%s\n' "$path"; done
-            [ -z "${WANTS[$name]}" ] || printf '\n%s\n  %s\n' "${TURN}Needs$PLAIN" "${WANTS[$name]}"
+            printf '%s\n\n%s\n\n%s\n' "$BOLD${ABOUT[$name]}$PLAIN" "${REASON[$name]}" "${TURN}Programs$PLAIN"
+            while IFS='|' read -r piece kind package from state least; do
+                [ "$piece" = "$name" ] || continue
+                [ "$from" != Arch ] && from=" ($from)" || from=
+                case $kind-$state in
+                    *-there) echo "  $GOOD✓$PLAIN $package" ;;
+                    *-unsure) echo "  ? $package may be too old: pacman could not say its version" ;;
+                    needed-missing) echo "  $WARN!$PLAIN $package$from is missing" ;;
+                    useful-missing) echo "    $package$from is not here, and would be useful" ;;
+                    *) echo "  $WARN!$PLAIN $package is older than $least" ;;
+                esac
+            done < "$WORK/programs"
+            grep -q "^$name|" "$WORK/programs" || echo "  none"
+            [ -z "${NEEDS[$name]}" ] || printf '\n%s\n  %s\n' "${TURN}Needs$PLAIN" "${NEEDS[$name]}"
+            printf '\n%s\n' "${TURN}Brings$PLAIN"
+            for file in ${FILES[$name]}; do printf '  ~/%s\n' "$file"; done
         } > "$WORK/about-$name" || no_room
-        if [ -n "${SUGGESTED[$name]-}" ]; then reason=; else reason=" ($reason)"; fi
-        [ -z "${NEW[$name]-}" ] || reason="$PLAIN  ${TURN}new$PLAIN"
-        note pieces-shown "$name"$'\t'piece$'\t'"$(printf '%-13s %s' "$name" "$FAINT${ABOUT[$name]}$reason$PLAIN")"
     done
-    list_with_fzf pieces-shown --multi --sync --accept-nth 1 --header "$(list_steps 1)" --list-label " What do you want on ${machine/#a /this }? " \
-        --footer "${TURN}Space$PLAIN tick   ${TURN}a$PLAIN all   ${TURN}Enter$PLAIN next   ${TURN}Esc$PLAIN stop" \
-        --bind "start:${start}first,space:toggle,a:transform:if [ \"\$FZF_SELECT_COUNT\" = \"\$FZF_TOTAL_COUNT\" ]; then echo deselect-all; else echo select-all; fi" --bind 'enter:transform:if [ "$FZF_SELECT_COUNT" = 0 ]; then echo "become(:)"; else echo accept; fi' \
-        < "$WORK/pieces-shown"
+    # shellcheck disable=SC2016 # for the shell that fzf starts
+    again='transform-footer(bash "$DOTS_LIST" tree-keys)+reload-sync(bash "$DOTS_LIST" tree-rows)'
+    tree_rows > "$WORK/tree-rows" || no_room
+    list_with_fzf pieces-shown --track --id-nth 1 --header "$(list_steps 1)" --list-label " What do you want on ${machine/#a /this }? " --footer "$(tree_keys)" \
+        --bind "space:execute-silent(bash \"\$DOTS_LIST\" tree-turn {n})+$again" --bind "a:execute-silent(bash \"\$DOTS_LIST\" tree-turn)+$again" \
+        < "$WORK/tree-rows" > /dev/null
 }
 
 # How many lines would come and go, or what else is there

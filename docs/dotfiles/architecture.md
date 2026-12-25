@@ -47,22 +47,26 @@ A piece is one entry in `pieces.toml`. Nothing else decides what a machine gets.
 | --- | --- |
 | `about` | What it is for, in one line |
 | `files` | The files it owns, as paths in the home folder |
-| `needs`, `better_with` | Programs it cannot work without, and optional ones, each with its package. CH-05 adds the oldest version that works |
-| `wants` | Other pieces it cannot work without. The summary says so when one of them is off |
+| `programs`, `better_with` | Programs it cannot work without, and optional ones, each with its package. Where it matters, also the oldest version that works, and where else than Arch it comes from: `sesh-bin (AUR)` |
+| `needs_piece` | The one piece it cannot work without, which needs none itself. The menu shows it under that one (D-DOT-028) |
 | `was_in` | The piece it was a part of before. It is on where that one is, until the owner turns it off |
 | `always` | Part of every machine, and not in the menu |
 | `suits` | The kinds of machine it is suggested for: desktop, server, virtual machine, laptop |
 | `screen`, `found` | Never offered without a screen; suggested only where a program is there |
 | `local` | The local settings file it reads, if any |
-| `private` | Names of the private values it needs, never the values |
+| `private` | The files it reads in `~/.dotfiles-private`, each with the names it needs in it, never the values |
 | `restart` | What to do after a change, to see it |
 | `suggested`, `decision` | What the research suggests, with its gain and cost, and the owner's decision |
 
 - **One owner per file.** A test fails when a file belongs to no piece or to two.
 - **Plain names where there is a choice.** chezmoi needs `dot_` for a name that starts with a dot, so our own files live in folders such as `~/.config/zsh/pieces/`, and only what a program insists on keeps the dot.
 - **The shell is many pieces** (D-DOT-027). `.zshrc` holds the paths and the order, and loads each file in `~/.config/zsh/pieces/` that is there, so a tool's keys and completions come and go as one file.
+- **On, but not ready.** A piece whose program is missing or too old, or whose own piece is off, has a yellow `!` and says why. It stays on, and works once that is fixed. One that is off has no mark.
+- **Installing** (D-DOT-029). After the files are in place, `dots` lists what the chosen pieces lack and shows the commands: pacman, and yay or paru for the AUR. `y` installs the needed ones, `a` also the useful ones, and anything else nothing. The rest is done by then, so a failed install leaves only its own piece not ready.
+- **One that fails is the last.** A command that is stopped or fails ends the installing, and `dots` names those it did not run.
+- **Too old** goes by the version pacman has for the package. `dots` only says so, since Arch updates everything at once or nothing.
 - **The kind of machine is guessed** from what is installed and from the firmware, never from the session, so being on SSH changes nothing. The menu says what it took the machine for, and the reason beside each piece.
-- **A new piece is asked about once.** The machine keeps which pieces it has been asked about. It stands first in the menu, marked as new, and `dots apply` only names it.
+- **A new piece is asked about once.** The machine keeps which pieces it has been asked about. It stands first in the menu, or first under the piece it needs, and is marked and counted as new. `dots apply` only names it.
 - **A retired piece** is one a machine has on and the repo no longer lists. It counts as turned off, and is named. A name that was never offered here is a mistyped one, and is refused.
 
 ## Local settings

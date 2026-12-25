@@ -1,24 +1,5 @@
-# What a run says at its end: programs that are missing, how to see the change, and the way back
-# to what was here before. Read by bin/dots.
+# What a run says at its end: how to see the change, and the way back to what was here before. Read by bin/dots.
 # shellcheck shell=bash
-
-# What the chosen pieces need and this machine lacks: a program, or a file when it has a path
-show_missing_programs() {
-    local kind name what package
-    local -A needed=() useful=()
-    empty needed useful
-    cm execute-template '{{ $on := includeTemplate "pieces-on" . | fromJson }}{{ range $name, $p := .piece }}{{ if has $name $on }}{{ range $what, $package := (get $p "needs" | default dict) }}needed|{{ $name }}|{{ $what }}|{{ $package }}
-{{ end }}{{ range $what, $package := (get $p "better_with" | default dict) }}useful|{{ $name }}|{{ $what }}|{{ $package }}
-{{ end }}{{ end }}{{ end }}' < /dev/null > "$WORK/programs" || echo "Could not tell which programs are missing."
-    while IFS='|' read -r kind name what package; do
-        ! is_there "$what" || continue
-        if [ "$kind" = needed ]; then needed[$package]+="${needed[$package]:+ and }$name"; else useful[$package]+="${useful[$package]:+ and }$name"; fi
-    done < "$WORK/programs"
-    for package in "${!needed[@]}"; do echo "$package, for ${needed[$package]}"; done | sort > "$WORK/needed"
-    for package in "${!useful[@]}"; do [ -n "${needed[$package]-}" ] || echo "$package, for ${useful[$package]}"; done | sort > "$WORK/useful"
-    say_list "Missing, and needed. Nothing was installed:" "$WORK/needed"
-    say_list "Missing, and useful to have:" "$WORK/useful"
-}
 
 # What to do before a change shows, for each piece that changed
 show_restarts() {

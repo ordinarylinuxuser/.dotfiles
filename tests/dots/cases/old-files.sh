@@ -32,3 +32,6 @@ case_old_files_and_their_readers() {
     for place in .zsh_history .zshrc.pre-oh-my-zsh .config/zsh/.zsh_history .zshrc.bak; do again; write ~/"$place" 'source ~/.aliases.zsh'; says "$(quietly)" '.aliases.zsh, which differs from'; done
     again; rm ~/.aliases.zsh ~/.fzf.conf.zsh; mkdir -m 000 ~/.config/zsh/closed; out=$(quietly) || die "a closed folder ends the run: $out"; says_not "$out" 'Old files'
 }
+case_a_start_file_outside_the_home_folder() { # ZDOTDIR can be anywhere
+    old_files; quietly >/dev/null || die "not set up"; write /tmp/zd/.zshrc 'source ~/.aliases.zsh'; export ZDOTDIR=/tmp/zd; says "$(quietly)" '.aliases.zsh, named in /tmp/zd/.zshrc'
+}

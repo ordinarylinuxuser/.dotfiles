@@ -10,7 +10,7 @@ case_the_list() { # from the pieces to the end
     until_shows w 'What do you want on this server'; until_shows w '✓ info'; go_to 'info '; until_shows w 'A summary of the machine'; press w Space; sleep 0.4; press w Enter
     until_shows w '3 to decide'; until_shows w '- keep-me'; says "$(screen w)" "/.bash_profile "; key Space '✓ shared .bash_profile'; key Space '● mine   .bash_profile'; until_shows w '2 to decide'
     go_to '.zshrc'; until_shows w '- mine'; key Space '✓ shared .zshrc'; go_to '.aliases.zsh'; until_shows w 'Now ~/'; key Space '✗ remove .aliases.zsh'; until_shows w 'all decided'
-    press w Enter; until_shows w 'Go ahead?'; out=$(screen w); says "$out" $'1 replaced by the shared one\n      .zshrc'; says "$out" $'1 old, removed\n      .aliases.zsh'; says "$out" $'1 kept as yours\n      .bash_profile'; says "$out" 'Pieces on  azure'; answer w 'Go ahead?' y; until_shows w 'ended with 0'
+    press w Enter; until_shows w 'Go ahead?'; out=$(screen w); says "$out" $'1 replaced by the shared one\n      .zshrc'; says "$out" $'1 old, removed\n      .aliases.zsh'; says "$out" $'1 kept as yours\n      .bash_profile'; says "$out" 'Pieces on  editor'; answer w 'Go ahead?' y; until_shows w 'ended with 0'
     [ "$(cat ~/.bash_profile)" = keep-me ] && [ "$(saved .zshrc | tail -n 1)" = mine ] && [ ! -e ~/.aliases.zsh ] && [ "$(saved .aliases.zsh)" = 'alias work=1' ] && [ -f ~/.config/tmux/tmux.conf ] && [ ! -e ~/.config/fastfetch ] || die "not as it was answered"; says_not "$(grep '^pieces' ~/.config/dotfiles/chezmoi.toml)" '"info"'
 }
 case_the_list_for_all_at_once() {
@@ -26,7 +26,7 @@ case_the_list_after_an_update() {
     new_machine server; choose '"info", "files"'; quietly >/dev/null; echo '// newer' >> $WORK/home/dot_config/fastfetch/config.jsonc; commit newer; git -C "$DOTFILES" pull -q; choose '"info"'; in_list 130 34 apply; until_shows w '~ update .config/fastfetch/config.jsonc '; until_shows w '+1 -0'; until_shows w '✗ gone   .config/superfile/ '; until_shows w '24 files'; says "$(screen w)" 'Nothing to decide'
     go_to '.config/fastfetch'; until_shows w '+ // newer'; press w Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'; grep -q newer ~/.config/fastfetch/config.jsonc && [ ! -e ~/.config/superfile ] || die "not updated"
 }
-case_no_piece_is_ticked() { new_machine server; in_list 80 24; until_shows w '✓ info'; key a '✓ helm'; press w a; sleep 0.6; press w Enter; until_shows w 'ended with'; says "$(said w)" 'no piece was chosen'; [ ! -e ~/.config/dotfiles/chezmoi.toml ] || die "a choice was saved"; }
+case_no_piece_is_ticked() { new_machine server; in_list 80 24; until_shows w '✓ info'; key a '13 on'; press w a; sleep 0.6; press w Enter; until_shows w 'ended with'; says "$(said w)" 'no piece was chosen'; [ ! -e ~/.config/dotfiles/chezmoi.toml ] || die "a choice was saved"; }
 case_answers_are_for_what_is_shown() { # ERR-025: a and m with a filter on, and the way out of a search
     new_machine server; write ~/.zshrc mine; write ~/.bash_profile mine; mkdir -p ~/.config/tmux; echo mine > ~/.config/tmux/tmux.conf; choose '"shell", "sessions"'; in_list 130 34 apply; until_shows w '3 to decide'
     press w /; until_shows w 'Type a name'; types w tmux; until_shows w '>  ? decide .config/tmux/tmux.conf'; until_true '[[ $(screen w) != *".zshrc "* ]]'; press w Enter; until_shows w 'Only tmux shown'; key a '1 shared'; until_shows w '2 to decide'
@@ -103,4 +103,4 @@ case_the_terminal_stays_as_it_was() {
 }
 case_only_enter_slowly() { only_enter 0.15; }
 case_only_enter_quickly() { only_enter 0.04; }
-case_the_list_in_a_low_window() { new_machine desktop; in_list 60 15; until_shows w '✓ azure' || until_shows w 'azure'; says "$(screen w)" 'Space tick'; says "$(screen w)" 'What do you want on this desktop?'; press w Escape; until_shows w 'ended with 1'; driver kill-server; sleep 0.3; in_list 60 11; until_shows w 'Enter to go on'; }
+case_the_list_in_a_low_window() { new_machine desktop; in_list 60 15; until_shows w '✓ editor'; says "$(screen w)" 'Space tick'; says "$(screen w)" 'What do you want on this desktop?'; press w Escape; until_shows w 'ended with 1'; driver kill-server; sleep 0.3; in_list 60 11; until_shows w 'Enter to go on'; }

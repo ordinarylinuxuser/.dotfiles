@@ -15,9 +15,9 @@ flowchart TD
   previewChanges --> confirm{Go ahead?}
   confirm -- no --> nothingChanged
   confirm -- yes --> saveOriginals
-  saveOriginals --> offerPrograms
-  offerPrograms --> putPiecesInPlace
-  putPiecesInPlace --> checkHealth
+  saveOriginals --> putPiecesInPlace
+  putPiecesInPlace --> offerPrograms
+  offerPrograms --> checkHealth
   checkHealth --> machineReady
   putPiecesInPlace -. stopped midway .-> runItAgain
   runItAgain --> checkHealth

@@ -37,7 +37,8 @@ Usage: dots [command]
   diff [file]   The change itself, for one file or for all of them
   help          This text
 
-Settings for this machine only go in ~/.config/dotfiles/local/.
+Settings for this machine only go in ~/.config/dotfiles/local/. With DOTS_INSTALL=no it never
+asks about installing programs.
 TEXT
 }
 
@@ -53,6 +54,10 @@ source "$REPO/lib/dots/chezmoi.sh" || exit 1
 source "$REPO/lib/dots/compare.sh" || exit 1
 # shellcheck source=lib/dots/pieces.sh
 source "$REPO/lib/dots/pieces.sh" || exit 1
+# shellcheck source=lib/dots/programs.sh
+source "$REPO/lib/dots/programs.sh" || exit 1
+# shellcheck source=lib/dots/tree.sh
+source "$REPO/lib/dots/tree.sh" || exit 1
 # shellcheck source=lib/dots/list.sh
 source "$REPO/lib/dots/list.sh" || exit 1
 # shellcheck source=lib/dots/old-files.sh

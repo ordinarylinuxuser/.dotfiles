@@ -4,6 +4,8 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-029 | 2026-12-25 | After a yes, dots installs missing programs with pacman, and those from the AUR with yay or paru. Both commands are shown first. | One run gives a working machine. AUR packages come from strangers, and those tools show each one before it is built. | active |
+| D-DOT-028 | 2026-12-25 | The menu shows the pieces as a tree: a piece stands under the one it needs. One that is on but cannot work says why, and is not turned off. | What breaks is seen at the tick itself, and nothing has to be ticked again after a change of mind. | active |
 | D-DOT-027 | 2026-12-25 | The shell is five pieces: shell (basics), shell-addons (oh-my-zsh), search (fzf), jump (zoxide), and node (nvm). A machine with shell on starts with all five on. | A machine can leave out what it does not need, such as a server without Node, and nothing changes for one already set up. | active |
 | D-DOT-026 | 2026-12-25 | CH-09, which moves the existing machines over, comes after CH-13. Only CH-14 follows it. | All that can be tried on the virtual machine is finished before a machine in daily use changes. CH-14 needs the desktop. | active |
 | D-DOT-025 | 2026-12-25 | Every file that would change is one row in one list, with its difference beside it. The owner answers there, and a file without an answer stays theirs. | One question after another read like a book, and gave no overview with many files. | active |

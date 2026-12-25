@@ -4,7 +4,7 @@
 # The budget in docs/dotfiles/hot-paths.md: 1 s, network aside, when every file differs
 quick() { local start took; start=$(date +%s%N); dots status > /tmp/out; took=$((($(date +%s%N) - start) / 1000000)); echo "$1: $took ms"; [ $took -lt 1000 ] || die "$1 took $took ms"; }
 case_status_is_quick() {
-    set_up; quick "nothing differs"
+    set_up; choose '"shell", "sessions", "editor", "helpers"'; seq -f 'package-%.0f 1.0-1' 2000 > /tmp/packages; echo 'tmux 3.8-1' >> /tmp/packages; fake pacman 'cat /tmp/packages'; quick "nothing differs"
     find $WORK/home -type f ! -path '*/.chezmoi*' ! -name '.*' ! -name '*.json' ! -name '*empty*' ! -name 'symlink_*' -exec sh -c 'echo "# newer" >> "$1"' _ {} \;
     commit two; git -C "$DOTFILES" pull -q; quick "every file waits"; [ "$(grep -c '^  ' /tmp/out)" -gt 50 ] || die "too few files waited"
 }

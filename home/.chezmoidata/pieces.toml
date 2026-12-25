@@ -6,11 +6,13 @@
 # suits        the kinds of machine it is suggested for: desktop laptop vm server
 # screen       true: never offered on a machine without a screen
 # found        a program that has to be there for the piece to be suggested
-# needs        programs it cannot work without, each with its Arch package
+# programs     what it cannot work without, each with its Arch package, and when they matter the
+#              oldest version that works and where else it comes from: "sesh-bin >= 2.0 (AUR)"
 # better_with  programs it can do without, each with its Arch package. A name with a / is
 #              a file, and commas part the places it can be in
+# private      values it reads from ~/.dotfiles-private: each file there, with the names in it
 # moved        files that had another name before, each with its new one
-# wants        pieces it cannot work without
+# needs_piece  the one piece it cannot work without, which needs none itself
 # was_in       the piece it was a part of before: it is on where that one is, until the owner is asked
 # restart      what to do after a change, to see it
 # restart_off  the same once the piece is off, when that is something else
@@ -20,54 +22,55 @@
 about = "The dots command"
 always = true
 files = [".local/bin/dots", ".config/environment.d/zz-local.conf"]
-needs = { git = "git", chezmoi = "chezmoi" }
-better_with = { fzf = "fzf" }
+programs = { git = "git", chezmoi = "chezmoi" }
+better_with = { fzf = "fzf >= 0.71" }
 
 [piece.shell]
 about = "zsh: paths, history, and aliases"
 suits = ["desktop", "laptop", "vm", "server"]
 files = [".zshrc", ".bash_profile", ".config/zsh/pieces/aliases.zsh", ".config/zsh/pieces/history.zsh"]
-needs = { zsh = "zsh", eza = "eza" }
-better_with = { lazygit = "lazygit", lazydocker = "lazydocker" }
+programs = { zsh = "zsh" }
+better_with = { eza = "eza", lazygit = "lazygit", lazydocker = "lazydocker", lazyssh = "lazyssh-bin (AUR)" }
 moved = { ".aliases.zsh" = ".config/zsh/pieces/aliases.zsh", ".hist.conf.zsh" = ".config/zsh/pieces/history.zsh" }
 restart = "Open a new terminal window"
 
 [piece.shell-addons]
-about = "oh-my-zsh: prompt, colours, and suggestions"
+about = "oh-my-zsh: prompt and suggestions"
 suits = ["desktop", "laptop", "vm", "server"]
 files = [".config/zsh/pieces/addons.zsh"]
-needs = { "~/.oh-my-zsh/oh-my-zsh.sh" = "oh-my-zsh (its own installer)" }
-wants = ["shell"]
+programs = { "~/.oh-my-zsh/oh-my-zsh.sh" = "oh-my-zsh (https://ohmyz.sh)" }
+better_with = { "~/.oh-my-zsh/custom/plugins/fzf-tab" = "fzf-tab (https://github.com/Aloxaf/fzf-tab)", "~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting" = "zsh-syntax-highlighting (https://github.com/zsh-users/zsh-syntax-highlighting)", "~/.oh-my-zsh/custom/plugins/zsh-autosuggestions" = "zsh-autosuggestions (https://github.com/zsh-users/zsh-autosuggestions)" }
+needs_piece = "shell"
 was_in = "shell"
 restart = "Open a new terminal window"
 
 [piece.search]
-about = "fzf: Ctrl-R, files, Tab with shell-addons"
+about = "fzf: Ctrl-R, files, Tab with add-ons"
 suits = ["desktop", "laptop", "vm", "server"]
 files = [".config/zsh/pieces/fzf.zsh", ".config/zsh/pieces/fzf-keys.zsh", ".config/zsh/pieces/fzf-tab.zsh"]
-needs = { fzf = "fzf", fd = "fd" }
-better_with = { bat = "bat", tree = "tree" }
+programs = { fzf = "fzf >= 0.58", fd = "fd" }
+better_with = { bat = "bat", tree = "tree", dig = "bind" }
 moved = { ".fzf.conf.zsh" = ".config/zsh/pieces/fzf.zsh", ".fzf-tab.conf.zsh" = ".config/zsh/pieces/fzf-tab.zsh" }
-wants = ["shell"]
+needs_piece = "shell"
 was_in = "shell"
 restart = "Open a new terminal window"
 
 [piece.jump]
-about = "zoxide: cd remembers the folders you use"
+about = "zoxide: cd remembers your folders"
 suits = ["desktop", "laptop", "vm", "server"]
 files = [".config/zsh/pieces/zoxide.zsh"]
-needs = { zoxide = "zoxide" }
-wants = ["shell"]
+programs = { zoxide = "zoxide" }
+needs_piece = "shell"
 was_in = "shell"
 restart = "Open a new terminal window"
 
 [piece.node]
 about = "nvm: a Node version for each project"
 suits = ["desktop", "laptop", "vm"]
-found = "/usr/share/nvm/init-nvm.sh,~/.config/nvm/nvm.sh,~/.nvm/nvm.sh"
+found = "/usr/share/nvm/init-nvm.sh,$NVM_DIR/nvm.sh,~/.config/nvm/nvm.sh,~/.nvm/nvm.sh"
 files = [".config/zsh/pieces/node.zsh"]
-needs = { "/usr/share/nvm/init-nvm.sh,~/.config/nvm/nvm.sh,~/.nvm/nvm.sh" = "nvm" }
-wants = ["shell"]
+programs = { "/usr/share/nvm/init-nvm.sh,$NVM_DIR/nvm.sh,~/.config/nvm/nvm.sh,~/.nvm/nvm.sh" = "nvm" }
+needs_piece = "shell"
 was_in = "shell"
 restart = "Open a new terminal window"
 
@@ -75,7 +78,7 @@ restart = "Open a new terminal window"
 about = "tmux and the session list"
 suits = ["desktop", "laptop", "vm", "server"]
 files = [".config/tmux", ".config/sesh", ".config/dotfiles/local/sesh.toml", ".config/zsh/pieces/tmux.zsh"]
-needs = { tmux = "tmux", sesh = "sesh-bin (AUR)" }
+programs = { tmux = "tmux >= 3.2", sesh = "sesh-bin (AUR)" }
 restart = "In a tmux that runs already: tmux source-file ~/.config/tmux/tmux.conf"
 restart_off = "A tmux that runs already keeps the old settings until it ends"
 
@@ -84,13 +87,13 @@ about = "The Alacritty terminal"
 suits = ["desktop", "laptop", "vm"]
 screen = true
 files = [".config/alacritty"]
-needs = { alacritty = "alacritty" }
+programs = { alacritty = "alacritty" }
 
 [piece.editor]
 about = "Neovim and its add-ons"
 suits = ["desktop", "laptop", "vm", "server"]
 files = [".config/nvim"]
-needs = { nvim = "neovim", rg = "ripgrep", cc = "gcc", tree-sitter = "tree-sitter-cli" }
+programs = { nvim = "neovim >= 0.10", rg = "ripgrep", cc = "gcc", tree-sitter = "tree-sitter-cli" }
 better_with = { lazygit = "lazygit" }
 restart = "Start Neovim again"
 
@@ -98,27 +101,29 @@ restart = "Start Neovim again"
 about = "The superfile file manager"
 suits = ["desktop", "laptop", "vm", "server"]
 files = [".config/superfile", ".config/zsh/pieces/superfile.zsh"]
-needs = { spf = "superfile" }
+programs = { spf = "superfile" }
+better_with = { bat = "bat" }
 restart = "Open a new terminal window"
 
 [piece.info]
 about = "A summary of the machine with fastfetch"
 suits = ["desktop", "laptop", "vm", "server"]
 files = [".config/fastfetch"]
-needs = { fastfetch = "fastfetch" }
+programs = { fastfetch = "fastfetch" }
 
 [piece.helpers]
 about = "Helper scripts in ~/scripts"
 suits = ["desktop", "laptop", "server"]
 files = ["scripts"]
+private = { ".connect_vm.env" = "WIN11_VM_NAME WIN11_USER WIN11_PASS ARCH_VM_NAME ARCH_USER ARCH_PASS", ".ip.env" = "IP_WIN11_VM IP_ARCH_VM" }
 
 [piece.kde-password]
-about = "KDE's password window for git and ssh"
+about = "KDE's password window, git and ssh"
 suits = ["desktop", "laptop", "vm"]
 screen = true
 found = "ksshaskpass"
 files = [".config/environment.d/git_askpass.conf", ".config/environment.d/ssh_askpass.conf"]
-needs = { ksshaskpass = "ksshaskpass" }
+programs = { ksshaskpass = "ksshaskpass" }
 restart = "Sign out and in again"
 
 [piece.azure]
@@ -127,8 +132,8 @@ suits = ["desktop", "laptop", "vm", "server"]
 found = "az"
 files = [".config/zsh/pieces/completion-az.zsh"]
 moved = { ".az.completion.zsh" = ".config/zsh/pieces/completion-az.zsh" }
-needs = { az = "azure-cli" }
-wants = ["shell"]
+programs = { az = "azure-cli" }
+needs_piece = "shell"
 restart = "Open a new terminal window"
 
 [piece.dotnet]
@@ -137,8 +142,8 @@ suits = ["desktop", "laptop", "vm", "server"]
 found = "dotnet"
 files = [".config/zsh/pieces/completion-dotnet.zsh"]
 moved = { ".dotnet.completion.zsh" = ".config/zsh/pieces/completion-dotnet.zsh" }
-needs = { dotnet = "dotnet-sdk" }
-wants = ["shell"]
+programs = { dotnet = "dotnet-sdk" }
+needs_piece = "shell"
 restart = "Open a new terminal window"
 
 [piece.helm]
@@ -147,8 +152,8 @@ suits = ["desktop", "laptop", "vm", "server"]
 found = "helm"
 files = [".config/zsh/pieces/completion-helm.zsh"]
 moved = { ".helm.completion.zsh" = ".config/zsh/pieces/completion-helm.zsh" }
-needs = { helm = "helm" }
-wants = ["shell"]
+programs = { helm = "helm" }
+needs_piece = "shell"
 restart = "Open a new terminal window"
 
 [piece.gaming]
@@ -157,7 +162,7 @@ suits = ["desktop", "laptop"]
 screen = true
 found = "mangohud"
 files = [".config/MangoHud"]
-needs = { mangohud = "mangohud" }
+programs = { mangohud = "mangohud" }
 restart = "Start the game again"
 
 [piece.video]
@@ -166,5 +171,5 @@ suits = ["desktop", "laptop"]
 screen = true
 found = "/opt/resolve/bin/resolve"
 files = [".local/share/DaVinciResolve"]
-needs = { ffmpeg = "ffmpeg" }
+programs = { ffmpeg = "ffmpeg" }
 restart = "Start DaVinci Resolve again"

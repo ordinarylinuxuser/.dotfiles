@@ -3,7 +3,7 @@
 
 # DOT-07: one piece on or off, in the same menu, with the choices of before in place
 change_pieces() { # the numbers of the pieces named, in the plain menu
-    asks w; until_shows w 'Enter to go on'; for name in "$@"; do n=$(screen w | sed -nE "s/.*\] +([0-9]+) $name .*/\1/p" | tail -n 1); [ -n "$n" ] || die "no $name in the menu: $(screen w)"; answer w 'q to stop' "$n"; sleep 0.4; done; press w '' Enter
+    asks w; until_shows w 'Enter to go on'; for name in "$@"; do n=$(screen w | sed -nE "s/.*\] +([0-9]+) ([├└] )?$name .*/\1/p" | tail -n 1); [ -n "$n" ] || die "no $name in the menu: $(screen w)"; answer w 'q to stop' "$n"; sleep 0.4; done; press w '' Enter
 }
 chosen_now() { grep '^pieces' ~/.config/dotfiles/chezmoi.toml; }
 again() { driver kill-server 2>/dev/null; sleep 0.3; }
@@ -54,13 +54,13 @@ case_a_piece_that_came_apart() { # D-DOT-027: what was one piece stays on in all
     # Turned off, a part stays off, also at the next update
     change_pieces search; answer w 'Go ahead?' y; until_shows w 'ended with 0'; quietly >/dev/null; [ ! -e ~/.config/zsh/pieces/fzf.zsh ] || die "it came back"; says_not "$(chosen_now)" '"search"'; says "$(dots status)" 'Nothing differs'
     # Without the piece it was in, a part is neither on nor news
-    choose '"info"'; again; asks w; until_shows w 'Enter to go on'; says_not "$(said w)" 'new,'; [[ $(screen w) =~ '[ ]'\ +[0-9]+\ search ]] || die "$(screen w)"
+    choose '"info"'; again; asks w; until_shows w 'Enter to go on'; says_not "$(said w)" '(new)'; [[ $(screen w) =~ '[ ]'\ +[0-9]+\ (├\ )?search ]] || die "$(screen w)"
 }
 case_a_new_piece_is_asked_about_once() { # DOT-07.6
     new_machine server; choose '"info"'; quietly >/dev/null; printf '\n[piece.extra]\nabout = "Something more"\nsuits = ["server"]\nfiles = [".config/extra"]\n' >> $WORK/home/.chezmoidata/pieces.toml; write $WORK/home/dot_config/extra/file x; commit extra; git -C "$DOTFILES" pull -q
     out=$(quietly); says "$out" $'To choose, run dots:\n  extra: Something more'; [ ! -e ~/.config/extra ] || die "it came without a question"; says "$(quietly)" 'extra: Something more'
-    asks w; until_shows w 'Enter to go on'; [[ $(screen w) =~ '[ ]  1 extra'.*'(new)' ]] || die "$(screen w)"; press w '' Enter; until_shows w 'ended with 0'; says "$(said w)" 'Nothing had to change'; says_not "$(quietly)" extra; again; asks w; until_shows w 'Enter to go on'; says_not "$(said w)" 'new,'
-    again; sed -i 's/, "extra"//' ~/.config/dotfiles/chezmoi.toml; in_list 100 24; until_shows w 'Something more  new'
+    asks w; until_shows w 'Enter to go on'; [[ $(screen w) =~ '[ ]  1 extra'.*'(new)' ]] || die "$(screen w)"; press w '' Enter; until_shows w 'ended with 0'; says "$(said w)" 'Nothing had to change'; says_not "$(quietly)" extra; again; asks w; until_shows w 'Enter to go on'; says_not "$(said w)" '(new)'
+    again; sed -i 's/, "extra"//' ~/.config/dotfiles/chezmoi.toml; in_list 100 24; until_shows w 'new  Something more'
 }
 case_only_what_was_offered_is_known() { # a piece that needs a screen is new once there is one
     new_machine server; asks w; until_shows w 'Enter to go on'; press w '' Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'; says_not "$(cat ~/.config/dotfiles/chezmoi.toml)" terminal

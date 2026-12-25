@@ -18,13 +18,6 @@ Done: the new layout in `home/`, `dots status` and `dots diff`, and the sandbox 
 
 Done: history search, copying, and sessions. Three old files got their fixes too, since no machine has edits of its own in them. The rest is in `home/` only and arrives with CH-09.
 
-### CH-04
-
-Built: the shell in five pieces (D-DOT-027), what a piece needs and what to do after a change, new and retired pieces, and the way back to what was here before.
-
-- **Look at first there.** That all five parts of the shell stay on after the update, and that a new terminal is as before.
-- **The way back** knows the owner's files from a list beside each backup. A backup made before this has none.
-
 ### CH-05
 
 - **Reuses.** The programs listed in CH-03. It adds versions that are too old, where each program comes from, and installing after a yes.
