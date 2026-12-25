@@ -5,13 +5,13 @@
   "D-ST": 6,
   "DATA": 2,
   "DOT": 21,
-  "ERR": 28,
-  "MOD": 27,
-  "NAME": 2,
-  "PERF": 15,
+  "ERR": 29,
+  "MOD": 29,
+  "NAME": 4,
+  "PERF": 19,
   "Q": 15,
   "SEC": 26,
   "STD": 9,
-  "TEST": 7,
-  "UI": 7
+  "TEST": 10,
+  "UI": 8
 }
