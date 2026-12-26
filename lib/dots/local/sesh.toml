@@ -1,0 +1,8 @@
+Sessions of this machine
+They are there the next time the session list opens
+Each part adds one session to the list.
+
+  [[session]]
+  name = "notes"
+  path = "~/notes"
+  startup_command = "nvim"

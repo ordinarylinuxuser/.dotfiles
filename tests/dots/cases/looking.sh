@@ -120,5 +120,5 @@ case_links() {
     ln -sfn /tmp ~/scripts; says "$(dots status)" '  scripts'; says "$(dots diff scripts)" $'- yours is a link to /tmp\n+ the shared one is a link to '
 }
 case_no_function_twice() { # the parts of dots share their names, and the last one read would win without a word
-    twice=$(grep -hoE '^[a-z_]+\(\)' /new/lib/dots/*.sh /new/bin/dots | sort | uniq -d); [ -z "$twice" ] || die "defined twice: $twice"
+    twice=$(grep -hoE '^[a-z_]+\(\)' /new/lib/dots/*.sh /new/bin/dots | sort | uniq -d); [ -z "$twice" ] || die "defined twice: $twice"; twice=$(grep -hoE '^[a-z_]+\(\)' /tests/cases.sh /tests/cases/*.sh | sort | uniq -d); [ -z "$twice" ] || die "defined twice in the tests: $twice"
 }

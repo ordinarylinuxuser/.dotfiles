@@ -6,11 +6,12 @@
 
 addons() {
     local -a on=()
-    case ${1:-} in '') ;; --back) [ $# = 1 ] || { usage >&2; exit 1; } ;; *) usage >&2; exit 1 ;; esac
+    case ${1:-},$# in ,0 | --back,1 | --add,2) ;; *) usage >&2; exit 1 ;; esac
     [ -n "$(saved_pieces)" ] || fail "no pieces were chosen on this machine yet. Run dots first"
     load_pieces
     pieces_on > "$WORK/on" && mapfile -t on < "$WORK/on" || fail "chezmoi cannot read the choice of pieces"
     if [ "${1:-}" = --back ]; then addons_back "${on[@]}"; return; fi
+    if [ "${1:-}" = --add ]; then add_addon "$2" "${on[@]}"; return; fi
     read_addons "${on[@]}"
     [ -s "$WORK/addons" ] || { echo "No piece that is on here has add-ons."; return 0; }
     echo "Asking each project for its newest version..."
@@ -59,12 +60,17 @@ ask_projects() {
         elif [ -n "$newest" ] || { [ "$group" = nvim ] && [ -n "${checked[nvim/$addon]-}" ]; }; then words=current
         elif listed "$group/$addon" gone; then words="its project is gone, or private now"
         else words="could not be checked"; fi
-        if [ "$archived" = true ]; then mark="archived"
-        elif [ -n "$day" ] && [[ $day < $(date -d '1 year ago' +%F) ]]; then mark="no change since $day"
-        elif [ -z "$day" ] && [ "$words" != "could not be checked" ] && ! listed "$group/$addon" gone; then mark="whether it is looked after could not be checked"; fi
+        mark=
+        [ "$words" = "could not be checked" ] || listed "$group/$addon" gone || mark=$(looked_after "$day" "$archived")
         note raise "no|$can|$group|$addon|$url|$commit|$newest|$words|$mark"
     done < "$WORK/addons"
     [ $asked = yes ] || echo "GitHub did not say which projects are archived or quiet. For that: gh auth login"
+}
+# What to say of a project that nobody may look after, if anything
+looked_after() { # the day of its newest change, and true when it is archived
+    if [ "$2" = true ]; then echo "archived"
+    elif [ -z "$1" ]; then echo "whether it is looked after could not be checked"
+    elif [[ $1 < $(date -d '1 year ago' +%F) ]]; then echo "no change since $1"; fi
 }
 # In one question for all: the name, the newest commit, its day, and true for archived. Those
 # whose project is not there any more go to the list gone.
@@ -233,15 +239,20 @@ note_restart() { # the group
     done < "$WORK/addon-locks"
 }
 lock_of() { awk -F '|' -v g="$1" '{ n = split($2, part, "/"); if (part[n - 1] == g) { print $2; found = 1; exit } } END { exit !found }' "$WORK/addon-locks"; }
-# Fails when it has no such line, and leaves the file whole when there is no room
+# Fails when it has no such line
 raise_line() { # the lock file, the add-on, and its old and new commit
-    local file
-    file=$(readlink -f -- "$1") || return 1
-    cp -p -- "$file" "$file.part" 2>/dev/null && awk -v name="$2" -v old="$3" -v new="$4" '
+    change_lock "$1" -v name="$2" -v old="$3" -v new="$4" '
         { sub(/\r$/, ""); first = $1; gsub(/[":]/, "", first) }
         first == name && index($0, old) { sub(old, new); done = 1 }
         { print }
-        END { exit !done }' "$file" 2>/dev/null > "$file.part" && mv -- "$file.part" "$file" || { rm -f -- "${file:?}.part"; return 1; }
+        END { exit !done }'
+}
+# Leaves the file whole when there is no room, or when awk fails
+change_lock() { # the lock file, and what awk is given
+    local file
+    file=$(readlink -f -- "$1") || return 1
+    shift
+    cp -p -- "$file" "$file.part" 2>/dev/null && awk "$@" "$file" 2>/dev/null > "$file.part" && mv -- "$file.part" "$file" || { rm -f -- "${file:?}.part"; return 1; }
 }
 
 addons_back() { # the pieces
@@ -281,4 +292,41 @@ say_addons_back() {
             END { for (name in here) print name ", which is only in yours" }' "$WORK/lock-here" "$WORK/lock-shared" >> "$WORK/changes"
     done < "$WORK/take"
     say_list "What changes:" "$WORK/changes"
+}
+
+# A lock file that changed here and in the shared setup, line by line. What was raised, added, or
+# taken out here and is not shared yet stays so. All else is as shared, also an add-on that both
+# sides raised, since the other machines have that one by now. Their names go to a list. Fails when
+# the order or the notes were changed here too, which a line for itself does not show.
+merge_lock() { # as shared before, what was shared since, as it is here, as shared now, and the list
+    awk -v lost="$5" '
+        function id(line, part) { split(line, part); gsub(/[":]/, "", part[1]); return part[1] }
+        { sub(/\r$/, ""); text = $0; sub(/,[ \t]*$/, "", text); entry = text ~ /[0-9a-f]{40}/ && text !~ /^[ \t]*#/; name = id(text) }
+        FILENAME == ARGV[1] { if (entry) { base[name] = text; known[text] = 1; names[++n] = name } else notes = notes text "\n"; next }
+        FILENAME == ARGV[2] { if (entry) known[text] = 1; next }
+        FILENAME == ARGV[3] { if (entry) { if (!(name in mine)) here[++m] = name; mine[name] = text } else my_notes = my_notes text "\n"; next }
+        { line[++count] = text; is_entry[count] = entry; if (entry) shared[name] = 1; if (text ~ /^[ \t]*}[ \t]*$/) json = 1 }
+        function put(what) { out[++o] = what }
+        function put_added(i) {
+            if (!added) for (i = 1; i <= m; i++) if (!(here[i] in shared) && !(here[i] in base) && !(mine[here[i]] in known)) put(mine[here[i]])
+            added = 1
+        }
+        END {
+            for (i = 1; i <= n; i++) if (names[i] in mine) was = was names[i] " "
+            for (i = 1; i <= m; i++) if (here[i] in base) is = is here[i] " "
+            if (notes != my_notes || was != is) exit 3
+            for (i = 1; i <= count; i++) {
+                if (!is_entry[i]) {
+                    if (line[i] ~ /^# Stays last/ || (json && line[i] ~ /^[ \t]*}/)) put_added()
+                    put(line[i]); continue
+                }
+                name = id(line[i])
+                if (!(name in mine)) { if (!(name in base)) put(line[i]) }
+                else if (mine[name] in known || mine[name] == line[i]) put(line[i])
+                else if (line[i] == base[name]) put(mine[name])
+                else { put(line[i]); print name > lost }
+            }
+            put_added()
+            for (i = 1; i <= o; i++) print out[i] (json && out[i] ~ /"commit"/ && out[i + 1] ~ /"commit"/ ? "," : "")
+        }' "$1" "$2" "$3" "$4"
 }

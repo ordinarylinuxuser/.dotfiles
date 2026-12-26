@@ -1,0 +1,9 @@
+Alacritty: letters, window
+Alacritty shows it at once
+Read after the shared settings, so what stands here wins.
+
+  [font]
+  size = 13
+
+  [window]
+  opacity = 1.0

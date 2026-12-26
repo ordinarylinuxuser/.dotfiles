@@ -12,6 +12,7 @@ lock_in_force() { # its path in the home folder
     for list in add update take; do
         if [ -f "$WORK/$list" ] && listed "$1" "$list"; then printf '%s' "$WORK/shared/$1"; return; fi
     done
+    if [ -f "$WORK/both" ] && listed "$1" both; then printf '%s' "$WORK/merged/$1"; return; fi
     printf '%s' "$HOME/$1"
 }
 # Every add-on of the pieces named, as lines of the list addons: the group, its name, its address,
@@ -84,6 +85,7 @@ is_yours() { # its folder, and its group
 fetch_addons() { # the pieces
     local group addon url commit state editor=no going=0
     read_addons "$@"
+    tidy_addons
     say_list "Not at the version of the setup, since you changed something in there. To give that up, delete the folder, and then: dots apply" "$WORK/addons-yours"
     [ -s "$WORK/addons-off" ] || return 0
     printf '%sFetching %s...%s\n' "$FAINT" "$(plural "$(count addons-off)" add-on)" "$PLAIN"
@@ -102,6 +104,23 @@ fetch_addons() { # the pieces
     read_addons "$@"
     say_list "Could not be fetched, so those programs do without. To try again: dots apply" "$WORK/addons-off"
 }
+
+# Takes out the ones that their lock file does not name any more, since a folder that stays would keep
+# an add-on of the owner's with the same name from starting. After read_addons, and only for a lock
+# file that it could read.
+tidy_addons() {
+    local folder group
+    [ -s "$WORK/addons" ] && [ ! -s "$WORK/addons-bad" ] || return 0
+    empty addons-gone
+    for folder in "${ADDONS:?}"/*/*; do
+        [ -d "$folder" ] || continue
+        group=${folder%/*}
+        grep -q "^${group##*/}|" "$WORK/addons" && ! grep -qF "${group##*/}|${folder##*/}|" "$WORK/addons" && ! is_yours "$folder" || continue
+        rm -rf -- "${folder:?}" && note addons-gone "${folder##*/}, for $(kind_of "${group##*/}")"
+    done
+    say_list "Add-ons taken out, since they are not in the list any more:" "$WORK/addons-gone"
+}
+kind_of() { if [ "$1" = tmux ]; then echo tmux; else echo "the shell"; fi; }
 
 # What is being fetched right now, which ends with dots
 FETCHES=()
@@ -125,15 +144,23 @@ stoppable() {
 # the owner can send all of GitHub through ssh. The longest address wins there, so each letter
 # that a name can start with has a line.
 over_https() {
-    local host letter number=0
-    local -a set=()
-    for host in github.com codeberg.org; do for letter in {a..z} {A..Z} {0..9}; do
+    local host letter arg number=0
+    local -a set=() hosts=(github.com codeberg.org)
+    for arg in "$@"; do [[ ! $arg =~ ^https://([A-Za-z0-9.-]+)/ ]] || hosts+=("${BASH_REMATCH[1]}"); done
+    for host in "${hosts[@]}"; do for letter in {a..z} {A..Z} {0..9} '~'; do
         set+=("GIT_CONFIG_KEY_$number=url.https://$host/$letter.insteadOf" "GIT_CONFIG_VALUE_$number=https://$host/$letter")
         number=$((number + 1))
     done; done
     env GIT_CONFIG_COUNT=$number "${set[@]}" GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true GIT_SSH_COMMAND='ssh -oBatchMode=yes' "$@"
 }
 
+# Into a new folder, or nothing is left of it. Without its files when it is only looked at, since
+# a filter that the owner set for git would run on them.
+fetch_commit() { # the folder, the address, the commit, and look for only that
+    rm -rf -- "${1:?}" && mkdir -p "$1" && git init --quiet --template= "$1" 2>/dev/null &&
+        over_https timeout 60 git -C "$1" -c core.hooksPath=/dev/null fetch --quiet --depth 1 "$2" "$3" 2>/dev/null && { [ "${4:-}" = look ] || {
+        git -C "$1" -c core.hooksPath=/dev/null -c advice.detachedHead=false checkout --quiet --detach "$3" 2>/dev/null && [ "$(git -C "$1" rev-parse HEAD)" = "$3" ]; }; } || { rm -rf -- "${1:?}"; return 1; }
+}
 # Fails with 2 when the owner has changed something in its folder, which stays as it is then
 fetch_one() { # the group, its name, its address, and its commit
     local folder part
@@ -143,9 +170,7 @@ fetch_one() { # the group, its name, its address, and its commit
     # The power went between the two moves below
     [ -e "$folder" ] || [ ! -e "$folder.old" ] || mv -- "$folder.old" "$folder"
     ! is_yours "$folder" || return 2
-    rm -rf -- "${part:?}" && mkdir -p "$part" && git init --quiet --template= "$part" 2>/dev/null &&
-        over_https timeout 60 git -C "$part" -c core.hooksPath=/dev/null fetch --quiet --depth 1 "$3" "$4" 2>/dev/null &&
-        git -C "$part" -c core.hooksPath=/dev/null -c advice.detachedHead=false checkout --quiet --detach "$4" 2>/dev/null && [ "$(git -C "$part" rev-parse HEAD)" = "$4" ] || { rm -rf -- "${part:?}"; return 1; }
+    fetch_commit "$part" "$3" "$4" || return 1
     # In one move, so that a program never finds half of it
     rm -rf -- "${folder:?}.old"
     [ ! -e "$folder" ] || mv -- "$folder" "$folder.old"

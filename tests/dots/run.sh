@@ -21,7 +21,7 @@ git archive "$OLD" | tar -x -C "$TMP/old" || { echo "FAIL $OLD, the version mach
 
 # The add-ons at the versions in the repo, once tests/dots/get-add-ons has fetched them
 plugins=() add_ons=$(git rev-parse --path-format=absolute --git-common-dir)/../.cache/test-add-ons
-if cat home/dot_config/*/addons.lock home/dot_config/nvim/lazy-lock.json | cmp -s - "$add_ons/locks"; then plugins=(--ro-bind "$add_ons" /add-ons)
+if cmp -s <(cat home/dot_config/*/addons.lock home/dot_config/nvim/lazy-lock.json | grep -v '^#') <(grep -v '^#' "$add_ons/locks" 2>/dev/null); then plugins=(--ro-bind "$add_ons" /add-ons)
 else echo "The add-ons for the tests are not here, or of other versions than the repo. To get them: tests/dots/get-add-ons"; fi
 
 run_case() {

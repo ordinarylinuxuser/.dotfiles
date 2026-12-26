@@ -54,6 +54,12 @@ Private details are stopped on the way, and at each commit in the clone: keys, t
 
 `dots addons` lists the add-ons of the shell, tmux, and the editor: which have a newer version, and which nobody looks after any more. You tick the ones to raise and try them on this machine. `dots share` then sends the new versions to your other machines, and `dots addons --back` takes the shared ones again. Nothing updates itself.
 
+A new one for tmux or the shell goes in by its address, at its newest version of that day:
+
+```bash
+dots addons --add https://github.com/who/name
+```
+
 ## See every piece, and add one
 
 `dots list` shows every piece: what it is for, whether it is on here, what it needs, and what is planned for it. Below stands config on this machine that is in no piece, by name only. `dots add .config/btop` makes a piece of such config: you say what it is, see all of it, and it goes the way of `dots share`.
@@ -64,4 +70,4 @@ Private details are stopped on the way, and at each commit in the clone: keys, t
 
 `bin/dots status` lists what differs from the shared setup, and `bin/dots diff` shows the changes. Neither changes a file. It needs chezmoi: `sudo pacman -S chezmoi`.
 
-Settings for one machine only go in `~/.config/dotfiles/local/`, which git never sees. The new layout in `home/` reads them. The table in [the architecture](docs/dotfiles/architecture.md#local-settings) says which file is for which program.
+`dots local` opens the settings for one machine only, or makes them: `dots local tmux`, for example. It shows what can go in each file, and tries the program with it when you close it. They are in `~/.config/dotfiles/local/`, which git never sees. The new layout in `home/` reads them. The table in [the architecture](docs/dotfiles/architecture.md#local-settings) says which file is for which program.

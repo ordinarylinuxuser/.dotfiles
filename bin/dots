@@ -72,9 +72,12 @@ Usage: dots [command]
                 machine that is in no piece, by name
   add <path>    Make a piece of config that is on this machine: say what it is, see all of it,
                 and it goes the way of dots share
+  local [name]  Open the settings of this machine only, or make them: dots local tmux. It says
+                what goes in each file, and tries the program with it afterwards
   addons        The add-ons of the shell, tmux, and the editor: which have a newer version, and
                 which nobody looks after. Raises those you tick, on this machine. To go back to
                 the shared versions: dots addons --back
+                A new one of tmux or the shell: dots addons --add <address>
   check         Whether this machine is in order, each problem with its next step. It fails when
                 something is broken, so that a script can ask
   status        What differs on this machine, and whether it is behind
@@ -130,6 +133,10 @@ source "$REPO/lib/dots/catalogue.sh" || cannot_start
 source "$REPO/lib/dots/addons.sh" || cannot_start
 # shellcheck source=lib/dots/raise.sh
 source "$REPO/lib/dots/raise.sh" || cannot_start
+# shellcheck source=lib/dots/new-addon.sh
+source "$REPO/lib/dots/new-addon.sh" || cannot_start
+# shellcheck source=lib/dots/local-files.sh
+source "$REPO/lib/dots/local-files.sh" || cannot_start
 # shellcheck source=lib/dots/check.sh
 source "$REPO/lib/dots/check.sh" || cannot_start
 # shellcheck source=lib/dots/change.sh
@@ -168,6 +175,7 @@ case ${1:-menu} in
     list) shift; catalogue "$@" ;;
     add) shift; add_piece "$@" ;;
     addons) shift; addons "$@" ;;
+    local) [ $# -le 2 ] || { usage >&2; fail "dots local takes one name"; }; local_files "${2:-}" ;;
     check) [ $# = 1 ] || { usage >&2; fail "dots check takes no more words"; }; check && say_checked ;;
     status) status ;;
     diff) shift; diffs "$@" ;;

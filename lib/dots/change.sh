@@ -164,7 +164,7 @@ under_a_blocker() {
 make_plan() {
     local kind path sum
     local -A differs=() sums=()
-    empty settled unanswered old-left add update ask take leave same differing
+    empty settled unanswered old-left add update ask take leave same differing both lost
     differences > "$WORK/differences.new" || fail "${LOAD_SAYS:-could not compare this machine with the shared setup}; nothing was changed"
     mv -- "$WORK/differences.new" "$WORK/differences" || no_room
     [ ${#CHECKOUTS[@]} -eq 0 ] || fail "this machine is on the old layout, linked to ${CHECKOUTS[0]}. dots cannot move it over yet; nothing was changed"
@@ -174,7 +174,7 @@ make_plan() {
         case $kind in
             missing) note add "$path" ;;
             waiting) note update "$path" ;;
-            changed) note ask "$path"$'\t'"was changed here" ;;
+            changed) both_changed "$path" || note ask "$path"$'\t'"was changed here" ;;
             deleted) note ask "$path"$'\t'"was deleted here" ;;
             earlier) note ask "$path"$'\t'"was here before" ;;
             blocking)
@@ -209,6 +209,31 @@ make_plan() {
         note same "$sum $path"
     done < "$WORK/managed"
     plan_removals
+}
+# A lock file of add-ons that changed here and in the update has a line for each add-on, so both
+# changes fit in it, and there is nothing to choose. What was worked out is kept until it is
+# written, since the clone has moved by then, and a run that is stopped could not do it again.
+both_changed() {
+    local source=home/dot_${1#.} merged=$WORK/merged/$1 kept=$STATE/merging/$1
+    grep -q "|${1//./\\.}$" "$WORK/addon-locks" && [ -f "$HOME/$1" ] && [ ! -L "$HOME/$1" ] && mkdir -p "$(dirname "$merged")" || return 1
+    if [ -z "$NEWEST" ]; then
+        [ -f "$kept.merged" ] && cmp -s "$kept.mine" "$HOME/$1" && cp -- "$kept.merged" "$merged" || return 1
+    else
+        ! git -C "$CHECKOUT" diff --quiet "$MOVES_FROM" "$NEWEST" -- "$source" || return 1
+        git -C "$CHECKOUT" show "$MOVES_FROM:$source" > "$WORK/lock-before" 2>/dev/null &&
+            git -C "$CHECKOUT" log -p --format= --no-ext-diff --no-color "$MOVES_FROM..$NEWEST" -- "$source" | sed -n 's/^+\([^+]\)/\1/p' > "$WORK/lock-since" &&
+            make_shared_copy && merge_lock "$WORK/lock-before" "$WORK/lock-since" "$HOME/$1" "$WORK/shared/$1" "$WORK/lost" > "$merged" && [ -s "$merged" ] || return 1
+    fi
+    # With nothing new in it, it is only a change of the owner's
+    if cmp -s "$merged" "$HOME/$1"; then note leave "$1"; return; fi
+    remember "$1"
+    note both "$1"
+}
+keep_merged() {
+    local path
+    while IFS= read -r path; do
+        (umask 077 && mkdir -p "$(dirname "$STATE/merging/$path")") && cp -- "$HOME/$path" "$STATE/merging/$path.mine" && cp -- "$WORK/merged/$path" "$STATE/merging/$path.merged" || return 1
+    done < "$WORK/both"
 }
 # Files the setup has no more: ours to remove only when unchanged since they were noted, and when
 # no job here uses them
@@ -258,6 +283,7 @@ note_looks() {
     local path now
     LOOKS=()
     cat "$WORK/take" "$WORK/tidy" > "$WORK/to-look-at" || no_room
+    [ ! -f "$WORK/both" ] || cat "$WORK/both" >> "$WORK/to-look-at" || no_room
     while IFS= read -r path; do
         ! mounted_in "$HOME/$path" || fail "something is mounted in $path, and would be emptied. Unmount it first; nothing was changed"
         now=$(looks "$HOME/$path") || fail "$path cannot be read, so it cannot be saved; nothing was changed"
@@ -293,7 +319,8 @@ back_up() {
     local path file now list
     local -A ours=()
     empty to-save yours
-    for list in take remove tidy update same; do
+    for list in take remove tidy update same both; do
+        [ $list != both ] || [ -f "$WORK/both" ] || continue
         while IFS= read -r path; do
             [ $list != same ] || path=${path#* } # there the checksum comes first
             if [ -e "$HOME/$path" ] || [ -L "$HOME/$path" ]; then note to-save "$path"; fi
@@ -357,6 +384,14 @@ make_folders() {
     done
 }
 
+merge_files() {
+    local path file
+    while IFS= read -r path; do
+        file=$(readlink -f -- "$HOME/$path") && cp -p -- "$file" "$file.part" && cat -- "$WORK/merged/$path" > "$file.part" && mv -- "$file.part" "$file" ||
+            { rm -f -- "${file:?}.part"; echo "~/$path could not be written."; return 1; }
+    done < "$WORK/both"
+    rm -rf -- "${STATE:?}/merging"
+}
 # Tells chezmoi of files that are the same already, which it does not write and so does not
 # note by itself. Known to it, they follow updates, and go when their piece is turned off.
 note_the_same() {
@@ -461,7 +496,7 @@ keep_git_settings() {
 
 # Whether the last question can be left out. Each test has to say so by itself, so that one
 # that fails for another reason leads to the question and never past it.
-nothing_to_write() { [ ! -s "$WORK/add" ] && [ ! -s "$WORK/update" ] && [ ! -s "$WORK/remove" ] && [ ! -s "$WORK/take" ] && [ ! -s "$WORK/tidy" ]; }
+nothing_to_write() { [ ! -s "$WORK/both" ] && [ ! -s "$WORK/add" ] && [ ! -s "$WORK/update" ] && [ ! -s "$WORK/remove" ] && [ ! -s "$WORK/take" ] && [ ! -s "$WORK/tidy" ]; }
 nothing_to_do() {
     nothing_to_write && [ ! -s "$WORK/addons-off" ] && [ -s "$1" ] && [ -z "$NEWEST" ] && [ -z "$TURNED_ON" ] && [ -z "$TURNED_OFF" ]
 }
@@ -520,6 +555,7 @@ put_in_place() {
         (umask 077 && cp -- "$WORK/chezmoi.toml" "$saved_config.part") || { rm -f -- "$saved_config.part"; fail "could not save the choices, so nothing was changed"; }
     fi
     if [ $nothing = no ] && ! note_start setup; then rm -f -- "$saved_config.part"; fail "no room to write in $STATE, so nothing was changed"; fi
+    keep_merged || { rm -f -- "$saved_config.part"; fail "no room to write in $STATE, so nothing was changed"; }
     if [ -n "$NEWEST" ] && ! move_checkout; then
         rm -f -- "$saved_config.part"
         [ $stopped = yes ] || note_end setup
@@ -531,6 +567,7 @@ put_in_place() {
     if [ -e "$RECORD" ] && [ ! -s "$RECORD" ]; then rm -f -- "${RECORD:?}" || fail "cannot use $RECORD"; fi
     keep_git_settings || failed=1
     write_files || failed=1
+    merge_files || failed=1
     remove_files || failed=1
     if [ $failed = 0 ]; then
         remove_old_files || failed=1
