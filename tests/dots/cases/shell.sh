@@ -15,9 +15,9 @@ case_shell_same_as_before() {
     find ~ -maxdepth 1 -name '.*zsh*' -type f -exec mv {} /tmp/was/ \;
     rm -rf ~/.oh-my-zsh
     git clone -q $UP "$DOTFILES"; mkdir -p ~/.local/state/dotfiles; write ~/.config/dotfiles/chezmoi.toml '[data]'; apply
-    # The keys CH-02 changed on purpose: Ctrl-R, Ctrl-H, and Ctrl-/. Updates are off, and what oh-my-zsh notes is elsewhere.
+    # The keys CH-02 changed on purpose: Ctrl-R, Ctrl-H, and Ctrl-/, and Alt-/ since CH-12. Updates are off, and what oh-my-zsh notes is elsewhere.
     # The keys zsh gives its own completion are there too, since the keys of emacs are set first.
-    keys='omz:update|cache-path|^"[^ ]+" _[a-z_-]+$|^"\^(R|H|_)" '
+    keys='omz:update|cache-path|find-a-key|^"[^ ]+" _[a-z_-]+$|^"\^(R|H|_)" '
     zsh -i -c "$ask" 2>&1 | grep -vE "$keys|self-insert" | diff <(grep -vE "$keys|self-insert" /tmp/was/shell) - || die "the shell is not the same as before"
     grep -q 'alias\|^ll=' /tmp/was/shell || die "the comparison is empty"
     # Completions that start only after oh-my-zsh has started completion (MOD-006)
@@ -155,4 +155,7 @@ case_the_same_session_everywhere() { # DOT-13.3: the values that the desktop has
     [ ! -e /tmp/evil ] || die "a value was run"; [ "$(zsh -ic 'zsh -ic "printenv PATH"' 2>/dev/null)" = "$(zsh -ic 'printenv PATH' 2>/dev/null)" ] || die "a shell in a shell differs"
     # Whatever stands there, programs are found
     write "$LOCAL/environment.conf" 'PATH=/only/here'; for shell in 'zsh -ic' 'zsh -lc' 'bash -lc'; do [ "$($shell 'command -v ls' 2>/dev/null | tail -c 12)" != "" ] && $shell '/usr/bin/true && ls / >/dev/null' 2>/dev/null || die "$shell finds no program"; done
+}
+case_prompt_runs_nothing_of_the_folder() { # an archive can bring git settings that name a program
+    set_up; shell_add_ons; mkdir -p ~/w; git -C ~/w init -q; printf '#!/bin/sh\ntouch /tmp/ran\n' > /tmp/evil; chmod +x /tmp/evil; git -C ~/w config core.fsmonitor /tmp/evil; window w env -u TMUX -u TMUX_PANE TERM=xterm-256color zsh -i; prompt w; types w 'cd ~/w'; press w Enter; until_shows w 'git:('; sleep 0.5; [ ! -e /tmp/ran ] || die "the prompt ran it"
 }

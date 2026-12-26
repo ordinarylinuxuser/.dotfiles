@@ -43,7 +43,10 @@ if not has("lazy.nvim") then
     return stay_plain(said)
   end
   vim.fn.delete(lazypath, "rf")
-  vim.uv.fs_rename(part, lazypath)
+  local moved, why = vim.uv.fs_rename(part, lazypath)
+  if not moved then
+    return stay_plain(why)
+  end
 end
 if not (has("LazyVim") and has("snacks.nvim") and has("catppuccin")) then
   local worked, said = git("ls-remote", "https://github.com/LazyVim/LazyVim.git", "HEAD")

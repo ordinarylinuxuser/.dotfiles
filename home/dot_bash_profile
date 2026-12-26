@@ -5,18 +5,6 @@
 
 [[ -f ~/.bashrc ]] && . ~/.bashrc
 
-#export MANGOHUD=1
-#export QT_QPA_PLATFORMTHEME=qt6ct
-#export QT_QPA_PLATFORM=wayland
-#export GTK_IM_MODULE=fcitx
-#export QT_IM_MODULE=fcitx
-#export XMODIFIERS=@im=fcitx
-#export QT_DEVICE_PIXEL_RATIO=2
-#export QT_AUTO_SCREEN_SCALE_FACTOR=true
-#export RESOLVE_SCRIPT_API="/opt/resolve/Developer/Scripting"
-#export RESOLVE_SCRIPT_LIB="/opt/resolve/libs/Fusion/fusionscript.so"
-#export PYTHONPATH="$PYTHONPATH:$RESOLVE_SCRIPT_API/Modules/"
-
 # The program folders, the editor, and Node, when this machine has that piece: the same as in zsh
 for piece in session node; do
     # shellcheck source=/dev/null

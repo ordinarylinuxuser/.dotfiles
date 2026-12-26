@@ -32,3 +32,6 @@ Questions from [open-questions.md](open-questions.md) that are settled, oldest f
 | Q-030 | Is the new editor right? | owner | owner | DOT-14 | 2026-12-26 | 2026-12-26 | D-DOT-044 |
 | Q-031 | Which languages get full help, and how is one turned off? | owner | owner | DOT-14 | 2026-12-26 | 2026-12-26 | D-DOT-045 |
 | Q-032 | Who fetches the add-ons of the shell and tmux? | owner | owner | DOT-20 | 2026-12-26 | 2026-12-26 | D-DOT-046 |
+| Q-033 | Which key opens the list of keys, and what does Enter do in it? | owner | owner | DOT-11 | 2026-12-26 | 2026-12-26 | D-DOT-047 |
+| Q-034 | Does closing a tmux pane ask first? | owner | owner | DOT-11 | 2026-12-26 | 2026-12-26 | D-DOT-048 |
+| Q-035 | Does the shell follow the file manager to its folder? | owner | owner | DOT-11 | 2026-12-26 | 2026-12-26 | D-DOT-049 |

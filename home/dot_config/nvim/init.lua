@@ -1,3 +1,8 @@
+-- Lua looks for modules in the folder it was started in too, which can be a stranger's
+for _, kind in ipairs({ "path", "cpath" }) do
+  package[kind] = table.concat(vim.tbl_filter(function(place) return place:sub(1, 2) ~= "./" end, vim.split(package[kind], ";")), ";")
+end
+
 -- Settings of this machine that have to come before the add-ons. Those that can come after them
 -- are in nvim.lua, which is read last.
 local early = vim.fn.expand("~/.config/dotfiles/local/nvim-early.lua")

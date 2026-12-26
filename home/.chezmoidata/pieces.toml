@@ -43,7 +43,7 @@ chosen = "keep"
 [piece.shell]
 about = "zsh: paths, history, and aliases"
 suits = ["desktop", "laptop", "vm", "server"]
-files = [".zshrc", ".zprofile", ".bash_profile", ".config/environment.d/10-shell.conf", ".config/zsh/pieces/safe-start.zsh", ".config/zsh/pieces/session.sh", ".config/zsh/pieces/aliases.zsh", ".config/zsh/pieces/history.zsh"]
+files = [".zshrc", ".zprofile", ".bash_profile", ".config/environment.d/10-shell.conf", ".config/zsh/pieces/safe-start.zsh", ".config/zsh/pieces/session.sh", ".config/zsh/pieces/aliases.zsh", ".config/zsh/pieces/history.zsh", ".config/zsh/pieces/keys.zsh"]
 local = ["zsh.zsh", "zsh-early.zsh", "environment.conf"]
 programs = { zsh = "zsh" }
 better_with = { eza = "eza", lazygit = "lazygit", lazydocker = "lazydocker", lazyssh = "lazyssh-bin (AUR)" }

@@ -8,10 +8,6 @@ tmux list-sessions -F '#{session_id} #{session_attached} #{?@keep,kept,} #{sessi
     while read -r session; do
         shells=$(tmux list-panes -s -t "$session" -F '#{pane_pid}') || continue
         idle=yes
-        for shell in $shells; do
-            # The pane's own process must be a shell that is waiting for a command
-            case $(ps -o comm= -p "$shell") in zsh | -zsh | bash | -bash | sh | -sh) ;; *) idle=no ;; esac
-            [ -z "$(ps -o pid= --ppid "$shell")" ] || idle=no
-        done
+        for shell in $shells; do ~/.config/tmux/pane-is-idle.sh "$shell" || idle=no; done
         [ -z "$shells" ] || [ $idle = no ] || tmux kill-session -t "$session"
     done

@@ -14,13 +14,14 @@ start_from() { # the folder of one add-on
 # A line of the lock file cannot lead out of the folder
 # shellcheck disable=SC2013 # a name has no spaces
 for name in $(sed -nE 's/^([A-Za-z0-9][A-Za-z0-9._-]*)[[:space:]].*/\1/p' "$HOME/.config/tmux/addons.lock" 2>/dev/null); do
-    start_from "$ours/$name"
+    # The one that brings back sessions has no place in a tmux that dots only asks for its keys
+    [ "$name" = tmux-continuum ] && [ -n "${DOTS_KEYS:-}" ] || start_from "$ours/$name"
 done
 for name in $(sed -nE "s|^[[:space:]]*set(-option)? +-g +@plugin +['\"]?[^'\"/ ]+/([A-Za-z0-9][A-Za-z0-9._-]*).*|\\2|p" "$HOME/.config/dotfiles/local/tmux.conf" 2>/dev/null); do
     [ -d "$ours/$name" ] || start_from "$HOME/.tmux/plugins/$name"
 done
 
-[ -n "$failed" ] || exit 0
+[ -n "$failed" ] && [ -z "${DOTS_KEYS:-}" ] || exit 0
 # While tmux starts there is no window yet that could show it, so this waits up to ten seconds for one
 {
     tries=0

@@ -4,6 +4,9 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-049 | 2026-12-26 | Leaving the file manager with Q puts the shell in that folder, and q leaves it where it was | That is what its own list of keys says Q does, and until now it did nothing | active |
+| D-DOT-048 | 2026-12-26 | Closing a tmux pane asks when anything still runs in it, and an idle shell closes at once | Unsaved work was lost without a word, and asking each time is one key too many | active |
+| D-DOT-047 | 2026-12-26 | Alt-/ and dots keys open one list of every key and short command, asked of each program at that moment | It cannot go out of date, and has this machine's own keys too. Alt-? takes Shift as well, and Konsole keeps F1 for itself | active |
 | D-DOT-046 | 2026-12-26 | dots fetches the add-ons of the shell and tmux, each at the exact version that the repo names. tmux's own plugin manager goes. | Every machine then has the same, with nothing to clone by hand. | active |
 | D-DOT-045 | 2026-12-26 | C#, Rust, TypeScript, and shell with YAML and JSON get full help. Each is a piece under the editor, and a switch inside it. Rust only starts when asked. | Each needs a program, and that of Rust takes much memory. | active |
 | D-DOT-044 | 2026-12-26 | The editor is LazyVim with the owner's keys and look. Its Space menu is in groups, with the daily keys first. | It starts faster than before, and what was broken works. Tried on the owner's own files. | active |

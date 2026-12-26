@@ -102,7 +102,7 @@ move_checkout() {
     if setsid --wait git -C "$CHECKOUT" -c core.hooksPath=/dev/null -c gc.auto=0 -c maintenance.auto=false merge --quiet --ff-only --no-autostash --no-overwrite-ignore "$NEWEST" > "$WORK/merge" 2>&1 8<&-; then
         rm -f -- "${STATE:?}/moving"
         keep_for_jobs
-        trap - HUP INT TERM
+        trap - INT; end_in_order
         return 0
     fi
     readable < "$WORK/merge" >&2
@@ -114,7 +114,7 @@ move_checkout() {
     else
         NOT_MOVED="git stopped halfway while it moved $CHECKOUT, and no file of yours was changed. First put right what git names above. $(how_to_move_on "$NEWEST")"
     fi
-    trap - HUP INT TERM
+    trap - INT; end_in_order
     return 1
 }
 clone_state() { git -C "$CHECKOUT" status --porcelain --untracked-files=all && git -C "$CHECKOUT" rev-parse HEAD; }

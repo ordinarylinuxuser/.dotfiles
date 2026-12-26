@@ -13,7 +13,20 @@ local function read_choices()
   return ok and type(choices) == "table" and choices or {}
 end
 
+---What a file in lua/languages gives
+---@class dots.Language
+---@field name string its name, for a person
+---@field files string[] the kinds of file it is for, as Neovim calls them
+---@field parsers string[] the parsers that give its colours
+---@field server string its server, as nvim-lspconfig calls it
+---@field program string[] the program of that server, the first one that is here
+---@field get string the command that installs the program
+---@field asks? string why it is off until it is turned on. Without it, it is on
+---@field settings? fun(program: string): table what the server gets, over that of nvim-lspconfig
+---@field key? string the name of the file, which this module adds
+
 -- The languages that this machine has a file of, whether they are on or not
+---@return dots.Language[]
 local all
 function M.all()
   if not all then
@@ -35,6 +48,8 @@ function M.all()
 end
 
 -- Whether it may start: as chosen here, or else unless it asks first
+---@param language dots.Language
+---@return boolean
 function M.is_on(language)
   local choice = read_choices()[language.key]
   if choice ~= nil then
@@ -43,6 +58,8 @@ function M.is_on(language)
   return not language.asks
 end
 -- Its program, with its place, or nil when it is not installed
+---@param language dots.Language
+---@return string?
 function M.program(language)
   for _, program in ipairs(language.program) do
     program = vim.fn.expand(program)
@@ -60,6 +77,7 @@ function M.can_build()
   return here("tree-sitter") and (here("cc") or here("gcc") or here("clang"))
 end
 -- The names of those wanted here, or none where they cannot be built
+---@return string[]
 function M.parsers()
   if not M.can_build() then
     return {}
@@ -111,6 +129,10 @@ function M.setup()
     local said = vim.fn.stdpath("state") .. "/said-" .. language.key .. "-" .. (reason or "")
     if why and not vim.uv.fs_stat(said) then
       local function say()
+        -- It waits for each kind of file of the language, and one of them has been opened since
+        if vim.uv.fs_stat(said) then
+          return
+        end
         vim.notify(why, vim.log.levels.INFO)
         vim.fn.writefile({}, said)
       end
@@ -138,6 +160,7 @@ function M.setup()
 end
 
 -- Turns one on or off, now and for the next start
+---@param language dots.Language
 function M.switch(language)
   local choices = read_choices()
   local on = not M.is_on(language)
@@ -177,6 +200,8 @@ local function memory(program)
   return math.floor(sum(vim.fn.getpid(), false) / 1024)
 end
 -- How it is, for the list: a sign, and a sentence
+---@param language dots.Language
+---@return string sign, string state
 function M.describe(language)
   local program = M.program(language)
   if not program then
