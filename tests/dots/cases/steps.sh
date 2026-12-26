@@ -14,19 +14,19 @@ case_set_up_a_server() {
     [ "$(stat -c %a ~/.config/dotfiles ~/.config/dotfiles/chezmoi.toml ~/.local/share/dotfiles/backups | tr '\n' ' ')" = '700 600 700 ' ] || die "others can read what dots keeps"
 }
 case_guesses() {
-    new_machine desktop; sed -i 's/^found = "az"/found = "no-such-program"/' $WORK/home/.chezmoidata/pieces.toml; commit guess; git -C "$DOTFILES" pull -q; fake mangohud true; ask_guess() { driver kill-server 2>/dev/null; sleep 0.3; asks w; until_shows w 'Enter to go on'; screen w; press w q Enter; }
+    new_machine desktop; sed -i 's/^found = "az"/found = "no-such-program"/' $WORK/home/.chezmoidata/pieces.toml; commit guess; git -C "$DOTFILES" pull -q; fake mangohud true; ask_guess() { again; asks w; until_shows w 'Enter to go on'; screen w; press w q Enter; }
     out=$(ask_guess); says "$out" 'like a desktop.'; says "$out" 'mangohud found'; [[ $out =~ \[x\]\ +[0-9]+\ gaming ]] || die "$out"; [[ $out =~ \[\ \]\ +[0-9]+\ (├\ |└\ )?azure ]] || die "$out"; says "$out" 'no no-such-program'
     machine laptop; says "$(ask_guess)" 'like a laptop.'; machine vm; out=$(SSH_CONNECTION=1 ask_guess); says "$out" 'like a virtual machine.'; says "$out" terminal; [[ $out =~ \[\ \]\ +[0-9]+\ helpers ]] || die "$out"
 }
 case_change_the_suggestion() {
     new_machine server; asks w; until_shows w 'Enter to go on'; n=$(screen w | sed -nE 's/.*\] +([0-9]+) info .*/\1/p'); answer w 'q to stop' "$n 99"; until_shows w 'No piece has the number 99'; answer w 'q to stop'; answer w 'Go ahead?' y; until_shows w 'ended with 0'
-    [ ! -e ~/.config/fastfetch ] || die "a piece that was turned off arrived"; driver kill-server; sleep 0.3
+    [ ! -e ~/.config/fastfetch ] || die "a piece that was turned off arrived"; again
     asks w; until_shows w 'Enter to go on'; [[ $(screen w) =~ \[\ \]\ +[0-9]+\ info ]] || die "the answer was not remembered"; press w '' Enter; until_shows w 'ended with 0'
 }
 # DOT-05.5, DOT-06.5: stopping at any question leaves every file as it was
 case_stopping_changes_nothing() {
     new_machine server; write ~/.zshrc 'mine'; write ~/.bash_profile 'mine too'; before=$(picture | grep -v "$DOTFILES")
-    same_as_before() { until_shows w 'ended with 1'; [ "$before" = "$(picture | grep -v "$DOTFILES")" ] || die "stopping $1 changed something"; driver kill-server; sleep 0.3; }
+    same_as_before() { until_shows w 'ended with 1'; [ "$before" = "$(picture | grep -v "$DOTFILES")" ] || die "stopping $1 changed something"; again; }
     asks w; answer w 'Enter to go on' q; same_as_before 'at the menu'
     asks w; answer w 'Enter to go on'; answer w 'q stop' q; same_as_before 'at the first file'
     asks w; answer w 'Enter to go on'; answer w '.bash_profile was here' t; answer w '.zshrc was here' q; same_as_before 'at the second file'
@@ -69,7 +69,7 @@ case_remove_a_piece() {
 }
 # Whatever dots cannot be sure of, it refuses, and removes nothing
 case_refuses() {
-    new_machine server; choose '"shell", "info"'; quietly >/dev/null; config=~/.config/dotfiles/chezmoi.toml
+    ready_machine server '"shell", "info"'; config=~/.config/dotfiles/chezmoi.toml
     refuses() { before=$(picture | grep -v "$DOTFILES"); out=$(quietly 2>&1) && die "it did not refuse: $1"; says "$out" "$2"; [ "$before" = "$(picture | grep -v "$DOTFILES")" ] || die "it refused, and changed something: $1"; }
     : > $config; refuses 'an empty config' 'choice of pieces is empty'; write $config '[data]' 'pieces = []'; refuses 'no pieces' 'choice of pieces is empty'; write $config '[data'; refuses 'a broken config' 'nothing was changed'; choose '"shel"'; refuses 'an unknown piece' 'no piece is called shel'
     choose '"shell", "info"'; echo x >> "$DOTFILES/home/dot_zshrc"; refuses 'unshared changes' 'home/dot_zshrc'; git -C "$DOTFILES" checkout -q -- .; git -C "$DOTFILES" switch -qc other; refuses 'another branch' 'is on other, not master'; git -C "$DOTFILES" switch -q master
@@ -112,12 +112,12 @@ case_edits_during_a_run() {
     echo '// an edit just now' >> ~/.config/fastfetch/config.jsonc; press w y Enter; until_shows w 'ended with'; says "$(dots status)" $'Changed here:\n  .config/fastfetch/config.jsonc'
     echo '// newer' >> $WORK/home/dot_config/fastfetch/config.jsonc; commit two; git -C "$DOTFILES" pull -q; quietly >/dev/null 2>&1; grep -q 'an edit just now' ~/.config/fastfetch/config.jsonc || die "an update took the edit"
     # One that comes after the archive was made
-    driver kill-server; sleep 0.3; write ~/.zshrc 'mine too'; fake tar '/usr/bin/tar "$@"; code=$?; case "$*" in *.part*-T*) echo "after the archive" >> ~/.zshrc;; esac; exit $code'
+    again; write ~/.zshrc 'mine too'; fake tar '/usr/bin/tar "$@"; code=$?; case "$*" in *.part*-T*) echo "after the archive" >> ~/.zshrc;; esac; exit $code'
     choose '"shell"'; asks w apply; answer w 'q stop' T; answer w 'Go ahead?' y; until_shows w 'ended with 1'; says "$(screen w)" 'changed in the meantime'; grep -q 'after the archive' ~/.zshrc || die "it was lost"
 }
 # A change that was shared from here is not taken for a change made here afterwards
 case_shared_from_here() {
-    new_machine server; choose '"info"'; quietly >/dev/null; echo '// mine' >> ~/.config/fastfetch/config.jsonc; echo '// mine' >> $WORK/home/dot_config/fastfetch/config.jsonc; commit shared; git -C "$DOTFILES" pull -q; quietly >/dev/null || die "$(quietly 2>&1)"
+    ready_machine server '"info"'; echo '// mine' >> ~/.config/fastfetch/config.jsonc; echo '// mine' >> $WORK/home/dot_config/fastfetch/config.jsonc; commit shared; git -C "$DOTFILES" pull -q; quietly >/dev/null || die "$(quietly 2>&1)"
     echo '// newer' >> $WORK/home/dot_config/fastfetch/config.jsonc; commit newer; git -C "$DOTFILES" pull -q; quietly >/dev/null || die "it asks about a file nobody changed: $(quietly 2>&1)"; grep -q newer ~/.config/fastfetch/config.jsonc || die "the update did not arrive"
 }
 # A full disk ends the run, and never counts as an answer
@@ -136,7 +136,7 @@ case_the_config_is_the_owners() {
     [ -L ~/.config/dotfiles/chezmoi.toml ] && [ "$(grep -v '^asked = ' ~/elsewhere/c.toml)" = $'# my note\n[data]\npieces = ["helpers", "info"]\nprivateRepo = "somewhere"' ] || die "$(cat ~/elsewhere/c.toml)"; [ "$(stat -c %a ~/.config/dotfiles)" = 700 ] || die "the folder is open to others"
 }
 # An answer of the owner counts for more than a guess
-case_chosen_before() { new_machine desktop; choose '"terminal"'; quietly >/dev/null; machine server; asks w; until_shows w 'Enter to go on'; [[ $(screen w) =~ \[x\]\ +[0-9]+\ terminal ]] || die "$(screen w)"; press w '' Enter; until_shows w 'ended with 0'; [ -f ~/.config/alacritty/shared.toml ] || die "it was removed"; }
+case_chosen_before() { ready_machine desktop '"terminal"'; machine server; asks w; until_shows w 'Enter to go on'; [[ $(screen w) =~ \[x\]\ +[0-9]+\ terminal ]] || die "$(screen w)"; press w '' Enter; until_shows w 'ended with 0'; [ -f ~/.config/alacritty/shared.toml ] || die "it was removed"; }
 case_an_update_makes_a_folder() {
     new_machine server; write $WORK/home/dot_config/fastfetch/thing a; commit file; git -C "$DOTFILES" pull -q; choose '"info"'; quietly >/dev/null; rm $WORK/home/dot_config/fastfetch/thing; write $WORK/home/dot_config/fastfetch/thing/inner b; commit folder; git -C "$DOTFILES" pull -q
     quietly >/dev/null || die "$(quietly 2>&1)"; [ "$(cat ~/.config/fastfetch/thing/inner)" = b ] || die "it did not arrive"
@@ -168,7 +168,7 @@ case_names_cannot_draw_without_the_list() { # SEC-025: in the plain questions, a
 case_enter_is_not_a_yes() { new_machine server; choose '"info"'; asks w apply; answer w 'Go ahead?' ''; until_shows w 'ended with 1'; [ ! -e ~/.config/fastfetch ] || die "Enter alone went ahead"; }
 # ERR-022: a slow cat once made the last question be skipped
 case_always_asks_before_a_change() {
-    new_machine server; choose '"info"'; quietly >/dev/null; choose '"helpers", "shell"'
+    ready_machine server '"info"'; choose '"helpers", "shell"'
     fake cat 'for file in "$@"; do /usr/bin/cat "$file" || exit 141; sleep 0.2; done; [ $# -gt 0 ] || /usr/bin/cat'
     asks w apply; answer w 'Go ahead?' n; until_shows w 'ended with 1'; [ -f ~/.config/fastfetch/config.jsonc ] && [ ! -e ~/.zshrc ] || die "it changed files without a yes"
 }
@@ -197,7 +197,7 @@ case_a_mounted_drive() {
 }
 case_odd_configs() {
     new_machine server; config=~/.config/dotfiles/chezmoi.toml; put() { mkdir -p ~/.config/dotfiles; printf '%s\n' "$@" > $config; }
-    turn_on_helpers() { driver kill-server 2>/dev/null; sleep 0.3; asks w; until_shows w 'Enter to go on'; n=$(screen w | sed -nE 's/.*\] +([0-9]+) helpers .*/\1/p'); answer w 'q to stop' "$n"; sleep 0.3; press w '' Enter; }
+    turn_on_helpers() { again; asks w; until_shows w 'Enter to go on'; n=$(screen w | sed -nE 's/.*\] +([0-9]+) helpers .*/\1/p'); answer w 'q to stop' "$n"; sleep 0.3; press w '' Enter; }
     put '[data] # mine' 'pieces = ["info"]' '[data.work]' 'pieces = ["mine", "other"]' 'x = 1'; turn_on_helpers; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(grep -v '^asked = ' $config)" = $'[data] # mine\npieces = ["helpers", "info"]\n[data.work]\npieces = ["mine", "other"]\nx = 1' ] || die "$(cat $config)"
     put '[data]' 'note = """' 'pieces = none of this' '"""' 'pieces = ["info"]'; before=$(cat $config); turn_on_helpers; until_shows w 'ended with 1'; [ "$before" = "$(cat $config)" ] || die "the owner's text was changed"
 }
@@ -220,18 +220,21 @@ case_a_folder_becomes_a_link() {
 case_configs_that_cannot_be_compared() {
     new_machine server; config=~/.config/dotfiles/chezmoi.toml; mkdir -p ~/.config/dotfiles
     for text in $'[data]\nlimit = inf\nnote = """\npieces = of cake\n"""\npieces = ["info"]' $'[diff]\npager = """\n[data]\nmine\n"""\n[data]\npieces = ["info"]'; do
-        driver kill-server 2>/dev/null; sleep 0.3; printf '%s\n' "$text" > $config; asks w; until_shows w 'Enter to go on'; n=$(screen w | sed -nE 's/.*\] +([0-9]+) helpers .*/\1/p'); answer w 'q to stop' "$n"; sleep 0.3; press w '' Enter; until_shows w 'ended with 1'; [ "$(cat $config)" = "$text" ] || die "the owner's text was changed"
+        again; printf '%s\n' "$text" > $config; asks w; until_shows w 'Enter to go on'; n=$(screen w | sed -nE 's/.*\] +([0-9]+) helpers .*/\1/p'); answer w 'q to stop' "$n"; sleep 0.3; press w '' Enter; until_shows w 'ended with 1'; [ "$(cat $config)" = "$text" ] || die "the owner's text was changed"
     done
 }
 # ERR-023: each program dots uses is made to fail, one call at a time. Then dots says so, or has
 # done everything all the same. It never says Done over something it could not see.
-what_is_here() { find ~ \( -path "$DOTFILES" -o -path ~/.local/state -o -path ~/.local/share/dotfiles \) -prune -o ! -type d -printf '%p %l ' -exec sh -c '[ -L "$1" ] && echo || md5sum < "$1"' _ {} \; | sort; }
+what_is_here() {
+    local skip=(\( -path "$DOTFILES" -o -path ~/.local/state -o -path ~/.local/share/dotfiles \) -prune -o)
+    { find ~ "${skip[@]}" ! -type d -printf '%p %l\n'; find ~ "${skip[@]}" -type f -print0 | xargs -0r md5sum; } | sort
+}
 when_it_fails() { # the programs
-    new_machine server; choose '"info", "files"'; quietly >/dev/null; echo '// newer' >> $WORK/home/dot_config/fastfetch/config.jsonc; commit newer; git -C "$DOTFILES" pull -q
+    ready_machine server '"info", "files"'; echo '// newer' >> $WORK/home/dot_config/fastfetch/config.jsonc; commit newer; git -C "$DOTFILES" pull -q
     mkdir -p ~/.config/sesh; cp /new/home/dot_config/sesh/sesh.toml ~/.config/sesh/; choose '"info", "sessions"'; cp -a ~ /tmp/before
     quietly >/tmp/said 2>&1 || die "it does not work with every program well: $(cat /tmp/said)"; what_is_here > /tmp/good
     for program in "$@"; do
-        fake "$program" 'n=$(($(/usr/bin/cat /tmp/calls) + 1)); echo $n > /tmp/calls; [ $n != "$(/usr/bin/cat /tmp/nth)" ] || exit 1; exec /usr/bin/'"$program"' "$@"'
+        fake "$program" 'read -r n < /tmp/calls; n=$((n + 1)); echo $n > /tmp/calls; read -r nth < /tmp/nth; [ $n != $nth ] || exit 1; exec /usr/bin/'"$program"' "$@"'
         # Of a program that is started very often, some 25 calls spread over the run
         PATH=/usr/bin; find ~ -mindepth 1 -delete; cp -a /tmp/before/. ~; echo 0 > /tmp/calls; echo 0 > /tmp/nth; PATH=/tmp/fake:/usr/bin quietly > /tmp/said 2>&1; calls=$(/usr/bin/cat /tmp/calls)
         for nth in $(PATH=/usr/bin seq 1 $((calls / 25 + 1)) "$calls"); do

@@ -2,6 +2,7 @@
 # Runs one case of run.sh, inside its sandbox. What the cases share is here, and they are in
 # cases/. /new is this repo as it is now, and /old the last version before the new layout.
 set -u
+CASE=$1
 UP=/tmp/up.git
 WORK=/tmp/work
 DOTFILES=$HOME/.dotfiles
@@ -17,7 +18,11 @@ says() { [[ $1 == *"$2"* ]] || die "expected '$2' in:"$'\n'"$1"; }
 says_not() { [[ $1 != *"$2"* ]] || die "did not expect '$2' in:"$'\n'"$1"; }
 write() { mkdir -p "$(dirname "$1")"; printf '%s\n' "${@:2}" > "$1"; }
 clean() { local s; s=$(git -C "$DOTFILES" status --porcelain --untracked-files=all); [ -z "$s" ] || die "git sees: $s"; }
-picture() { find "$HOME" -path "$DOTFILES/.git" -prune -o -printf '%p %y %l %m %T@ ' -exec sh -c '[ -f "$1" ] && md5sum < "$1" || echo' _ {} \; | sort; }
+# Every file and folder of the home folder: how it is, and what is in it. Two programs for each file would
+# be most of the time that a case takes.
+picture() {
+    { find "$HOME" -path "$DOTFILES/.git" -prune -o -printf '%p %y %l %m %T@\n'; find "$HOME" -path "$DOTFILES/.git" -prune -o -type f -print0 | xargs -0r md5sum; find "$HOME" -path "$DOTFILES/.git" -prune -o -type l -print0 | xargs -0rn 1 sh -c '[ ! -f "$1" ] || md5sum "$1"' _; } | sort
+}
 
 publish() { # a new shared version, from a folder
     [ -d $WORK/.git ] || { git init -q --bare $UP; git clone -q $UP $WORK 2>/dev/null; }
@@ -40,30 +45,61 @@ set_up() { # a machine on the new layout, with everything in place
     apply || die "chezmoi could not put the setup in place"
 }
 dots() { "$DOTFILES/bin/dots" "$@"; }
+# Before a case measures time: run.sh lets one go on once nothing else runs. What it needs is ready then.
+alone() { [ -d /turn ] || return 0; : > "/turn/$CASE.ready"; until [ -e "/turn/$CASE.go" ]; do sleep 0.05; done; }
 
 # A person at a terminal: a window of a tmux that only this test uses, which types and reads
 # shellcheck disable=SC2033 # the case that fakes tmux gives driver the real one
-driver() { tmux -L driver -f /dev/null "$@"; }
+driver() {
+    local _
+    if [ "$1" != new-session ]; then tmux -L driver -f /dev/null "$@"; return; fi
+    # The one before can still be on its way out
+    for _ in 1 2 3 4 5; do ! tmux -L driver -f /dev/null "$@" 2>/dev/null || return 0; sleep 0.1; done
+    tmux -L driver -f /dev/null "$@"
+}
 window() { driver new-session -d -s "$1" -x 150 -y 40 "${@:2}" || die "no window"; driver set -s set-clipboard on; }
 press() { driver send-keys -t "$1" "${@:2}"; }
 types() { driver send-keys -t "$1" -l -- "$2"; }
 prompt() { # the shell reads keys now, and has done all that was typed while it started
     local _
     for _ in $(seq 40); do
-        types "$1" 'echo $((40+2))ok'; press "$1" Enter; sleep 0.25
-        [[ $(screen "$1") != *42ok* ]] || { types "$1" 'echo $((40+3))ok'; press "$1" Enter; until_shows "$1" 43ok; sleep 0.2; return 0; }
+        types "$1" 'echo $((40+2))ok'; press "$1" Enter
+        for _ in 1 2 3 4 5 6; do sleep 0.05; [[ $(screen "$1") != *42ok* ]] || { types "$1" 'echo $((40+3))ok'; press "$1" Enter; until_shows "$1" 43ok; settled "$1"; return 0; }; done
     done
     die "no prompt in $1:"$'\n'"$(screen "$1")"
 }
 screen() { driver capture-pane -p -t "$1"; }
-until_shows() { local _; for _ in $(seq 150); do [[ $(screen "$1") == *"$2"* ]] && return; sleep 0.1; done; die "'$2' never showed in $1:"$'\n'"$(screen "$1")"; }
+# Looked at often at first, and less so after a while, since each look starts a program. For long, since
+# many cases run at once. A key that comes while a program draws can be lost, so the screen is still then.
+until_shows() {
+    local look
+    for look in $(seq 240); do
+        [[ $(screen "$1") != *"$2"* ]] || { settled "$1" 2; return 0; }
+        look_again "$look"
+    done
+    die "'$2' never showed in $1:"$'\n'"$(screen "$1")"
+}
+until_true() {
+    local look
+    for look in $(seq 240); do ! eval "$1" || return 0; look_again "$look"; done
+    die "never came true: $1"
+}
+look_again() { if [ "$1" -lt 20 ]; then sleep 0.05; elif [ "$1" -lt 60 ]; then sleep 0.1; else sleep 0.15; fi; }
+# Something is there, and nothing moved for a while: a quarter of a second, or as many looks as given
+settled() {
+    local was='' now same=0 _
+    for _ in $(seq 40); do
+        now=$(driver capture-pane -p -e -t "$1" 2>/dev/null)
+        if [ "$now" = "$was" ] && [[ $now == *[![:space:]]* ]]; then same=$((same + 1)); [ $same -lt "${2:-5}" ] || return 0; else same=0 was=$now; fi
+        sleep 0.05
+    done
+}
 said() { driver capture-pane -p -S - -t "$1"; } # all of it, also what scrolled away
-until_true() { local _; for _ in $(seq 150); do eval "$1" && return; sleep 0.1; done; die "never came true: $1"; }
 sessions() { tmux list-sessions -F '#{session_name}' 2>/dev/null | sort | tr '\n' ' '; }
 # Programs that record what they were given, in place of the real ones
 fake() { mkdir -p /tmp/fake; printf '#!/bin/sh\n%s\n' "$2" > "/tmp/fake/$1"; chmod +x "/tmp/fake/$1"; export PATH=/tmp/fake:/usr/bin; }
 # A folder of links to every program but those named, since the sandbox has the real ones
-most_programs() { local tool; mkdir /most; for tool in /usr/bin/*; do [[ " $* " == *" ${tool##*/} "* ]] || ln -s "$tool" /most/; done; }
+most_programs() { local tool; mkdir /most; ln -s /usr/bin/* /most/; for tool; do rm -f "/most/$tool"; done; }
 # A shared setup whose pieces need programs that no computer has. The stand-ins install them.
 made_up_needs() {
     sed -i -e '/^better_with = { bat = "bat" }$/d' -e 's/^programs = { fastfetch = .*/programs = { x-info = "x-info" }\nbetter_with = { x-extra = "x-extra" }/' -e 's/^programs = { spf = .*/programs = { x-files = "x-files (AUR)" }/' "$WORK/home/.chezmoidata/pieces.toml"
@@ -75,7 +111,7 @@ made_up_needs() {
 }
 real_add_ons() { # for a group: zsh, tmux, or nvim
     [ -d /add-ons ] || skip "the add-ons are not here: tests/dots/get-add-ons"
-    if [ "$1" = nvim ]; then mkdir -p ~/.local/share; cp -R /add-ons/nvim ~/.local/share/nvim; else mkdir -p ~/.local/share/dotfiles/addons; cp -R "/add-ons/dotfiles/addons/$1" ~/.local/share/dotfiles/addons/; fi
+    if [ "$1" = nvim ]; then mkdir -p ~/.local/share; if [ -d /editor-add-ons ]; then ln -s /editor-add-ons ~/.local/share/nvim; else cp -R /add-ons/nvim ~/.local/share/nvim; fi; else mkdir -p ~/.local/share/dotfiles/addons; cp -R "/add-ons/dotfiles/addons/$1" ~/.local/share/dotfiles/addons/; fi
 }
 shell_add_ons() { real_add_ons zsh; mkdir -p "$LOCAL"; }
 old_shell_add_ons() { # as they were cloned by hand
@@ -90,17 +126,36 @@ machine() { # how the guesses see this one: a kind, with or without a screen
     [ "$1" = server ] || write /tmp/system/usr/share/wayland-sessions/x.desktop x
 }
 new_machine() { publish /new one; git clone -q $UP "$DOTFILES"; machine "${1:-server}"; }
+# One with these pieces in place, as dots apply puts them there. The first case that wants a kind of
+# machine makes it, and the others of this run get a copy, which is theirs alone.
+ready_machine() { # its kind, and the pieces
+    local made
+    made=/ready/$(printf '%s' "$*" | sha256sum | cut -c 1-16).tar
+    if [ -d /ready ] && [ -f "$made" ]; then
+        # git notes the time and place of each file, which a copy has not kept, and would take it for a change
+        tar -xpf "$made" -C / && git -C "$DOTFILES" update-index -q --refresh && git -C "$WORK" update-index -q --refresh && machine "$1" && return
+        die "the machine made before could not be copied"
+    fi
+    new_machine "$1"; choose "$2"; quietly >/dev/null 2>&1 || true
+    [ ! -d /ready ] || { tar -cf "$made.$CASE" -C / "${HOME#/}" "${UP#/}" "${WORK#/}" && mv -- "$made.$CASE" "$made"; }
+}
 # One with every program that has keys, and a shell on it
-all_tools() { new_machine server; shell_add_ons; real_add_ons tmux; real_add_ons nvim; choose '"shell", "shell-addons", "sessions", "editor", "files", "search"'; quietly >/dev/null 2>&1; }
-at_the_prompt() { window w env -u TMUX -u TMUX_PANE TERM=xterm-256color PATH="$HOME/.local/bin:$PATH" zsh -i; prompt w; press w C-l; sleep 0.3; }
+all_tools() { ready_machine server '"shell", "shell-addons", "sessions", "editor", "files", "search"'; shell_add_ons; real_add_ons tmux; real_add_ons nvim; }
+at_the_prompt() { window w env -u TMUX -u TMUX_PANE TERM=xterm-256color PATH="$HOME/.local/bin:$PATH" zsh -i; prompt w; press w C-l; settled w; }
 # A window with tmux, a program in it, and the list over it
-over() { window w env -u TMUX -u TMUX_PANE TERM=tmux-256color PATH="$HOME/.local/bin:$PATH" tmux -f ~/.config/tmux/tmux.conf new-session -s inside zsh -i; sleep 2; types w "$1"; press w Enter; sleep 2.5; }
-welcomed() { until_shows w 'Thanks for using'; press w Escape; until_true '[[ $(screen w) != *"Thanks for using"* ]]'; sleep 0.3; } # the first start of superfile
+over() { window w env -u TMUX -u TMUX_PANE TERM=tmux-256color PATH="$HOME/.local/bin:$PATH" tmux -f ~/.config/tmux/tmux.conf new-session -s inside zsh -i; prompt w; press w C-l; settled w; types w "$1"; press w Enter; until_true '[[ $(tmux display-message -p -t inside "#{pane_current_command}") != zsh ]]'; settled w 12; }
+welcomed() { until_shows w 'Thanks for using'; press w Escape; until_true '[[ $(screen w) != *"Thanks for using"* ]]'; settled w; } # the first start of superfile
 # dots in a window of its own: its name, width, and height, then what dots is given
 # Without icons, so that a row is what a case looks for. cases/icons.sh turns them on.
 open_dots() { driver new-session -d -s "$1" -x "$2" -y "$3" env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" DOTS_INSTALL=no DOTS_CHECK=no DOTS_ADDONS=no DOTS_ICONS=no ${LIST_ENV:-A=b} bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:4}" || die "no window"; }
 asks() { LIST_ENV=DOTS_PLAIN=yes open_dots "$1" 150 40 "${@:2}"; }
-again() { driver kill-server 2>/dev/null; sleep 0.3; } # the window is closed, for the next one
+# The windows are closed, for the next one. Its server has to be gone for that, and not only its answers.
+again() {
+    local pid
+    pid=$(driver display-message -p '#{pid}' 2>/dev/null) || return 0
+    driver kill-server 2>/dev/null
+    while kill -0 "$pid" 2>/dev/null; do sleep 0.02; done
+}
 in_list() { command -v fzf >/dev/null || skip "fzf is not installed"; open_dots w "$@"; }
 key() { press w "$1"; until_shows w "$2"; } # a key, and what shows that it was taken
 go_to() { local _; for _ in $(seq 40); do [[ $(screen w) =~ '>'[^$'\n']*"$1" ]] && return; press w Down; sleep 0.15; done; die "never got to $1: $(screen w)"; }

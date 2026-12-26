@@ -34,7 +34,7 @@ case_a_difference_reads_well() {
     out=$(dots diff .zshrc); says "$out" $'── .zshrc\n  Lines that would come: 1. Lines that would go: 1.\n\n  from line 1:\n  one\n- mine\n+ shared\n  --- three'; says_not "$out" $'\e'
     says "$(dots diff .bash_profile)" 'It is not text'
     choose '"shell"'; asks w apply; answer w '.bash_profile was here' k; answer w '.zshrc was here' d; until_shows w '+ shared'; out=$(driver capture-pane -p -e -t w); [[ $out == *$'\e[32m+ shared'* && $out == *$'\e[31m- mine'* ]] || die "no colour: $out"
-    printf 'say \e[2Jhidden \xc2\x9b2J\n' > ~/.zshrc; says "$(dots diff .zshrc)" 'hidden ?2J'; driver kill-server; sleep 0.3; asks w apply; answer w '.bash_profile was here' k; answer w '.zshrc was here' d; until_shows w 'say ?[2Jhidden'
+    printf 'say \e[2Jhidden \xc2\x9b2J\n' > ~/.zshrc; says "$(dots diff .zshrc)" 'hidden ?2J'; again; asks w apply; answer w '.bash_profile was here' k; answer w '.zshrc was here' d; until_shows w 'say ?[2Jhidden'
 }
 
 # DOT-01.4: behind is told apart from a change made here

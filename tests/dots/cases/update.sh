@@ -4,7 +4,7 @@
 
 # A machine that is set up, with a newer version waiting
 newer() { # the pieces, then what the new version changes, run in the shared repo
-    new_machine server; choose "$1"; quietly >/dev/null 2>&1; (cd $WORK && eval "$2"); commit "${3:-a newer look}"
+    ready_machine server "$1"; (cd $WORK && eval "$2"); commit "${3:-a newer look}"
 }
 head_of() { git -C "$1" rev-parse HEAD; }
 notes() { ls ~/.local/state/dotfiles 2>/dev/null | grep -v "^chezmoi.db$\|^kept-for-jobs$"; }

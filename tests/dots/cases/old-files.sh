@@ -14,7 +14,7 @@ case_old_files_that_are_read_stay() {
 case_old_files_need_a_yes() {
     old_files; out=$(quietly) || die "$out"; says "$out" 'run dots to have them saved'; [ -f ~/.aliases.zsh ] || die "removed without a question"
     asks w apply; answer w 'These old files' s; answer w 'Go ahead?' n; until_shows w 'ended with 1'; [ -f ~/.aliases.zsh ] && [ -f ~/.fzf.conf.zsh ] || die "removed after a no"
-    driver kill-server; sleep 0.3; asks w apply; answer w 'These old files' s; until_shows w 'Go ahead?'; echo 'alias more=1' >> ~/.aliases.zsh; answer w 'Go ahead?' y; until_shows w 'ended with 1'; says "$(screen w)" 'changed in the meantime'; [ -f ~/.fzf.conf.zsh ] && grep -q more ~/.aliases.zsh || die "an edit was lost"
+    again; asks w apply; answer w 'These old files' s; until_shows w 'Go ahead?'; echo 'alias more=1' >> ~/.aliases.zsh; answer w 'Go ahead?' y; until_shows w 'ended with 1'; says "$(screen w)" 'changed in the meantime'; [ -f ~/.fzf.conf.zsh ] && grep -q more ~/.aliases.zsh || die "an edit was lost"
 }
 case_old_files_stay_when_something_fails() {
     old_files; fake chezmoi 'case " $* " in *" apply "*) exit 1;; esac; exec /usr/bin/chezmoi "$@"'; asks w apply; answer w 'These old files' s; answer w 'Go ahead?' y; until_shows w 'ended with 1'; [ -f ~/.aliases.zsh ] && [ -f ~/.fzf.conf.zsh ] || die "removed though the new ones did not arrive"; says "$(said w)" 'Old files that were left, since not everything else worked:'; says "$(said w | sed '1,/Old files that were left/d')" .aliases.zsh

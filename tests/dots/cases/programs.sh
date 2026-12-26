@@ -83,9 +83,9 @@ case_pacman_cannot_say_the_versions() { # ERR-023: no answer is not "new enough"
     in_list 130 34; until_shows w 'on this server'; go_to 'sessions '; until_shows w '? tmux may be too old'; press w Escape
 }
 case_a_private_file_that_cannot_be_read() {
-    new_machine desktop; choose '"helpers"'; quietly >/dev/null 2>&1; write ~/.dotfiles-private/.ip.env 'IP_WIN11_VM=made-up' 'IP_ARCH_VM=made-up'; chmod 000 ~/.dotfiles-private/.ip.env; out=$(dots status); says "$out" '.ip.env: the file cannot be read'; says_not "$out" IP_WIN11
+    ready_machine desktop '"helpers"'; write ~/.dotfiles-private/.ip.env 'IP_WIN11_VM=made-up' 'IP_ARCH_VM=made-up'; chmod 000 ~/.dotfiles-private/.ip.env; out=$(dots status); says "$out" '.ip.env: the file cannot be read'; says_not "$out" IP_WIN11
 }
-case_not_ready_since_its_piece_is_off() { new_machine server; choose '"search"'; quietly >/dev/null 2>&1; says "$(dots status)" 'needs shell'; asks w apply; until_shows w 'Nothing had to change'; says "$(said w)" 'shell is off, but needed by search'; }
+case_not_ready_since_its_piece_is_off() { ready_machine server '"search"'; says "$(dots status)" 'needs shell'; asks w apply; until_shows w 'Nothing had to change'; says "$(said w)" 'shell is off, but needed by search'; }
 case_a_failed_step_is_said_before_installing() {
     new_machine server; made_up_needs; mkdir -p ~/.config/fastfetch; chmod 500 ~/.config/fastfetch; choose '"info"'; with_install; answer w 'Go ahead?' y; until_shows w 'ended with 1'; out=$(said w); says "$out" 'not everything could be done'; says "$out" 'x-info, for info'; says_not "$out" 'Install?'; [ ! -s /tmp/ran ] || die ran
 }

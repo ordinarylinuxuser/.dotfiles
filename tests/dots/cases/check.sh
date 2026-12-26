@@ -33,7 +33,7 @@ case_check_add_ons_that_are_not_there() { # a warning with the way to get them, 
 }
 # A job in each usual form: those that are fine, and those that are not
 case_check_jobs() {
-    new_machine server; choose '"info", "helpers"'; quietly >/dev/null 2>&1; units=$HOME/.config/systemd/user; mkdir -p "$units"; clone='%h/.dotfiles'; touch "$DOTFILES/scripts/plain.sh"; export DOTS_TEST_SYSTEM=/tmp/system
+    ready_machine server '"info", "helpers"'; units=$HOME/.config/systemd/user; mkdir -p "$units"; clone='%h/.dotfiles'; touch "$DOTFILES/scripts/plain.sh"; export DOTS_TEST_SYSTEM=/tmp/system
     try() { rm -rf "${units:?}"; write "$units/j.service" "$1"; [ -z "${3:-}" ] || eval "$3"; out=$(dots check | grep -A3 Jobs); case $2 in fine) says "$out" '✓ Jobs' ;; *) says "$out" '✗ Jobs'; says "$out" "$2" ;; esac; }
     try "ExecStart=$clone/scripts/pci_groups.sh -x" fine; try "ExecStart=-$clone/scripts/gone.sh" 'j.service names ~/.dotfiles/scripts/gone.sh, which is not there'; try "ExecStart=$clone/scripts/plain.sh" 'may not be run'; try "ExecStart=/bin/bash $clone/scripts/plain.sh" fine; try 'ExecStart=/bin/bash %h/scripts/gone.sh' '~/scripts/gone.sh'
     try "WorkingDirectory=$clone/scripts"$'\n''ExecStart=/bin/bash gone.sh' 'for gone.sh, which is not there'; try "WorkingDirectory=$clone/scripts"$'\n''ExecStart=/bin/bash pci_groups.sh' fine; try "ExecStart=/bin/sh -c 'cd $clone/scripts && ./gone.sh'" 'for gone.sh'

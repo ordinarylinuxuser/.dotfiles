@@ -7,7 +7,7 @@ change_pieces() { # the numbers of the pieces named, in the plain menu
 }
 chosen_now() { grep '^pieces' ~/.config/dotfiles/chezmoi.toml; }
 case_one_piece_off() { # DOT-07.1, .3, .4
-    new_machine server; choose '"shell", "shell-addons", "search", "jump", "info"'; quietly >/dev/null; before=$(picture | grep -v "$DOTFILES\|\.local/\|chezmoi.toml\|zoxide\| d ")
+    ready_machine server '"shell", "shell-addons", "search", "jump", "info"'; before=$(picture | grep -v "$DOTFILES\|\.local/\|chezmoi.toml\|zoxide\| d ")
     change_pieces jump; until_shows w 'Go ahead?'; out=$(said w); says "$out" 'Pieces off jump'; says "$out" $'removed\n      .config/zsh/pieces/zoxide.zsh'; answer w 'Go ahead?' y; until_shows w 'ended with 0'; says "$(said w)" $'To see the change:\n  Open a new terminal window'
     [ ! -e ~/.config/zsh/pieces/zoxide.zsh ] || die "it is still there"; [ "$before" = "$(picture | grep -v "$DOTFILES\|\.local/\|chezmoi.toml\|zoxide\| d ")" ] || die "another piece changed"; says_not "$(chosen_now)" jump
     again; change_pieces jump; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ -f ~/.config/zsh/pieces/zoxide.zsh ] || die "it did not come back"
@@ -37,16 +37,16 @@ case_a_damaged_archive_is_named() {
     choose '"editor"'; out=$(quietly); says "$out" $'cannot be read, and may hold a newer file of yours:\n  '"$archive"; says_not "$out" 'To bring it back'
 }
 case_the_way_back_is_quick() { # with a hundred archives
-    new_machine server; choose '"files", "editor", "info"'; quietly >/dev/null; for n in $(seq 100); do cp "$(backups | head -n 1)" ~/.local/share/dotfiles/backups/2026-01-01-000000-$n.tar 2>/dev/null || tar -cf ~/.local/share/dotfiles/backups/2026-01-01-000000-$n.tar -C ~ .config/fastfetch; echo .config/other > ~/.local/share/dotfiles/backups/2026-01-01-000000-$n.tar.yours; done
-    choose '"info"'; start=$(date +%s%N); quietly >/dev/null; took=$((($(date +%s%N) - start) / 1000000)); echo "with 100 archives: $took ms"; [ $took -lt 5000 ] || die "it took $took ms"
+    ready_machine server '"files", "editor", "info"'; for n in $(seq 100); do cp "$(backups | head -n 1)" ~/.local/share/dotfiles/backups/2026-01-01-000000-$n.tar 2>/dev/null || tar -cf ~/.local/share/dotfiles/backups/2026-01-01-000000-$n.tar -C ~ .config/fastfetch; echo .config/other > ~/.local/share/dotfiles/backups/2026-01-01-000000-$n.tar.yours; done
+    choose '"info"'; alone; start=$(date +%s%N); quietly >/dev/null; took=$((($(date +%s%N) - start) / 1000000)); echo "with 100 archives: $took ms"; [ $took -lt 5000 ] || die "it took $took ms"
 }
 case_an_edited_file_of_a_piece_stays() { # DOT-07.2, DOT-07.7
-    new_machine server; choose '"sessions", "info"'; quietly >/dev/null; echo '# mine' >> ~/.config/tmux/tmux.conf; write "$LOCAL/tmux.conf" 'set -g prefix C-b'; write "$LOCAL/sesh.toml" '# mine too'
+    ready_machine server '"sessions", "info"'; echo '# mine' >> ~/.config/tmux/tmux.conf; write "$LOCAL/tmux.conf" 'set -g prefix C-b'; write "$LOCAL/sesh.toml" '# mine too'
     change_pieces sessions; answer w 'Go ahead?' y; until_shows w 'ended with 0'; says "$(said w)" $'kept because you changed it:\n  .config/tmux/tmux.conf'; grep -q '# mine' ~/.config/tmux/tmux.conf || die "the edit went"; [ ! -e ~/.config/sesh/sesh.toml ] || die "the piece is still here"
     [ "$(cat "$LOCAL/tmux.conf" "$LOCAL/sesh.toml")" = $'set -g prefix C-b\n# mine too' ] || die "a local setting went"; says "$(said w | tr -d '\n')" 'keeps the old settings until it ends'; again; change_pieces sessions; answer w 'q stop' T; answer w 'Go ahead?' y; until_shows w 'ended with 0'; says "$(said w)" 'tmux source-file'; [ "$(cat "$LOCAL/tmux.conf" "$LOCAL/sesh.toml")" = $'set -g prefix C-b\n# mine too' ] || die "a local setting was not back"
 }
 case_a_piece_that_another_needs() { # DOT-07.3
-    new_machine server; choose '"shell", "search", "jump"'; quietly >/dev/null; change_pieces shell; until_shows w 'Go ahead?'; says "$(said w)" 'shell is off, but needed by jump, node, search, shell-addons'; answer w 'Go ahead?' n; until_shows w 'ended with 1'; [ -f ~/.zshrc ] || die "it went ahead"
+    ready_machine server '"shell", "search", "jump"'; change_pieces shell; until_shows w 'Go ahead?'; says "$(said w)" 'shell is off, but needed by jump, node, search, shell-addons'; answer w 'Go ahead?' n; until_shows w 'ended with 1'; [ -f ~/.zshrc ] || die "it went ahead"
     choose '"search"'; says "$(quietly)" 'shell is off, but needed by search'
 }
 case_a_piece_that_came_apart() { # D-DOT-027: what was one piece stays on in all its parts
@@ -57,7 +57,7 @@ case_a_piece_that_came_apart() { # D-DOT-027: what was one piece stays on in all
     choose '"info"'; again; asks w; until_shows w 'Enter to go on'; says_not "$(said w)" '(new)'; [[ $(screen w) =~ '[ ]'\ +[0-9]+\ (├\ )?search ]] || die "$(screen w)"
 }
 case_a_new_piece_is_asked_about_once() { # DOT-07.6
-    new_machine server; choose '"info"'; quietly >/dev/null; printf '\n[piece.extra]\nabout = "Something more"\nsuits = ["server"]\nfiles = [".config/extra"]\n' >> $WORK/home/.chezmoidata/pieces.toml; write $WORK/home/dot_config/extra/file x; commit extra; git -C "$DOTFILES" pull -q
+    ready_machine server '"info"'; printf '\n[piece.extra]\nabout = "Something more"\nsuits = ["server"]\nfiles = [".config/extra"]\n' >> $WORK/home/.chezmoidata/pieces.toml; write $WORK/home/dot_config/extra/file x; commit extra; git -C "$DOTFILES" pull -q
     out=$(quietly); says "$out" $'To choose, run dots:\n  extra: Something more'; [ ! -e ~/.config/extra ] || die "it came without a question"; says "$(quietly)" 'extra: Something more'
     asks w; until_shows w 'Enter to go on'; [[ $(screen w) =~ '[ ]  1 extra'.*'(new)' ]] || die "$(screen w)"; press w '' Enter; until_shows w 'ended with 0'; says "$(said w)" 'Nothing had to change'; says_not "$(quietly)" extra; again; asks w; until_shows w 'Enter to go on'; says_not "$(said w)" '(new)'
     again; sed -i 's/, "extra"//' ~/.config/dotfiles/chezmoi.toml; in_list 100 24; until_shows w 'new  Something more'
@@ -72,7 +72,7 @@ case_reading_the_choices_fails() { # the menu does not take it for nothing chose
 }
 case_core_is_always_on() { new_machine server; choose '"core", "info"'; asks w apply; answer w 'Go ahead?' n; until_shows w 'ended with 1'; says_not "$(said w)" 'Pieces off'; }
 case_a_retired_piece() { # it counts as turned off, and a name that never was one is refused
-    new_machine server; choose '"info", "files"'; quietly >/dev/null; sed -i '/^\[piece.files\]/,/^$/d' $WORK/home/.chezmoidata/pieces.toml; rm -r $WORK/home/dot_config/superfile $WORK/home/dot_config/zsh/pieces/superfile.zsh; commit retired; git -C "$DOTFILES" pull -q
+    ready_machine server '"info", "files"'; sed -i '/^\[piece.files\]/,/^$/d' $WORK/home/.chezmoidata/pieces.toml; rm -r $WORK/home/dot_config/superfile $WORK/home/dot_config/zsh/pieces/superfile.zsh; commit retired; git -C "$DOTFILES" pull -q
     out=$(quietly) || die "$out"; says "$out" 'files is not a piece any more'; [ ! -e ~/.config/superfile ] || die "it is still here"; says_not "$(chosen_now)" files
     sed -i 's/^pieces.*/pieces = ["info", "infoo"]/' ~/.config/dotfiles/chezmoi.toml; out=$(quietly 2>&1) && die "a slip was taken for a piece"; says "$out" 'no piece is called infoo'
     # When none is left, nothing goes

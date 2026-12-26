@@ -123,7 +123,7 @@ plain_after() { # what breaks the start, the file it is in, how many starts it t
     for n in $(seq "${3:-2}"); do window w$n env -u TMUX -u TMUX_PANE ${4:-zsh -i}; sleep 1.2; says_not "$(screen w$n 2>/dev/null)" 'plain shell'; driver kill-session -t w$n 2>/dev/null; sleep 0.3; done
     window w8 env -u TMUX -u TMUX_PANE ${4:-zsh -i}; until_shows w8 'This is a plain shell'; types w8 'echo works$((1+1))'; press w8 Enter; until_shows w8 works2
     # It stays so until the setup is tried again, which works once that is mended
-    window w9 env -u TMUX -u TMUX_PANE ${4:-zsh -i}; until_shows w9 'This is a plain shell'; cp -a /tmp/was "$file"; types w9 try-again; press w9 Enter; sleep 1; types w9 'echo again$((1+1))'; press w9 Enter; until_shows w9 again2; [ -z "$(ls ~/.local/state/dotfiles/shell-starts)" ] || die "a mark is left"; driver kill-server; rm -f /tmp/was; sleep 0.3
+    window w9 env -u TMUX -u TMUX_PANE ${4:-zsh -i}; until_shows w9 'This is a plain shell'; cp -a /tmp/was "$file"; types w9 try-again; press w9 Enter; sleep 1; types w9 'echo again$((1+1))'; press w9 Enter; until_shows w9 again2; [ -z "$(ls ~/.local/state/dotfiles/shell-starts)" ] || die "a mark is left"; again; rm -f /tmp/was; sleep 0.3
 }
 ready_to_break() { set_up; write "$LOCAL/zsh-early.zsh" "tmux_start=${1:-no}"; }
 case_plain_shell_after_a_crash() { ready_to_break; for bad in 'exit 3' 'sleep 99' 'kill -9 $$' 'exec false'; do plain_after "$bad"; done; }
@@ -146,7 +146,7 @@ case_one_failed_start_is_nothing() { # and many windows at once are not failed o
     # A window that has been in tmux for long is no failed start
     write "$LOCAL/zsh.zsh" ''; write "$LOCAL/zsh-early.zsh" 'tmux_start=yes'; window t env -u TMUX -u TMUX_PANE zsh -i; until_true '[ "$(sessions)" = "Home " ]'; sleep 1; [ "$(env -u TMUX TERM=alacritty script -qec "zsh -ic 'echo ran\$((1+1))'" /dev/null | tr -d '\r')" = ran2 ] || die "a command opens tmux"; [ -z "$(ls ~/.local/state/dotfiles/shell-starts)" ] || die "tmux leaves its mark"; chmod 500 ~/.local/state/dotfiles; [ "$(zsh -ic 'echo ok' 2>/dev/null)" = ok ] || die "it needs to write"
 }
-case_tmux_that_ends_at_once() { set_up; echo 'set -g default-command false' >> ~/.config/tmux/tmux.conf; window w env -u TMUX -u TMUX_PANE TERM=alacritty zsh -i; until_shows w 'tmux did not stay open'; types w 'echo works$((1+1))'; press w Enter; until_shows w works2; }
+case_tmux_that_ends_at_once() { set_up; echo 'set -g default-command false' >> ~/.config/tmux/tmux.conf; window w env -u TMUX -u TMUX_PANE TERM=alacritty zsh -i; until_shows w 'tmux did not stay open'; prompt w; }
 case_the_same_session_everywhere() { # DOT-13.3: the values that the desktop has, in each shell
     generator=/usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator; [ -x $generator ] || skip "no systemd"; set_up; sed -i 's|/usr/share/nvm/init-nvm.sh|/none|' ~/.config/zsh/pieces/node.sh; export PATH=/usr/bin
     write "$LOCAL/environment.conf" 'ONLY_HERE="a b"' 'FROM_HOME=${HOME}/x' '# NOT=1' 'BAD NAME=1' 'EVIL=$(touch /tmp/evil)`touch /tmp/evil`' 'PATH=/opt/foo/bin:$PATH' 'TILDE=~/x' 'WITH=${NONE:-def}' 'QUOTE=it"s $5 \\ here' 'DIRS=/opt/x:${XDG_NONE:-/usr/share}' 'AND=a;b&c'

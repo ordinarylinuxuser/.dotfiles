@@ -11,7 +11,7 @@ case_restore_by_name() { # one file comes back, and what is there now is saved
     with_copies; shared=$(cat ~/.zshrc); asks w restore .zshrc; until_shows w 'Go ahead?'; says "$(said w)" '.zshrc'; [ "$(cat ~/.zshrc)" = "$shared" ] || die "before the yes"; answer w 'Go ahead?' '' ; until_shows w 'ended with 1'; [ "$(cat ~/.zshrc)" = "$shared" ] && [ "$(backups | wc -l)" = 1 ] || die "without a yes"
     says "$(dots restore --from "$(copy_name)" .bash_profile 2>&1)" 'no saved copy has'; again; sleep 0.7; asks w restore ~/.zshrc; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(cat ~/.zshrc)" = 'my own' ] && [ "$(saved .zshrc)" = "$shared" ] || die "not back"; says "$(dots status)" $'Changed here:\n  .zshrc'
     # An edit since is the owner's, so it is said, and saved
-    echo newer > ~/.zshrc; driver kill-server; sleep 1; asks w restore --from "$(basename "$(backups | head -n 1)")" .zshrc; until_shows w 'yours there now'; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(cat ~/.zshrc)" = 'my own' ] && [ "$(saved .zshrc)" = newer ] || die "the edit is lost"; [ "$(tar -tf "$(backups | tail -n 1)")" = .zshrc ] || die "more was saved"
+    echo newer > ~/.zshrc; again; sleep 1; asks w restore --from "$(basename "$(backups | head -n 1)")" .zshrc; until_shows w 'yours there now'; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(cat ~/.zshrc)" = 'my own' ] && [ "$(saved .zshrc)" = newer ] || die "the edit is lost"; [ "$(tar -tf "$(backups | tail -n 1)")" = .zshrc ] || die "more was saved"
 }
 case_restore_in_the_list() {
     with_copies; in_list 130 34 restore; until_shows w 'Which files do you want back?'; until_shows w '~ differs'; go_to 'config.jsonc'; until_shows w 'Yours, from before that run'; until_shows w 'Lines that would come: 1'; key Space '✓ 1 to bring back'; press w Enter; until_shows w 'Go ahead?'; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(cat ~/.config/fastfetch/config.jsonc)" = 'my look' ] && [ "$(cat ~/.zshrc)" != 'my own' ] || die "the wrong files"
@@ -27,7 +27,7 @@ case_restore_a_folder() { # one that was replaced by a link of the setup, and ne
     rm -r ~/scripts; ln -s "$DOTFILES/scripts" ~/scripts; mkdir -p /tmp/h/scripts; echo x > /tmp/h/scripts/one; tar -cf ~/.local/share/dotfiles/backups/2099-01-01-000000-1.tar -C /tmp/h scripts/one; says "$(dots restore | cat)" 'not here'; again; asks w restore scripts/one; until_shows w 'ended with 1'; says "$(said w)" 'is a link into the shared setup now'; clean
 }
 case_restore_lists() { # without a terminal it lists, and with nothing saved it says so
-    new_machine server; choose '"info"'; quietly >/dev/null; says "$(dots restore)" 'no saved copies yet'; driver kill-server 2>/dev/null; rm -rf ~/.dotfiles ~/.config ~/.local $UP $WORK /tmp/system; with_copies; out=$(dots restore </dev/null); says "$out" 'saved'; says "$out" '.zshrc'; out=$(dots restore .zshrc 2>&1 </dev/null) && die "it went on"; says "$out" 'needs a terminal'; out=$(dots restore nothing 2>&1) && die "no such file"; says "$out" 'no saved copy has'; out=$(dots restore --from x 2>&1) && die "no such copy"; says "$out" 'no copy x'
+    ready_machine server '"info"'; says "$(dots restore)" 'no saved copies yet'; again; rm -rf ~/.dotfiles ~/.config ~/.local $UP $WORK /tmp/system; with_copies; out=$(dots restore </dev/null); says "$out" 'saved'; says "$out" '.zshrc'; out=$(dots restore .zshrc 2>&1 </dev/null) && die "it went on"; says "$out" 'needs a terminal'; out=$(dots restore nothing 2>&1) && die "no such file"; says "$out" 'no saved copy has'; out=$(dots restore --from x 2>&1) && die "no such copy"; says "$out" 'no copy x'
     : > ~/.local/share/dotfiles/backups/2000-01-01-000000-1.tar; echo junk > ~/.local/share/dotfiles/backups/2000-01-01-000001-1.tar; says "$(dots restore)" 'cannot be read'
 }
 case_restore_odd_names() {
@@ -62,7 +62,7 @@ mv() { local code step=other; case "$*" in *scripts.dots-old) step=aside ;; *scr
 note_end() { [ "$1" != restore ] || die_at 'before end'; local kind; for kind in "$@"; do rm -f -- "${STATE:?}/unfinished-$kind"; done; }
 SH
     commit kill; git -C "$DOTFILES" pull -q; cp -a ~/. /tmp/start; for at in 'before copy' 'after copy' 'before aside' 'after aside' 'before swap' 'after swap' 'before end'; do
-        find ~ -mindepth 1 -maxdepth 1 -exec rm -rf {} +; cp -a /tmp/start/. ~/; echo "$at" > /tmp/kill; driver kill-server 2>/dev/null; sleep 1; asks w restore scripts; answer w 'Go ahead?' y; until_shows w 'ended with 137'; rm /tmp/kill
+        find ~ -mindepth 1 -maxdepth 1 -exec rm -rf {} +; cp -a /tmp/start/. ~/; echo "$at" > /tmp/kill; again; sleep 1; asks w restore scripts; answer w 'Go ahead?' y; until_shows w 'ended with 137'; rm /tmp/kill
         says "$(dots status)" 'dots restore was stopped'; again; asks w restore --from "$copy" scripts; yes_if_asked; until_shows w 'ended with 0'
         [ "$(cat ~/scripts/tool)" = 'my tool' ] && [ ! -e ~/scripts/now ] && [ -z "$(find ~ -maxdepth 2 -name '*.dots-*')" ] || die "$at: $(ls -A ~ ~/scripts)"; tar -tf "$(backups | head -n 2 | tail -n 1)" | grep -q scripts/now || die "$at: what was there is lost"
     done
@@ -85,7 +85,7 @@ case_restore_and_what_changed_meanwhile() {
     out=$(dots restore scripts/tool 2>&1) && die "it went on"; says "$out" 'scripts is a link into the shared setup now'; says "$out" 'dots restore scripts'; rm ~/scripts; mkdir ~/scripts; again; asks w restore scripts/tool; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(ls ~/scripts)$(cat ~/scripts/tool)" = 'toolmy tool' ] || die "not that one file"
 }
 case_restore_many_copies() { # hundreds, in a few seconds
-    with_copies; one=$(backups | head -n 1); for n in $(seq 1000 1299); do ln "$one" "$(dirname "$one")/2020-01-01-00$n-1.tar"; done; start=$(date +%s); out=$(dots restore </dev/null); took=$(($(date +%s) - start)); [ "$(grep -c ' saved$' <<< "$out")" = 301 ] || die "not all are listed"; [ $took -le 8 ] || die "it took $took s"
+    with_copies; one=$(backups | head -n 1); for n in $(seq 1000 1299); do ln "$one" "$(dirname "$one")/2020-01-01-00$n-1.tar"; done; alone; start=$(date +%s); out=$(dots restore </dev/null); took=$(($(date +%s) - start)); [ "$(grep -c ' saved$' <<< "$out")" = 301 ] || die "not all are listed"; [ $took -le 8 ] || die "it took $took s"
     start=$(date +%s); asks w restore .zshrc scripts .config/fastfetch/config.jsonc; until_shows w 'Go ahead?'; took=$(($(date +%s) - start)); [ $took -le 8 ] || die "with names it took $took s"
 }
 case_remove_without_a_record() { # it cannot tell what is its own, and says so

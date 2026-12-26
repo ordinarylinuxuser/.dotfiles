@@ -4,7 +4,7 @@
 # An editor that does what the case wrote in /tmp/edit, with the file as $1, and notes what it saw
 typist() { mkdir -p /tmp/fake; printf '#!/bin/bash\ncp "$1" /tmp/seen; echo "$1" >> /tmp/opened; . /tmp/edit\n' > /tmp/fake/typist; chmod +x /tmp/fake/typist; printf '%s\n' "$1" > /tmp/edit; }
 opens() { LIST_ENV="EDITOR=typist DOTS_PLAIN=yes" open_dots w 130 45 local "$@"; }
-with_local() { new_machine server; choose '"shell", "sessions", "editor"'; quietly >/dev/null 2>&1; }
+with_local() { ready_machine server '"shell", "sessions", "editor"'; }
 case_local_new_file() { # DOT-02.6: it says what goes in, that goes out again, and only this machine has it
     with_local; typist 'echo "set -g status-position top" >> "$1"'; opens tmux; until_shows w 'ended with 0'; says "$(cat /tmp/seen)" '#|   set -g status-position top'; [ "$(cat "$LOCAL/tmux.conf")" = 'set -g status-position top' ] || die "it holds: $(cat "$LOCAL/tmux.conf")"; [ "$(stat -c %a "$LOCAL/tmux.conf")" = 600 ] || die "others can read it"; says "$(said w)" 'Saved in ~/.config/dotfiles/local/tmux.conf'; says "$(said w)" 'tmux source-file'; clean; says "$(dots status)" tmux.conf
     again; typist 'echo "# more" >> "$1"'; opens tmux.conf; until_shows w 'ended with 0'; says_not "$(cat /tmp/seen)" '#|'; [ "$(cat "$LOCAL/tmux.conf")" = $'set -g status-position top\n# more' ] || die "it holds: $(cat "$LOCAL/tmux.conf")"
