@@ -4,6 +4,9 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-046 | 2026-12-26 | dots fetches the add-ons of the shell and tmux, each at the exact version that the repo names. tmux's own plugin manager goes. | Every machine then has the same, with nothing to clone by hand. | active |
+| D-DOT-045 | 2026-12-26 | C#, Rust, TypeScript, and shell with YAML and JSON get full help. Each is a piece under the editor, and a switch inside it. Rust only starts when asked. | Each needs a program, and that of Rust takes much memory. | active |
+| D-DOT-044 | 2026-12-26 | The editor is LazyVim with the owner's keys and look. Its Space menu is in groups, with the daily keys first. | It starts faster than before, and what was broken works. Tried on the owner's own files. | active |
 | D-DOT-043 | 2026-12-26 | Every machine shares the same git behaviour and five short commands. How a pull goes when both sides moved stays the owner's choice, in ~/.gitconfig. | The rest was set by hand on each machine, or not at all. | active |
 | D-DOT-042 | 2026-12-26 | superfile keeps only its settings, fzf stays, the prompt names the machine over SSH, helpers get a menu in dots, and the .NET and Helm pieces go. | Each fixes a fault with the fewest new programs and keys. Both packages bring their completion themselves. | active |
 | D-DOT-041 | 2026-12-26 | git, and Yakuake with Konsole, become pieces. KDE's shortcuts, own services, btop, and the desktop fonts stay out. | Both are used every day and set by hand on each machine, and the others gain little for their work. | active |

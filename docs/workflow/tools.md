@@ -36,7 +36,7 @@ What the workflow kit's own commands call. A feature the project has off needs n
 | `gitleaks` | Finds private details before a commit, in `dots share`, and in the code review. | required | linux | Commits and `dots share` stop. |
 | `shellcheck` | The code review's scan. | review | linux | The review stops. |
 | `osv-scanner` | The code review's scan of dependencies. | review | linux | The review stops. |
-| `Xvfb`, `alacritty`, `sesh`, `jq` | The tests that open the terminal, list the sessions, and start the editor. The editor's own add-ons have to be here too. | optional | linux | The full check fails, unless `DOTS_TESTS_SKIP=ok` is set. |
+| `Xvfb`, `alacritty`, `sesh`, `jq` | The tests that open the terminal, list the sessions, and start the editor. The add-ons themselves come with `tests/dots/get-add-ons`, once, and again after a version was raised. | optional | linux | The full check fails, unless `DOTS_TESTS_SKIP=ok` is set. |
 <!-- /wf:local list -->
 
 ## Missing packages

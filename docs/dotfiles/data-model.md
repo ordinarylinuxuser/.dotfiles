@@ -24,6 +24,9 @@ What the setup keeps on each machine, and what removes it. There is no database:
 | The two versions the clone is moving between | `~/.local/state/dotfiles/moving` | An update | The update, once the clone has moved |
 | Scripts of the clone that a job here still uses, for the moment the clone moves, and their names | `for-jobs/` and `kept-for-jobs` in `~/.local/state/dotfiles/` | An update | The files right after; the names when the setup is removed |
 | Changes the owner said yes to that are in no pull request yet: the branch, its commit, and whether it is on GitHub. Only that commit is ever pushed | `~/.local/state/dotfiles/unsent`, and the branch in the clone | `dots share` and `dots add`, after the yes | The pull request is open or over, or `master` has the change, which the next `dots share` looks at |
+| Add-ons of the shell and tmux, each at the commit of its lock file | `~/.local/share/dotfiles/addons/` | Set-up and updates, after the yes | `dots remove`, or another version comes |
+| Add-ons of the editor, and what it builds for them | `~/.local/share/nvim/` | The editor | The owner deletes them |
+| Which languages of the editor are on here, whether it formats on save, and what it said once | `~/.local/state/nvim/` | The editor | The owner deletes them |
 | The owner's own git settings | `~/.gitconfig` | The owner and git. Set-up makes an empty one where there is none, or moves settings there from `~/.config/git/config` | The owner deletes it, also after `dots remove` |
 | Where git finds the hooks of the clone | `core.hooksPath` in the clone's own config | Set-up, when no hooks are there | The clone goes |
 | Dated backups | `~/.local/share/dotfiles/backups/<date>.tar` | The script, only when a run will update, replace, or remove something, or takes over a file that was the same already | The owner deletes them; `dots check` says how much room they take |

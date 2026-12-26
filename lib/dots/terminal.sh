@@ -9,6 +9,11 @@ UNSAFE='[[:cntrl:]]'
 # A name as it may be printed
 clean() { printf '%s' "${1//$UNSAFE/?}"; }
 
+# A number with its word: plural 2 file, or plural 1 'file is' 'files are'
+plural() { if [ "$1" = 1 ]; then echo "$1 $2"; else echo "$1 ${3:-$2s}"; fi; }
+# A place in the home folder, as a person writes it
+tilde() { printf '%s' "${1/#"$HOME"/\~}"; }
+
 # A title, and the lines of a file, unless it is empty. A name can hold anything, so what could
 # move the cursor or change a colour is shown as a question mark.
 say_list() {

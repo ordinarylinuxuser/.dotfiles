@@ -1,0 +1,6 @@
+# The add-ons of the shell, each at one exact version, which dots fetches: name, address, commit.
+# To raise one: dots addons
+oh-my-zsh https://github.com/ohmyzsh/ohmyzsh 85eb471f60886ff4344dc7ede65b247640ccb287
+fzf-tab https://github.com/Aloxaf/fzf-tab 24105b15714bfec37989ed5c5b6e60f572253019
+zsh-syntax-highlighting https://github.com/zsh-users/zsh-syntax-highlighting 0bfcb582e71d3abe604ce67bc0fe5a21f377507e
+zsh-autosuggestions https://github.com/zsh-users/zsh-autosuggestions 85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5

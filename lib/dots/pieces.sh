@@ -20,10 +20,11 @@ read_pieces() {
 {{ end }}{{ range $what, $package := (get $p "better_with" | default dict) }}+program|{{ $name }}|useful|{{ $what }}|{{ $package }}
 {{ end }}{{ range (get $p "local" | default list) }}+local|{{ $name }}|{{ . }}
 {{ end }}{{ with get $p "try" | default "" }}+try|{{ $name }}|{{ . | replace "|" "¦" }}
+{{ end }}{{ with get $p "addons" | default "" }}+addons|{{ $name }}|{{ . }}
 {{ end }}+idea|{{ $name }}|{{ get $p "advised" }}|{{ get $p "chosen" }}|{{ get $p "change" }}|{{ get $p "gain" }}|{{ get $p "cost" }}|{{ get $p "keys" }}
 {{ range $file, $values := (get $p "private" | default dict) }}+private|{{ $name }}|{{ $file }}|{{ $values }}
 {{ end }}{{ end }}' < /dev/null > "$WORK/pieces" || return 1
-    empty all-programs private tries local-files ideas
+    empty all-programs private tries local-files ideas addon-locks
     while IFS='|' read -r name about suits screen found always files needs was_in restart restart_off; do
         # The lists for programs.sh, read here too since each start of chezmoi takes a while
         case $name in
@@ -31,6 +32,7 @@ read_pieces() {
             # Its bars were changed for the way here, since they part the fields
             +try) note tries "$about|${suits//¦/|}"; continue ;;
             +local) note local-files "$about|$suits"; continue ;;
+            +addons) note addon-locks "$about|$suits"; continue ;;
             +idea) note ideas "$about|$suits|$screen|$found|$always|$files|$needs"; continue ;;
             +private) note private "$about|$suits|$screen"; continue ;;
         esac

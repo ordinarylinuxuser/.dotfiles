@@ -64,7 +64,7 @@ case_paru_and_root() { # the other tool for the AUR, and no sudo for root
     [ "$(cat /tmp/ran)" = $'pacman -S --needed x-info\nparu -S --needed x-files' ] || die "it ran: $(cat /tmp/ran)"
 }
 case_where_to_get_the_rest() { # what dots cannot install says where it is from
-    new_machine server; choose '"shell-addons", "shell"'; out=$(quietly 2>&1); says "$out" 'oh-my-zsh (https://ohmyz.sh), for shell-addons'; says "$(dots status)" 'shell-addons: no oh-my-zsh'
+    new_machine server; most_programs dotnet; choose '"editor", "csharp"'; export PATH=/tmp/fake:/most; out=$(quietly 2>&1); says "$out" 'roslyn-language-server (dotnet tool install -g roslyn-language-server --prerelease), for csharp'; says "$(dots status)" 'csharp: no '
 }
 case_ctrl_c_while_installing() { # it ends the installing, also when the program swallows it, and the run says what is left
     new_machine server; made_up_needs; for tool in sudo pacman; do

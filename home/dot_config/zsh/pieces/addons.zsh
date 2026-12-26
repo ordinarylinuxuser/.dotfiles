@@ -1,19 +1,31 @@
 # oh-my-zsh: its theme and its plugins. ~/.zshrc loads it, after the settings of this machine.
-export ZSH="$HOME/.oh-my-zsh"
+# dots fetches it and the add-ons below, at the versions in ~/.config/zsh/addons.lock.
+dots_addons=~/.local/share/dotfiles/addons/zsh
+export ZSH=$dots_addons/oh-my-zsh
+# One of your own from before does as long as that is not here
+[[ -r $ZSH/oh-my-zsh.sh || ! -r ~/.oh-my-zsh/oh-my-zsh.sh ]] || export ZSH=~/.oh-my-zsh
+# Themes and plugins of your own: where they were, or else beside the settings of this machine
+ZSH_CUSTOM=~/.config/dotfiles/local/oh-my-zsh
+[[ ! -d ~/.oh-my-zsh/custom ]] || ZSH_CUSTOM=~/.oh-my-zsh/custom
+export ZSH_CACHE_DIR=~/.cache/oh-my-zsh
+[[ -d $ZSH_CACHE_DIR/completions ]] || mkdir -p $ZSH_CACHE_DIR/completions
 
 # See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
 ZSH_THEME="robbyrussell"
 
-zstyle ':omz:update' mode auto # update automatically without asking
+zstyle ':omz:update' mode disabled # a version is only raised on purpose, with dots addons
 
 # Red dots while waiting for completion
 COMPLETION_WAITING_DOTS="true"
 
-# Standard plugins are in $ZSH/plugins/, and others in $ZSH_CUSTOM/plugins/. Too many slow down
-# the start of a shell. The last two wrap what is there before them, so they stay last.
+# Those that oh-my-zsh brings itself. Too many slow down the start of a shell.
 plugins=(git colored-man-pages command-not-found pip themes)
+
+# The others, which ~/.zshrc loads after oh-my-zsh. The last two wrap what is there before them, so
+# they stay last.
+after_addons=()
 if [[ -r ~/.config/zsh/pieces/fzf-tab.zsh ]]; then
   source ~/.config/zsh/pieces/fzf-tab.zsh
-  plugins+=(fzf-tab)
+  after_addons+=(fzf-tab)
 fi
-plugins+=(zsh-syntax-highlighting zsh-autosuggestions)
+after_addons+=(zsh-syntax-highlighting zsh-autosuggestions)

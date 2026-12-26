@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+# A language server that only says hello, and holds 40 MB
+import sys, json
+hold = bytearray(40_000_000)
+def send(m): b = json.dumps(m).encode(); sys.stdout.buffer.write(b'Content-Length: %d\r\n\r\n' % len(b) + b); sys.stdout.buffer.flush()
+while True:
+    size = 0
+    while (line := sys.stdin.buffer.readline()) not in (b'\r\n', b''):
+        if line.lower().startswith(b'content-length:'): size = int(line.split(b':')[1])
+    if not size: break
+    m = json.loads(sys.stdin.buffer.read(size))
+    if m.get('method') == 'exit': break
+    if 'id' in m and 'method' in m: send({'jsonrpc': '2.0', 'id': m['id'], 'result': {'capabilities': {'hoverProvider': True}} if m['method'] == 'initialize' else None})

@@ -43,6 +43,7 @@
         ".bash_profile",
         ".zshrc",
         "bin/*",
+        "tests/dots/get-add-ons",
         "tools/private-check",
         "tools/hooks/*",
         "home/dot_bash_profile",
@@ -70,7 +71,7 @@
         },
         {
           "name": "shellcheck",
-          "run": "git ls-files -z --cached --others --exclude-standard '*.sh' bin/dots tools/private-check tools/hooks .bash_profile home/dot_bash_profile | xargs -0 shellcheck -x -s bash -f gcc > $SCAN/shellcheck.txt"
+          "run": "git ls-files -z --cached --others --exclude-standard '*.sh' bin/dots tests/dots/get-add-ons tools/private-check tools/hooks home/dot_bash_profile | xargs -0 shellcheck -x -f gcc > $SCAN/shellcheck.txt"
         }
       ],
       "deps": [

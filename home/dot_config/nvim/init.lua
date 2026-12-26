@@ -1,8 +1,15 @@
-require("core")
-require("lazyloader")
-
--- Settings for this machine only. The add-ons are loaded by now, so this cannot switch one off.
-local machine = vim.fn.expand("~/.config/dotfiles/local/nvim.lua")
-if vim.uv.fs_stat(machine) then
-	dofile(machine)
+-- Settings of this machine that have to come before the add-ons. Those that can come after them
+-- are in nvim.lua, which is read last.
+local early = vim.fn.expand("~/.config/dotfiles/local/nvim-early.lua")
+if vim.uv.fs_stat(early) then
+  local ok, why = pcall(dofile, early)
+  if not ok then -- said once there is a window, and the rest still starts
+    vim.schedule(function()
+      vim.notify(tostring(why), vim.log.levels.ERROR)
+    end)
+  end
 end
+
+-- LazyVim keeps notes of its own, which are of this machine only
+vim.g.lazyvim_json = vim.fn.stdpath("state") .. "/lazyvim.json"
+require("config.lazy")

@@ -47,6 +47,10 @@ None.
 
 None.
 
+## CH-11: Editor and add-on versions
+
+None.
+
 ## Not tied to a chunk yet
 
 | ID | Question | Needs | From | Story | Raised |

@@ -80,7 +80,7 @@ Everything that belongs to one machine is in `~/.config/dotfiles/local/`. The sh
 | tmux | `source-file -q` of `tmux.conf`, before its add-ons | None |
 | Alacritty | The main file only imports, `shared.toml` first and the local `alacritty.toml` last | None |
 | sesh | `import` of `sesh.toml` | The file must exist, and it can only add sessions |
-| Neovim | Runs `nvim.lua` last | It cannot switch an add-on off, since they are loaded by then |
+| Neovim | Runs `nvim-early.lua` before the add-ons, and `nvim.lua` last | None |
 | Session variables | A link in `environment.d`, named to be read last, to `environment.conf`. A shell reads it too | A variable cannot be emptied, only given another value |
 | Programs with no include, such as MangoHud and superfile | A template reads named values from `values.toml` in the same folder (CH-14) | Only the values the template names |
 | A whole shared file this machine does without | Its path in `leave-out` | None |
@@ -129,6 +129,7 @@ Every command that changes the home folder goes through the same six steps, in t
 | `dots adopt` | Brings in a machine on the old layout: links become real files first, then each difference is kept, shared, or dropped | CH-09 |
 | `dots list` | Every piece, with its state here and what is chosen for it, then config here that no piece has (D-DOT-039) | CH-10 |
 | `dots add` | From config on this machine to a new piece, the way of `dots share` | CH-10 |
+| `dots addons` | The add-ons with their state, and raising the ones ticked | CH-11 |
 | `dots keys`, `dots run` | The shortcuts, and the helper scripts | CH-12, CH-14 |
 
 - **The new version runs the update.** `dots update` unpacks it beside the clone and starts it from there, so its own rules read its own files. That is what lets a machine catch up over a change of the layout. The words `update --from <clone> <commit>` start it, so they can never change.
@@ -191,9 +192,24 @@ Making a change touches neither the home folder nor the files of the clone, and 
 ## Programs and add-ons
 
 - **Programs** come from Arch's repos, or from the AUR when `pieces.toml` says so. The script shows the full command and runs it only after a yes.
-- **Add-ons** of the shell, tmux, and the editor are pinned to exact versions in the repo. How each is fetched is settled in CH-11.
+- **Add-ons** of the shell, tmux, and the editor each stand in a lock file with an exact commit (D-DOT-046): `addons.lock` for the first two, and LazyVim's own `lazy-lock.json`. A lock file is a file of the home folder like any other.
+  - **Fetching.** After the yes, set-up and each update bring every add-on to its commit, over https only. Those of the shell and tmux go to `~/.local/share/dotfiles/addons`, so a clone of the owner's own is never touched. tmux needs no plugin manager.
+  - **Only dots changes a lock file.** lazy.nvim writes its own anew after each run, so it works on a copy in `~/.local/state/nvim`.
+  - **One that cannot be fetched** is named, and the program starts without it, or with the version from before.
+  - **One in which the owner changed something**, a file, an edit, or a commit, stays as it is, and is named. `dots remove` leaves it too.
+  - **Add-ons of the owner's own** go in `$ZSH_CUSTOM` for the shell, and in `~/.tmux/plugins` for tmux, named in `tmux.conf` of this machine. No folder of dots holds them.
+  - **Raising.** `dots addons` shows which have a newer version, and which project is archived or had no change for a year. Those ticked are raised here, which changes their lines in the lock file. `dots share` sends that, and `dots addons --back` takes the shared versions again.
 - **Node's version manager** loads on first use, which leaves a new shell at about 60 ms in place of 210. Node itself is on the path from the start, since the git hooks need it (D-DOT-019).
   - The default is read from nvm's own alias files, in `pieces/node.sh`, which zsh and bash both read.
+
+## The editor
+
+- **LazyVim** is the base (D-DOT-044), with the owner's keys, look, and habits in `lua/config` and `lua/plugins`. Where a key clashes, the owner's wins.
+- **The menu behind Space** is one list in `lua/config/menu.lua`: the daily keys, then groups, each in a set order. All other keys still work, and Space s k finds them.
+- **A language** with full help is one file in `lua/languages`, and one piece under the editor (D-DOT-045). Its program comes from Arch, or by hand, and never from inside the editor.
+  - Space c l turns one off or on, and shows how much memory it takes. This machine remembers the choice.
+  - Rust is off until it is turned on. Any program ends five minutes after its last file is closed.
+- **Without a compiler or a network** the editor still opens the file. Colours for more languages need a compiler, since they are built here.
 
 ## What the stories need from outside
 
@@ -217,7 +233,6 @@ What this design leaves open, and the chunk that settles it.
 | Open | Chunk |
 | --- | --- |
 | Work set aside in the checkout | CH-09 |
-| How add-ons are fetched, and what happens offline | CH-11 |
 | Where `dots keys` gets its list, and how a clash is found | CH-12 |
 | Where the one theme choice lives | CH-13 |
 | How a helper says what it needs | CH-14 |

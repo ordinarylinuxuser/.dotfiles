@@ -10,17 +10,25 @@ case_shell() {
 # The shell files moved and got plain names: the shell itself must be the same as before
 case_shell_same_as_before() {
     ask='alias; print $HISTFILE $HISTSIZE $SAVEHIST; setopt; bindkey; print $FZF_DEFAULT_OPTS $EDITOR $PROMPT; zstyle -L'
-    publish /new one; shell_add_ons; mkdir /tmp/was; cp /old/.*.zsh /old/.zshrc ~/
+    publish /new one; shell_add_ons; mkdir /tmp/was; cp /old/.*.zsh /old/.zshrc ~/; ours=~/.local/share/dotfiles/addons/zsh; cp -r $ours/oh-my-zsh ~/.oh-my-zsh; cp -r $ours/fzf-tab $ours/zsh-* ~/.oh-my-zsh/custom/plugins/ # as it was cloned by hand
     zsh -i -c true >/dev/null 2>&1; zsh -i -c "$ask" > /tmp/was/shell 2>&1
     find ~ -maxdepth 1 -name '.*zsh*' -type f -exec mv {} /tmp/was/ \;
+    rm -rf ~/.oh-my-zsh
     git clone -q $UP "$DOTFILES"; mkdir -p ~/.local/state/dotfiles; write ~/.config/dotfiles/chezmoi.toml '[data]'; apply
-    # The keys CH-02 changed on purpose: Ctrl-R, Ctrl-H, and Ctrl-/. Updates are off in a test.
+    # The keys CH-02 changed on purpose: Ctrl-R, Ctrl-H, and Ctrl-/. Updates are off, and what oh-my-zsh notes is elsewhere.
     # The keys zsh gives its own completion are there too, since the keys of emacs are set first.
-    keys='omz:update|^"[^ ]+" _[a-z_-]+$|^"\^(R|H|_)" '
+    keys='omz:update|cache-path|^"[^ ]+" _[a-z_-]+$|^"\^(R|H|_)" '
     zsh -i -c "$ask" 2>&1 | grep -vE "$keys|self-insert" | diff <(grep -vE "$keys|self-insert" /tmp/was/shell) - || die "the shell is not the same as before"
     grep -q 'alias\|^ll=' /tmp/was/shell || die "the comparison is empty"
     # Completions that start only after oh-my-zsh has started completion (MOD-006)
     says "$(zsh -i -c 'print $_comps[az]' 2>&1)" _az_python_argcomplete
+}
+case_shell_add_ons_in_the_place_guides_name() { # $ZSH_CUSTOM is no folder of dots, so an update never touches it
+    set_up; shell_add_ons; custom=$(zsh -ic 'print $ZSH_CUSTOM' 2>/dev/null | tail -n 1); [ "$custom" = "$LOCAL/oh-my-zsh" ] || die "it is $custom"; write "$custom/mine.zsh" 'alias mine="echo yes"'; says "$(zsh -ic 'alias mine' 2>/dev/null)" yes
+}
+case_shell_add_ons_of_your_own() { # a theme and a plugin of the owner's in the old place still count, and ours leave no trace in theirs
+    set_up; shell_add_ons; before=$(git -C ~/.local/share/dotfiles/addons/zsh/oh-my-zsh status --porcelain); write ~/.oh-my-zsh/custom/themes/mine.zsh-theme 'PROMPT="mine> "'; write "$LOCAL/zsh.zsh" 'source ~/.oh-my-zsh/custom/themes/mine.zsh-theme'; says "$(zsh -ic 'print "$PROMPT"; print $ZSH' 2>/dev/null)" 'mine> '; says "$(zsh -ic 'print $ZSH' 2>/dev/null)" dotfiles/addons/zsh; [ "$before" = "$(git -C ~/.local/share/dotfiles/addons/zsh/oh-my-zsh status --porcelain)" ] || die "a shell writes into the add-on"
+    says "$(zsh -ic 'bindkey "^I"; print $+functions[_zsh_highlight] $+functions[_zsh_autosuggest_start]' 2>/dev/null)" fzf-tab-complete; says "$(zsh -ic 'print $+functions[_zsh_highlight] $+functions[_zsh_autosuggest_start]' 2>/dev/null)" '1 1'
 }
 # DOT-07.3, DOT-07.4: each piece of the shell can go by itself, and the shell starts without a word
 case_shell_without_a_piece() {
@@ -31,7 +39,7 @@ case_shell_without_a_piece() {
         mv "$pieces/$piece.zsh" /tmp/ || die "$piece is not there"; [ -z "$(in_a_shell true)" ] || die "without $piece the shell says: $(in_a_shell true)"; mv "/tmp/$piece.zsh" "$pieces/"
     done
     mv "$pieces/zoxide.zsh" /tmp/; says "$(in_a_shell 'whence -w cd')" 'cd: builtin'
-    mv "$pieces"/fzf*.zsh /tmp/; says_not "$(in_a_shell 'bindkey "^R"')" fzf; says_not "$(in_a_shell 'print $plugins')" fzf-tab
+    mv "$pieces"/fzf*.zsh /tmp/; says_not "$(in_a_shell 'bindkey "^R"')" fzf; says_not "$(in_a_shell 'print $after_addons')" fzf-tab
     # Without the add-ons: the usual keys, a prompt, and completion of its own
     mv "$pieces/addons.zsh" /tmp/; mv /tmp/fzf*.zsh "$pieces/"; out=$(in_a_shell 'bindkey "^A"; bindkey "^R"; print "prompt=$PROMPT" ${#_comps}; print "az=$_comps[az]"')
     says "$out" beginning-of-line; says "$out" fzf-history-widget; says "$out" 'prompt=%n@%m'; says "$out" 'az=_bash_complete'; [ -z "$(export ZSH=$HOME/.oh-my-zsh; in_a_shell 'print -n $ZSH_THEME')" ] || die "an inherited ZSH brought the add-ons back"
@@ -43,7 +51,7 @@ case_shell_keys_without_add_ons() {
     says "$(zsh -ic 'bindkey "^I"' 2>/dev/null)" fzf-completion; mkdir -m 777 ~/open; write "$LOCAL/zsh-early.zsh" 'fpath=(~/open $fpath)'; says_not "$(zsh -ic 'print ${#_comps}' 2>&1 < /dev/null)" insecure
 }
 case_an_older_zshrc_keeps_its_keys() { # one that was kept, with an edit of the owner's
-    set_up; shell_add_ons; printf '%s\n' 'export ZSH="$HOME/.oh-my-zsh"' 'plugins=(git fzf-tab)' '[ -f ~/.config/zsh/pieces/fzf.zsh ] && source ~/.config/zsh/pieces/fzf.zsh' 'source $ZSH/oh-my-zsh.sh' '[ -f ~/.config/zsh/pieces/history.zsh ] && source ~/.config/zsh/pieces/history.zsh' > ~/.zshrc
+    set_up; shell_add_ons; mv ~/.local/share/dotfiles/addons/zsh/oh-my-zsh ~/.oh-my-zsh; printf '%s\n' 'export ZSH="$HOME/.oh-my-zsh"' 'plugins=(git)' '[ -f ~/.config/zsh/pieces/fzf.zsh ] && source ~/.config/zsh/pieces/fzf.zsh' 'source $ZSH/oh-my-zsh.sh' '[ -f ~/.config/zsh/pieces/history.zsh ] && source ~/.config/zsh/pieces/history.zsh' > ~/.zshrc
     says "$(zsh -ic 'bindkey "^R"' 2>/dev/null)" fzf-history-widget
 }
 case_nvm_elsewhere() { # NVM_DIR of this machine is kept
@@ -90,19 +98,6 @@ case_terminal() {
     out=$(look); says "$out" 'shared.toml'; says_not "$out" 'Unused config'; says_not "$out" '[ERROR]'
     write "$LOCAL/alacritty.toml" '[window]' 'opacity = 1.0' 'nonsense = 1'
     out=$(look); says "$out" 'local/alacritty.toml'; says "$out" 'nonsense'
-}
-case_editor() {
-    [ -d /plugins/lazy ] || skip "the editor's add-ons are not on this computer"
-    set_up; mkdir -p ~/.local/share; cp -R /plugins ~/.local/share/nvim
-    # The versions in the lock file are the ones to try, not whatever this computer has
-    git config --global safe.directory '*'
-    while read -r name commit; do
-        folder=~/.local/share/nvim/lazy/$name
-        [ "$(git -C "$folder" rev-parse HEAD 2>/dev/null)" = "$commit" ] || git -C "$folder" checkout -q "$commit" 2>/dev/null || skip "$name is not here in its locked version"
-    done < <(jq -r 'to_entries[] | "\(.key) \(.value.commit)"' ~/.config/nvim/lazy-lock.json)
-    out=$(nvim --headless '+lua print("theme=" .. tostring(vim.g.colors_name))' +qa 2>&1); says "$out" 'theme=catppuccin'; says_not "$out" 'Error'; says_not "$out" 'E5'
-    write "$LOCAL/nvim.lua" 'vim.opt.number = false' 'vim.g.only_here = 1'
-    says "$(nvim --headless '+lua print("here=" .. tostring(vim.g.only_here) .. tostring(vim.o.number))' +qa 2>&1)" 'here=1false'
 }
 # DOT-13.1: Node is there from the start, and nvm only once it is used
 nodes() { # a folder of nvm with these versions, whose nvm takes long and says who asked

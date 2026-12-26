@@ -6,7 +6,7 @@ UP=/tmp/up.git
 WORK=/tmp/work
 DOTFILES=$HOME/.dotfiles
 LOCAL=$HOME/.config/dotfiles/local
-export GIT_CONFIG_GLOBAL=/tmp/gitconfig
+export GIT_CONFIG_GLOBAL=/tmp/gitconfig DOTS_ADDONS=no
 git config --global user.name test
 git config --global user.email test@example.com
 git config --global init.defaultBranch master
@@ -73,7 +73,14 @@ made_up_needs() {
     fake pacman 'if [ "$1" = -Q ]; then cat /tmp/packages; exit; fi; echo "pacman $*" >> /tmp/ran; [ ! -e /tmp/broken ] || exit 1; shift 2; for p; do printf "#!/bin/sh\n" > /tmp/fake/$p; chmod +x /tmp/fake/$p; done'
     fake yay 'echo "yay $*" >> /tmp/ran; [ ! -e /tmp/broken ] || exit 1; shift 2; for p; do printf "#!/bin/sh\n" > /tmp/fake/$p; chmod +x /tmp/fake/$p; done'
 }
-shell_add_ons() { [ -d /oh-my-zsh ] || skip "the shell's add-ons are not on this computer"; cp -R /oh-my-zsh ~/.oh-my-zsh; write "$LOCAL/zsh-early.zsh" "zstyle ':omz:update' mode disabled"; }
+real_add_ons() { # for a group: zsh, tmux, or nvim
+    [ -d /add-ons ] || skip "the add-ons are not here: tests/dots/get-add-ons"
+    if [ "$1" = nvim ]; then mkdir -p ~/.local/share; cp -R /add-ons/nvim ~/.local/share/nvim; else mkdir -p ~/.local/share/dotfiles/addons; cp -R "/add-ons/dotfiles/addons/$1" ~/.local/share/dotfiles/addons/; fi
+}
+shell_add_ons() { real_add_ons zsh; mkdir -p "$LOCAL"; }
+old_shell_add_ons() { # as they were cloned by hand
+    shell_add_ons; mv ~/.local/share/dotfiles/addons/zsh/oh-my-zsh ~/.oh-my-zsh; mv ~/.local/share/dotfiles/addons/zsh/* ~/.oh-my-zsh/custom/plugins/; rm -r ~/.local/share/dotfiles; write "$LOCAL/zsh-early.zsh" "zstyle ':omz:update' mode disabled"
+}
 
 # The menu and the six steps, answered as a person would, in a window (DOT-05, DOT-06)
 machine() { # how the guesses see this one: a kind, with or without a screen
@@ -84,7 +91,7 @@ machine() { # how the guesses see this one: a kind, with or without a screen
 }
 new_machine() { publish /new one; git clone -q $UP "$DOTFILES"; machine "${1:-server}"; }
 # dots in a window of its own: its name, width, and height, then what dots is given
-open_dots() { driver new-session -d -s "$1" -x "$2" -y "$3" env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" DOTS_INSTALL=no DOTS_CHECK=no ${LIST_ENV:-A=b} bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:4}" || die "no window"; }
+open_dots() { driver new-session -d -s "$1" -x "$2" -y "$3" env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" DOTS_INSTALL=no DOTS_CHECK=no DOTS_ADDONS=no ${LIST_ENV:-A=b} bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:4}" || die "no window"; }
 asks() { LIST_ENV=DOTS_PLAIN=yes open_dots "$1" 150 40 "${@:2}"; }
 again() { driver kill-server 2>/dev/null; sleep 0.3; } # the window is closed, for the next one
 in_list() { command -v fzf >/dev/null || skip "fzf is not installed"; open_dots w "$@"; }

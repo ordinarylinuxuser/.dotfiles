@@ -11,7 +11,7 @@ search_history() { # with the config in place
     prompt w; press w C-r; until_shows w 'Press CTRL-Y to copy'; types w first; sleep 0.3; press w Enter; until_shows w 'echo first command'
 }
 case_search_history() { set_up; shell_add_ons; search_history; }
-case_search_history_on_the_old_layout() { mkdir -p ~/.config ~/.local/share; old_machine; publish /new new; sync; shell_add_ons; search_history; }
+case_search_history_on_the_old_layout() { mkdir -p ~/.config ~/.local/share; old_machine; publish /new new; sync; old_shell_add_ons; search_history; }
 
 # DOT-21.3
 case_copy_in_tmux() {
@@ -20,9 +20,14 @@ case_copy_in_tmux() {
     until_true '[ "$(driver show-buffer 2>/dev/null)" = copythisword ]'
     driver set-buffer nothing; tmux set-option -g default-terminal tmux-256color; printf 'from a pipe' | tmux load-buffer -w -; until_true '[ "$(driver show-buffer 2>/dev/null)" = "from a pipe" ]'
 }
+case_tmux_add_ons_start() { # the real ones, without a plugin manager
+    set_up; real_add_ons tmux; tmux -L a -f ~/.config/tmux/tmux.conf new-session -d 2>/tmp/err; [ ! -s /tmp/err ] || die "$(cat /tmp/err)"; sleep 1.5; out=$(tmux -L a show-messages; tmux -L a list-keys; tmux -L a show -g; tmux -L a show -gw); tmux -L a kill-server; says "$out" resurrect; says "$out" 'status-right'; says "$out" continuum; [[ $out =~ 'bind-key '.*' R '.*'source-file' ]] || die "the prefix and R does not reload"; says "$out" 'popup-style'; says_not "$out" 'did not start'
+}
+case_tmux_add_on_that_fails() { # ERR-055: named in the first window, and the next one still starts
+    set_up; for n in bad good; do mkdir -p ~/.tmux/plugins/$n; printf '#!/bin/sh\necho %s >> /tmp/started\n%s\n' $n "$([ $n = good ] || echo exit 1)" > ~/.tmux/plugins/$n/$n.tmux; chmod +x ~/.tmux/plugins/$n/$n.tmux; done; write "$LOCAL/tmux.conf" "set -g @plugin 'me/bad'" "set -g @plugin 'me/good'"; window w env -u TMUX -u TMUX_PANE TERM=tmux-256color tmux -f ~/.config/tmux/tmux.conf new-session -s inside; until_shows w 'did not start: bad'; [ "$(tail -n 1 /tmp/started)" = good ] || die "the next one did not start"
+}
 case_copy_in_the_editor() {
-    [ -d /plugins/lazy ] || skip "the editor's add-ons are not on this computer"
-    set_up; mkdir -p ~/.local/share; cp -R /plugins ~/.local/share/nvim; fake wl-copy 'cat > /tmp/copied'; fake wl-paste 'cat /tmp/copied'; write /tmp/text 'copy this line'
+    set_up; real_add_ons nvim; fake wl-copy 'cat > /tmp/copied'; fake wl-paste 'cat /tmp/copied'; write /tmp/text 'copy this line'
     WAYLAND_DISPLAY=x nvim --headless /tmp/text '+doautocmd UIEnter' '+sleep 200m' '+normal yy' '+sleep 200m' +qa >/dev/null 2>&1; says "$(cat /tmp/copied)" 'copy this line'
 }
 

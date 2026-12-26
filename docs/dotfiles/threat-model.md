@@ -38,7 +38,7 @@ Each boundary where data crosses from one level of trust to another, what must h
 | `master` to every machine | The script, shell files, and templates, which run as the owner | What reaches a machine was merged and seen:<br>• `master` changes only through a pull request that passed its check<br>• An update shows its changes before the yes<br>• The new version's own script draws that list, so it does run before it<br>• A test fails when `home/` holds a script chezmoi would run | `SEC-` |
 | Package sources to machine | Names of programs in `pieces.toml`, and build scripts from the AUR, which strangers write | The full command is shown, and runs only after a typed yes. yay and paru still ask, and offer the script to read first. An unattended run installs nothing | `SEC-` |
 | User to root | Arguments and paths passed to `sudo`, and the libvirt hooks | Values are quoted and checked before use | `SEC-` |
-| Internet to machine | Plugins and tools the shell, tmux, and Neovim download | Each comes from its own project, at a known version | `SEC-` |
+| Internet to machine | Add-ons of the shell, tmux, and the editor, which run as the owner | Each comes over https from its own project:<br>• At the commit in a lock file, which git checks<br>• None updates by itself, and raising one takes a yes<br>• A lock file cannot name a program or a place outside its folder<br>• The parsers for its colours are those that the locked nvim-treesitter names | `SEC-` |
 | Private settings to processes | Values sourced from `~/.dotfiles-private` | Other local users can read command lines:<br>• No value is printed or logged<br>• No password or key is on a command line<br>• A login name with its machine may be, since ssh takes it there | `SEC-` |
 
 ## Known gaps
@@ -50,5 +50,6 @@ Each risk accepted for now, with why and what would close it. A gap listed here 
 - **Two old private addresses stay in the history** (D-DOT-037). They cannot be reached from the internet. The file of the old layout that holds one goes with CH-09.
 - **A branch from before the check** has no hooks of its own to run, in a clone without the workflow kit. GitHub still stops its merge.
 - **A pushed branch is public at once.** The check on GitHub stops a merge, not the exposure. A private value that was pushed has to be changed, not only removed.
+- **The parsers of the editor are not checked.** nvim-treesitter gets the source of each over https, by its commit, but compares no checksum. A raised nvim-treesitter brings other ones. Without a compiler none is fetched.
 - **An app that writes in the same instant.** A file an app saves just as it is being replaced can lose that save. Closing apps first avoids it.
 - **A program in tmux can fill the clipboard.** Copying from another machine over SSH needs it, and Alacritty allows the same without tmux. A program can never read the clipboard. Look at what is pasted into a shell before pressing Enter.

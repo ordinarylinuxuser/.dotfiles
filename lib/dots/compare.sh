@@ -267,6 +267,10 @@ status() {
         say_unsure "${pieces[@]}"
         say_list "On, but not ready. What to do about it: dots apply" "$WORK/not-ready"
         say_list "Private values that are still needed:" "$WORK/private-missing"
+        read_addons "${pieces[@]}"
+        say_list "Add-ons that are not here at their version. To fetch them: dots apply" "$WORK/addons-off"
+        say_list "Add-ons at another version, since you changed something in there:" "$WORK/addons-yours"
+        say_list "Lines of a lock file that name no add-on, so they were left out:" "$WORK/addons-bad"
     fi
     show_local
     [ -s "$WORK/differences" ] || [ -s "$WORK/leftovers" ] || echo "Nothing differs from the shared setup."

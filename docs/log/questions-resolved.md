@@ -29,3 +29,6 @@ Questions from [open-questions.md](open-questions.md) that are settled, oldest f
 | Q-005 | Which config that is not in the repo should join it: git, Konsole and Yakuake, KDE shortcuts, user services? | owner | developer | DOT-17 | 2026-12-25 | 2026-12-26 | D-DOT-041 |
 | Q-028 | What happens to each piece: keep, improve, redo, replace, or drop? | owner | owner | DOT-17 | 2026-12-26 | 2026-12-26 | D-DOT-040, D-DOT-042 |
 | Q-029 | Which git settings do all machines share? | owner | owner | DOT-17 | 2026-12-26 | 2026-12-26 | D-DOT-043 |
+| Q-030 | Is the new editor right? | owner | owner | DOT-14 | 2026-12-26 | 2026-12-26 | D-DOT-044 |
+| Q-031 | Which languages get full help, and how is one turned off? | owner | owner | DOT-14 | 2026-12-26 | 2026-12-26 | D-DOT-045 |
+| Q-032 | Who fetches the add-ons of the shell and tmux? | owner | owner | DOT-20 | 2026-12-26 | 2026-12-26 | D-DOT-046 |
