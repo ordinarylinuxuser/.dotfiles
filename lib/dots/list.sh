@@ -13,7 +13,7 @@ list_rows() {
     local path kind answer note sign shown room=${DOTS_WIDTH:-70} width=0 row=0 notes=0
     local -a names=()
     while IFS=$'\t' read -r path kind answer note; do [ ${#note} -le $notes ] || notes=${#note}; done < "$WORK/list"
-    room=$((room - 10 - notes))
+    room=$((room - 12 - notes))
     [ $room -ge 12 ] || room=12
     while IFS=$'\t' read -r path kind answer note; do
         list_short "${path//$UNSAFE/?}" $room
@@ -41,7 +41,9 @@ list_rows() {
         else
             note=$FAINT$note$PLAIN
         fi
-        printf '%s\t%s\t%s\t%s%*s\t%s\n' "$path" "$kind" "$sign" "$shown" $((width - ${#shown})) '' "$note"
+        # News is no file
+        if [ "$kind" = news ]; then icon none; else file_icon "$path"; fi
+        printf '%s\t%s\t%s\t%s%s%*s\t%s\n' "$path" "$kind" "$sign" "$ICON" "$shown" $((width - ${#shown})) '' "$note"
     done < "$WORK/list"
 }
 
@@ -194,6 +196,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     # shellcheck source=lib/dots/compare.sh
     source "${0%/*}/compare.sh" || exit 1
     set_colours
+    # Only the rows have them, and the rest runs at each move
+    case ${1:-} in rows | *-rows) read_icons ;; esac
     case ${1:-} in
         rows) list_rows ;;
         answer) shift; list_answer "$@" ;;

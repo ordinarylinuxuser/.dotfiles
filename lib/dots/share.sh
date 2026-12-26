@@ -26,7 +26,11 @@ change_rows() {
                 printf '%s\tpart\t%s %s%s%s %s\n' "$number" "$sign" "$FAINT" "$branch" "$PLAIN" "$shown"
             fi
         elif [ "${1:-}" = plain ]; then printf '\n  %s\n' "$shown"
-        else printf '%s\t%s\t  %s%s%s\n' "$number" "$kind" "$BOLD" "$shown" "$PLAIN"; fi
+        else
+            # Its name comes first, and what is said of it after two spaces
+            file_icon "${shown%%  *}"
+            printf '%s\t%s\t  %s%s%s%s\n' "$number" "$kind" "$ICON" "$BOLD" "$shown" "$PLAIN"
+        fi
     done
 }
 # Ticks the part with this number or takes the tick away, and for a file all its parts

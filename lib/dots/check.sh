@@ -4,12 +4,16 @@
 
 # A thing that is fine is one line. One that is not has a title, and under it each problem with
 # its next step. A problem fails the check, and a warning does not.
-fine() { note check-fine "$(printf '  %s✓%s %-11s %s%s%s' "$GOOD" "$PLAIN" "$1" "$FAINT" "$2" "$PLAIN")"; }
+fine() {
+    icon check "$1"
+    note check-fine "$(printf '  %s✓%s %s%-11s %s%s%s' "$GOOD" "$PLAIN" "$ICON" "$1" "$FAINT" "$2" "$PLAIN")"
+}
 trouble() { # problem or warning, what it is about, and a title. The details come through detail.
     local sign="$GOES✗$PLAIN"
     [ "$1" = problem ] || sign="$WARN!$PLAIN"
     KIND=$1
-    note "check-$1" "$(printf '\n  %s %s%-11s%s %s' "$sign" "$BOLD" "$2" "$PLAIN" "$3")"
+    icon check "$2"
+    note "check-$1" "$(printf '\n  %s %s%s%-11s%s %s' "$sign" "$ICON" "$BOLD" "$2" "$PLAIN" "$3")"
     note "count-$1" x
 }
 detail() { # what, and the next step, each when there is one
@@ -398,7 +402,7 @@ check_links() {
         note dead "${shown//$UNSAFE/?}"$'\t'"$step"
     done < "$WORK/dead-links"
     if [ -s "$WORK/dead" ]; then
-        trouble problem 'Dead links' "$(plural "$(count dead)" 'link leads' 'links lead') nowhere"
+        trouble problem Links "$(plural "$(count dead)" 'link leads' 'links lead') nowhere"
         while IFS=$'\t' read -r shown step; do detail "$shown" "$step"; done < "$WORK/dead"
     else
         fine Links "none leads nowhere"

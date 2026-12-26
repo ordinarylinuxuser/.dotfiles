@@ -68,3 +68,35 @@ in_pages() {
         cat > /dev/tty
     fi
 }
+
+# The icons, from the list beside this file. They need a Nerd Font, which the terminals of the setup
+# have. The console without a desktop has none, and DOTS_ICONS=no turns them off.
+declare -A ICON_OF=()
+read_icons() {
+    local kind name number colour sign
+    [ "${DOTS_ICONS:-}" != no ] && [[ ${TERM:-dumb} != dumb && $TERM != linux ]] || return 0
+    # Without its language on this machine, a shell writes the number and not the letter
+    printf -v sign '\uf024'
+    [ ${#sign} = 1 ] || return 0
+    while read -r kind name number colour; do
+        [[ $kind != \#* && -n $kind ]] || continue
+        # An E or F in five places, or four
+        if [ ${#number} = 4 ]; then printf -v sign '%b' "\\u$number"; else printf -v sign '%b' "\\U000$number"; fi
+        ICON_OF[$kind $name]=${PLAIN:+$'\e['"${colour}m"}$sign$PLAIN
+    done < <(cat "${BASH_SOURCE[0]%/*}/icons"; sed -n 's/^[^#]/file &/p' "${BASH_SOURCE[0]%/lib/dots/*}/home/dot_config/zsh/file-icons")
+}
+# Into ICON: the icon with a space after it, two spaces where a list has icons and this has none, or
+# nothing without icons
+icon() { # what it is for, or none, and its name
+    ICON=
+    [ ${#ICON_OF[@]} != 0 ] || return 0
+    ICON="${ICON_OF[$1 ${2:-}]:-${ICON_OF[$1 -]:- }} "
+}
+# The same for a file, by its whole name or else its ending
+file_icon() { # its path, with a / at the end for a folder
+    local name=${1##*/}
+    if [ -z "$name" ]; then icon file /
+    elif [ -n "${ICON_OF[file $name]:-}" ]; then icon file "$name"
+    elif [[ $name == *.* && -n ${ICON_OF[file .${name##*.}]:-} ]]; then icon file ".${name##*.}"
+    else icon file '*'; fi
+}

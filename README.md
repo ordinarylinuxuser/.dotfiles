@@ -52,7 +52,7 @@ Private details are stopped on the way, and at each commit in the clone: keys, t
 
 ## Find a key
 
-Alt-/ opens a list of every key and short command in the shell, tmux, the editor, and the file manager. Type what you want to do, such as `split` or `folder`. At the prompt, Enter types a picked command for you, without running it. `dots keys` opens the same list.
+Alt-/ opens a list of every key and short command in the shell, tmux, the editor, and the file manager. Type what you want to do, such as `split` or `folder`. At the prompt, Enter types a picked command for you, without running it. Over the editor or the file manager, their keys come first and Enter presses the picked one. `dots keys` opens the same list.
 
 ## Raise the add-ons
 

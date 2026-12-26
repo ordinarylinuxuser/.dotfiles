@@ -1,11 +1,15 @@
--- Run by dots keys in the editor without a window. One line for each key: its modes, the key, what it
--- does, and yes when the setup or this machine set it, with tabs between.
+-- Run by dots keys in the editor without a window. What it writes, with tabs between:
+--   a line for each key: its modes, the key, what it does, and yes when the setup set it, here when
+--   this machine did, which the list never presses, or no
+--   +icon, a key, and the icon that the menu has for it
+--   +note when the owner's keys could not all be read
 -- Lua looks for modules in the folder it was started in too, which can be a stranger's
 for _, kind in ipairs({ "path", "cpath" }) do
   package[kind] = table.concat(vim.tbl_filter(function(place) return place:sub(1, 2) ~= "./" end, vim.split(package[kind], ";")), ";")
 end
 local out, seen = {}, {}
-local words = {}
+-- The words of the menu behind Space, and its order, which has the daily keys first
+local words, place = {}, {}
 local group = {}
 for _, item in ipairs(require("config.menu").menu) do
   if item.group then
@@ -13,6 +17,10 @@ for _, item in ipairs(require("config.menu").menu) do
   elseif item[2] then
     -- What is short under its group in the menu needs the group here
     local inside = #item[1] > 1 and group[item[1]:sub(1, 1)]
+    if item[3] then
+      io.stdout:write("\n+icon\t" .. vim.fn.keytrans(vim.keycode("<Space>" .. item[1])) .. "\t" .. vim.fn.nr2char(tonumber(item[3], 16)) .. "\n")
+    end
+    place[" " .. item[1]] = vim.tbl_count(place)
     words[" " .. item[1]] = (inside and inside .. ": " or "") .. item[2]
   end
 end
@@ -23,7 +31,7 @@ local function add(mode, keys, desc, ours)
   if desc and desc ~= "" and desc ~= "Leader" and desc ~= "which_key_ignore" and not desc:find("^:help") and not desc:find("^vim%.") and not seen[id] and not keys:find("<Plug>", 1, true) then
     seen[id] = true
     desc = desc:gsub("[\t\n]", " "):gsub("%[(%w)%]", "%1")
-    out[#out + 1] = table.concat({ mode_names[mode], keys, desc, ours and "yes" or "no" }, "\t")
+    out[#out + 1] = table.concat({ mode_names[mode], keys, desc, ours == "here" and "here" or ours and "yes" or "no" }, "\t")
   end
 end
 -- Neovim has two ways to write a key with Ctrl
@@ -59,7 +67,7 @@ vim.keymap.set = set
 for _, mode in ipairs({ "n", "x", "i", "t" }) do
   for _, key in ipairs(vim.api.nvim_get_keymap(mode)) do
     local id = mode .. name(key.lhsraw)
-    add(mode, name(key.lhsraw), machine[id] or mode == "n" and words[key.lhsraw] or key.desc, ours[id] or words[key.lhsraw] ~= nil)
+    add(mode, name(key.lhsraw), machine[id] or mode == "n" and words[key.lhsraw] or key.desc, machine[id] and "here" or ours[id] or words[key.lhsraw] ~= nil)
   end
 end
 -- Those that only a file with a running language has
@@ -76,5 +84,12 @@ end
 if not whole then
   io.stdout:write("\n+note\n")
 end
+-- By their place in the menu, and all others after those, as they came
+local at = {}
+for number, line in ipairs(out) do
+  local mode, keys = line:match("^([^\t]*)\t([^\t]*)")
+  at[line] = mode == "" and place[vim.keycode(keys)] or 1000 + number
+end
+table.sort(out, function(one, other) return at[one] < at[other] end)
 io.stdout:write("\n+key\t" .. table.concat(out, "\n+key\t") .. "\n")
 

@@ -15,7 +15,8 @@ What the person waits for, and the most it may take on the computer the product 
 | `dots restore` shows its list, or its question | 8 s, with 300 saved copies | `case_restore_many_copies` in `tests/dots/cases/restore.sh` |
 | `dots share` shows the parts, network aside | 6 s, with 500 files that differ | `case_sharing_is_quick` in `tests/dots/cases/quick.sh` |
 | The editor shows a file | 200 ms, and 100 ms without a language of its own | By hand, in tmux, with `nvim --startuptime` |
-| The list of keys shows | 2 s, with every tool and its add-ons | `case_the_keys_are_quick` in `tests/dots/cases/quick.sh` |
+| The list of keys shows | 2 s, with every tool and its add-ons | `case_the_keys_are_quick` in `tests/dots/cases/quick.sh`, and `case_the_drawn_keys_are_quick` with icons and over the file manager |
+| The list of Tab shows | 1 s, with 1,500 files in the folder | `case_tab_is_quick_in_a_large_folder` in `tests/dots/cases/icons.sh` |
 | `dots list` answers | 2 s, with 1,000 names in `~/.config` | `case_the_catalogue_is_quick` in `tests/dots/cases/quick.sh` |
 | What was there before is looked up at the end of a run | 5 s, with 100 saved copies | `case_the_way_back_is_quick` in `tests/dots/cases/pieces.sh` |
 
@@ -30,6 +31,7 @@ Each kind of data that grows with use, how much a typical person has, and the mo
 | Names in `~` and `~/.config` | About 150 | 1,000 |
 | Add-ons of the shell, tmux, and the editor, each looked at by `dots status` and `dots check` | 42 | 100 |
 | Shortcut files of KDE's programs, read by `dots keys` and `dots check` | About 10 | 100 |
+| Files in a folder, listed by Tab | About 50 | 1,500, and past 2,000 the list has no icons |
 | Files of one new piece, in `dots add` | 1 to 5 | 60, and 1 MB |
 | Installed packages, listed once by `dots status` and `dots` | 1,500 | 2,000 |
 | Dated backups of replaced files | A few a month, about 100 KB each | Hundreds, and one can hold a whole folder; none is deleted by itself |
@@ -43,6 +45,7 @@ Each path that runs often, on a lot of data, or while the person waits. Files ar
 | Path | Files | Runs | Data it touches | Budget | Rules |
 | --- | --- | --- | --- | --- | --- |
 | Shell start | `.zshrc`, `.*.zsh`, `.bash_profile`, `home/dot_bash_profile`, `home/dot_zprofile`, `home/dot_zshrc`, `home/dot_config/zsh/**`, `home/dot_config/environment.d/**` | Every new terminal | Shell config and completions | A new shell is ready | `PERF-` |
+| The list of Tab | `home/dot_config/zsh/pieces/fzf-tab.zsh`, `home/dot_config/zsh/file-icons` | Many times a day | Each file of the folder, for its icon | The list of Tab shows | `PERF-LOOP` |
 | `dots status` | `bin/dots`, `lib/dots/**` | When the owner asks | Every managed file, once each | `dots status` answers | `PERF-LOOP` |
 | `dots`, `dots apply` | `bin/dots`, `lib/dots/**` | When the owner sets up or changes a machine | Every managed file, and each start file of the shell when old files are there | The list of `dots` shows | `PERF-LOOP` |
 | `dots check` | `lib/dots/check.sh`, `lib/dots/jobs.sh` | When the owner asks, and at the end of `dots`, `dots apply`, and `dots update` | Every managed file once, each job, and seven shells | `dots check` answers | `PERF-LOOP` |

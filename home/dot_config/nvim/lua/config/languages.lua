@@ -25,9 +25,9 @@ end
 ---@field settings? fun(program: string): table what the server gets, over that of nvim-lspconfig
 ---@field key? string the name of the file, which this module adds
 
+local all
 -- The languages that this machine has a file of, whether they are on or not
 ---@return dots.Language[]
-local all
 function M.all()
   if not all then
     all = {}
@@ -70,6 +70,7 @@ function M.program(language)
 end
 
 -- The parsers are built here, which takes a compiler
+---@return boolean
 function M.can_build()
   local function here(program)
     return vim.fn.executable(program) == 1

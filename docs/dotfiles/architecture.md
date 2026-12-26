@@ -207,13 +207,24 @@ Making a change touches neither the home folder nor the files of the clone, and 
 
 ## The list of keys
 
-- **Each program is asked itself** when `dots keys` or Alt-/ opens the list, so the keys of this machine are in it too. That takes under a second, and nothing is kept.
+- **Each program is asked itself** when `dots keys` or Alt-/ opens the list, so the keys of this machine are in it too. That takes about a second, and nothing is kept.
   - The shell says its keys and short commands. A tmux that runs says its own, and else one starts for a moment with the same settings.
   - The editor starts without a window. The file manager's keys are read from its file.
 - **Words.** A key of tmux or the editor has them where it is set, and a short command behind a `#` on its line. For what comes with a program, they are in `lib/dots/keys/words`. A test fails when one of ours has none.
 - **One way to write a key.** Each program has its own, such as `C-b`, `ctrl+b`, and `<C-B>`, and the list has Ctrl-B for all of them.
 - **What a key did before** shows below the list, so a key that the setup gave something else is named. What KDE takes before the terminal sees it is marked, with how to free it, and `dots check` warns when that is tmux's first key.
+- **Over the editor or the file manager** their own keys come first, and Enter presses the picked one there.
+  - The editor is asked itself, through its socket, so no key lands in a text, a command, or a question. When it is in the middle of something, or cannot be asked, the list shows the key to press yourself.
+  - Only keys in `lib/dots/keys/press` are pressed, which show something or go somewhere. One that the open file does not have, or that this machine gave something else to do, is not.
+  - Neovim open inside the file manager gets its own keys, and any other program there gets none.
+  - The file manager cannot be asked. It draws a cursor while a name or a word is typed, and then nothing is pressed.
 - **Alt-/** opens it over any program in tmux. At the prompt of the shell, Enter types a picked command, never runs it, and leaves a half-typed one alone.
+
+## Icons
+
+- **One list for dots**, `lib/dots/icons`: for each piece, check, local file, and place, and for the words that say what a key does.
+- **One list for files**, `~/.config/zsh/file-icons`, by name or ending. The list of Tab and the file lists of `dots` both read it.
+- **They need a Nerd Font**, which the terminals of the setup have. The console without a desktop, plain text, and `DOTS_ICONS=no` have none. A sign for on, a warning, or a problem is never only an icon.
 
 ## The editor
 

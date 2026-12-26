@@ -14,8 +14,15 @@ local function stay_plain(why)
 end
 -- Not in the repo that this editor was started from, as git does for a commit message, and with
 -- nothing that goes on in the background. Gives whether it worked, and what it said.
-local function git(...)
-  local said = vim.fn.system({ "env", "-u", "GIT_DIR", "-u", "GIT_WORK_TREE", "-u", "GIT_INDEX_FILE", "git", "-c", "maintenance.auto=false", "-c", "gc.auto=0", ... })
+---@param limit integer? the seconds it may take, or nil for as long as it needs
+---@return boolean, string
+local function git(limit, ...)
+  -- timeout ends what git started too
+  local command = limit and { "timeout", "--kill-after=1", tostring(limit) } or {}
+  local said = vim.fn.system(vim.list_extend(command, { "env", "-u", "GIT_DIR", "-u", "GIT_WORK_TREE", "-u", "GIT_INDEX_FILE", "git", "-c", "maintenance.auto=false", "-c", "gc.auto=0", ... }))
+  if limit and vim.v.shell_error == 124 then
+    return false, "The network was too slow. dots apply gets them without a limit."
+  end
   return vim.v.shell_error == 0, vim.trim(said)
 end
 
@@ -35,7 +42,7 @@ if not has("lazy.nvim") then
     { "-C", part, "rev-parse", "HEAD" },
   }) do
     if worked then
-      worked, said = git(unpack(step))
+      worked, said = git(nil, unpack(step))
     end
   end
   if not worked or said ~= commit then
@@ -49,7 +56,9 @@ if not has("lazy.nvim") then
   end
 end
 if not (has("LazyVim") and has("snacks.nvim") and has("catppuccin")) then
-  local worked, said = git("ls-remote", "https://github.com/LazyVim/LazyVim.git", "HEAD")
+  -- Only to see whether there is a network. A person does not wait for one that says nothing, and dots,
+  -- which opens no window, has a limit of its own.
+  local worked, said = git(#vim.api.nvim_list_uis() > 0 and 5 or nil, "ls-remote", "https://github.com/LazyVim/LazyVim.git", "HEAD")
   if not worked then
     return stay_plain(said)
   end

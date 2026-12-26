@@ -93,7 +93,8 @@ Usage: dots [command]
   help          This text
 
 Settings for this machine only go in ~/.config/dotfiles/local/. With DOTS_INSTALL=no it never
-asks about installing programs, and with DOTS_CHECK=no it does not check at the end.
+asks about installing programs, with DOTS_CHECK=no it does not check at the end, and with
+DOTS_ICONS=no its lists have no icons.
 TEXT
 }
 
@@ -153,6 +154,7 @@ source "$REPO/lib/dots/check.sh" || cannot_start
 source "$REPO/lib/dots/change.sh" || cannot_start
 
 if [ -t 1 ]; then set_colours; else NO_COLOR=1 set_colours; fi
+[ ! -t 1 ] || read_icons
 
 case ${1:-menu} in help | -h | --help) usage; exit 0 ;; esac
 missing=()
@@ -186,8 +188,8 @@ case ${1:-menu} in
     add) shift; add_piece "$@" ;;
     addons) shift; addons "$@" ;;
     keys)
-        # The second form is for the key Alt-/ of the shell
-        case ${2:-},$# in ,1) show_keys ;; --pick,3) show_keys "$3" ;; *) usage >&2; fail "dots keys takes no more words" ;; esac
+        # The other forms are for the key Alt-/, at the prompt and over a program in tmux
+        case ${2:-},$# in ,1) show_keys ;; --pick,3) show_keys "$3" ;; --over,2) show_keys '' yes ;; *) usage >&2; fail "dots keys takes no more words" ;; esac
         ;;
     local) [ $# -le 2 ] || { usage >&2; fail "dots local takes one name"; }; local_files "${2:-}" ;;
     check) [ $# = 1 ] || { usage >&2; fail "dots check takes no more words"; }; check && say_checked ;;

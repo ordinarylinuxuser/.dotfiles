@@ -60,7 +60,8 @@ catalogue_pieces() {
         case $chosen in keep) colour=$GOOD ;; drop) colour=$GOES ;; replace | redo) colour=$WARN ;; *) colour=$TURN ;; esac
         printf -v word '%-8s' "$chosen"
         printf -v title "%-${width}s" "$name"
-        catalogue_row piece "$name" "$sign $title  $colour$word$PLAIN $FAINT${ABOUT[$name]}$PLAIN"
+        icon piece "$name"
+        catalogue_row piece "$name" "$sign $ICON$title  $colour$word$PLAIN $FAINT${ABOUT[$name]}$PLAIN"
         at=$((at + 1))
         {
             printf '%s%s%s  %s\n\n  Here          %s\n  Suits         %s\n' "$BOLD" "$name" "$PLAIN" "${ABOUT[$name]}" "$state" "${SUITS[$name]:-every machine}"
