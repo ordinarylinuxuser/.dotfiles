@@ -33,6 +33,9 @@
     "threatModel": "docs/dotfiles/threat-model.md",
     "hotPaths": "docs/dotfiles/hot-paths.md",
     "languages": {
+      "lua": [
+        "**/*.lua"
+      ],
       "python": [
         ".local/share/DaVinciResolve/**/*.py",
         "home/dot_local/share/DaVinciResolve/**/*.py"
