@@ -20,7 +20,7 @@ case_the_list_with_many_files() { # it scrolls, finds by name, and folds folders
     press w /; until_shows w 'find:'; types w 'f117'; until_shows w '/many/f117'; press w Enter; sleep 0.4; key Space '✓ shared .config/fastfetch/many/f117'; press w Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(cat ~/.config/fastfetch/many/f117)$(cat ~/.config/fastfetch/many/f116)" = sharedmine ] || die "the wrong file was taken"
 }
 case_the_list_after_an_update() {
-    new_machine server; choose '"info", "files"'; quietly >/dev/null; echo '// newer' >> $WORK/home/dot_config/fastfetch/config.jsonc; commit newer; git -C "$DOTFILES" pull -q; choose '"info"'; in_list 130 34 apply; until_shows w '~ update .config/fastfetch/config.jsonc '; until_shows w '+1 -0'; until_shows w '✗ gone   .config/superfile/ '; until_shows w '2 files'; says "$(screen w)" 'Nothing to decide'
+    ready_machine server '"info", "files"'; echo '// newer' >> $WORK/home/dot_config/fastfetch/config.jsonc; commit newer; git -C "$DOTFILES" pull -q; choose '"info"'; in_list 130 34 apply; until_shows w '~ update .config/fastfetch/config.jsonc '; until_shows w '+1 -0'; until_shows w '✗ gone   .config/superfile/ '; until_shows w '2 files'; says "$(screen w)" 'Nothing to decide'
     go_to '.config/fastfetch'; until_shows w '+ // newer'; press w Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'; grep -q newer ~/.config/fastfetch/config.jsonc && [ ! -e ~/.config/superfile ] || die "not updated"
 }
 case_no_piece_is_ticked() { new_machine server; in_list 80 40; until_shows w '✓ info'; key a '16 on'; press w a; sleep 0.6; press w Enter; until_shows w 'ended with'; says "$(said w)" 'no piece was chosen'; [ ! -e ~/.config/dotfiles/chezmoi.toml ] || die "a choice was saved"; }
@@ -53,7 +53,7 @@ case_an_edit_while_the_list_is_open() {
     old_files; write ~/.zshrc mine; in_list 130 34 apply; until_shows w '3 to decide'; key a 'all decided'; echo more >> ~/.zshrc; press w Enter; until_shows w 'ended with 1'; says "$(said w)" '.zshrc changed in the meantime'; [ "$(cat ~/.zshrc)" = $'mine\nmore' ] && [ -f ~/.aliases.zsh ] || die "it went on"
 }
 case_only_the_choice_changes() {
-    new_machine server; choose '"info", "files"'; quietly >/dev/null; choose '"files", "info"'; in_list 100 40; until_shows w '✓ info'; press w Enter; until_shows w 'ended with 0'; says "$(said w)" 'Nothing had to change'; says "$(cat ~/.config/dotfiles/chezmoi.toml)" 'pieces = ["files", "info"]'
+    ready_machine server '"info", "files"'; choose '"files", "info"'; in_list 100 40; until_shows w '✓ info'; press w Enter; until_shows w 'ended with 0'; says "$(said w)" 'Nothing had to change'; says "$(cat ~/.config/dotfiles/chezmoi.toml)" 'pieces = ["files", "info"]'
     choose '"info"'; again; in_list 100 40; until_shows w '✓ info'; go_to 'files '; key Space '✓ files'; press w Enter; answer w 'Only the choice of pieces changes. Go ahead?' y; says "$(said w)" 'Pieces on  files'; until_shows w 'ended with 0'; says "$(grep '^pieces' ~/.config/dotfiles/chezmoi.toml)" '"files"'
 }
 case_names_cannot_draw() { # in the summary, just before the yes
@@ -83,7 +83,7 @@ case_only_enter_before_the_list_is_there() {
 no_key_says_yes() { # the keys
     new_machine server; choose '"info"'; write ~/.config/fastfetch/config.jsonc mine; fake fzf 'sleep 0.4; exec /usr/bin/fzf "$@"'; printf 'echo Go\nyarn install\nG\n' > /tmp/paste
     for keys in "$@"; do for wait in 0.3 0.8 1.3; do
-        driver kill-server 2>/dev/null; sleep 0.2; open_dots w 80 24 apply; sleep "$wait"
+        again; open_dots w 80 24 apply; sleep "$wait"
         for _ in 1 2 3 4 5; do if [ "$keys" = paste ]; then driver load-buffer /tmp/paste; driver paste-buffer -t w; else for key in $keys; do press w "$key"; done; fi; sleep 0.3; done
         [ "$(cat ~/.config/fastfetch/config.jsonc)" = mine ] && [ ! -e ~/.config/environment.d ] || die "'$keys' after $wait s went ahead"
     done; done

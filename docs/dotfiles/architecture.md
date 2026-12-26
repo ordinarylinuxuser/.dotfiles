@@ -29,7 +29,7 @@ flowchart LR
 | `home/.chezmoiignore` | Leaves out the files of pieces that are off, and folders no chosen piece uses |
 | `.chezmoiroot` | Tells chezmoi that its source is `home/`, so nothing else in the repo can reach the home folder |
 | `bin/dots`, `lib/dots/` | The script: comparing, the pieces and their menu, and the six steps |
-| `tests/dots/` | Its tests, each in a sandbox with an empty home folder and no network |
+| `tests/dots/` | Its tests, each in a sandbox with a home folder of its own and no network. How they stay quick is below |
 
 - **The checkout.** Each machine keeps the repo at `~/.dotfiles`, on `master`. Work on the repo happens in another folder.
   - chezmoi reads files as they are there, committed or not. So `dots` refuses to change anything while the checkout is on another branch or has changes under `home/`, `bin/`, or `lib/`, and names them.
@@ -204,6 +204,14 @@ Making a change touches neither the home folder nor the files of the clone, and 
   - **Raising.** `dots addons` shows which have a newer version, and which project is archived or had no change for a year. Those ticked are raised here, which changes their lines in the lock file. `dots share` sends that, and `dots addons --back` takes the shared versions again.
 - **Node's version manager** loads on first use, which leaves a new shell at about 60 ms in place of 210. Node itself is on the path from the start, since the git hooks need it (D-DOT-019).
   - The default is read from nvm's own alias files, in `pieces/node.sh`, which zsh and bash both read.
+
+## The tests
+
+- **A case never shares anything with another.** `ready_machine` gives it a copy of a machine that a case before it set up, since most begin with the same one. The cases about setting up begin with `new_machine`, which is as empty as a new computer.
+- **More cases than cores run at once**, as long as a core is free, since most wait more than they work. The slowest start first, by the times in `.cache/test-times`.
+- **What measures time runs alone.** Such a case sets itself up beside the others, calls `alone`, and waits there for its turn.
+- **Wait for the screen, and not for a time.** `until_shows`, `until_true`, and `settled` go on as soon as they can. A fixed pause is only for showing that nothing happens.
+- **No program for each file.** The add-ons are thousands of files, so a helper hands them to one program together.
 
 ## The help
 

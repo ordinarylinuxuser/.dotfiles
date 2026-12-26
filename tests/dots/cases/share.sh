@@ -3,7 +3,7 @@
 
 # A machine that is set up, with a stand-in for gh that keeps what it was given
 sharing() { # the pieces
-    have_gitleaks; new_machine server; choose "$1"; quietly >/dev/null 2>&1; : > /tmp/gh
+    have_gitleaks; ready_machine server "$1"; : > /tmp/gh
     fake gh 'case "$1 $2" in "api "*) echo false ;; "pr view") exit 1 ;; "pr create") [ ! -e /tmp/gh-off ] || { echo "not signed in" >&2; exit 1; }; echo "$*" >> /tmp/gh; echo https://example.com/pull/1 ;; esac'
 }
 tmux_conf=.config/tmux/tmux.conf
@@ -76,7 +76,7 @@ case_share_with_more_to_do_here() { # a file that waits for the owner's yes is n
 }
 case_share_waits_for_github() { # not for ever, and what it says is what it knows
     sharing '"sessions"'; echo '# end of mine' >> ~/$tmux_conf; for row in 'exit 1=could not be asked' 'echo "OPEN "=not merged yet' 'echo "CLOSED "=it was closed'; do
-        fake gh 'case "$1 $2" in "api "*) echo true ;; "pr create") echo https://example.com/pull/1 ;; "pr view") '"${row%%=*}"' ;; esac'; again; LIST_ENV="DOTS_PLAIN=yes DOTS_WAIT=5" open_dots w 150 40 share; answer w 'Numbers to tick' 1; answer w 'Numbers to tick' ''; answer w 'What does it do' ''; answer w 'Go ahead?' y; until_shows w 'ended with'; says "$(said w)" "${row#*=}"; git -C $UP branch -q -D "$(branches)"
+        fake gh 'case "$1 $2" in "api "*) echo true ;; "pr create") echo https://example.com/pull/1 ;; "pr view") '"${row%%=*}"' ;; esac'; again; LIST_ENV="DOTS_PLAIN=yes DOTS_WAIT=2" open_dots w 150 40 share; answer w 'Numbers to tick' 1; answer w 'Numbers to tick' ''; answer w 'What does it do' ''; answer w 'Go ahead?' y; until_shows w 'ended with'; says "$(said w)" "${row#*=}"; git -C $UP branch -q -D "$(branches)"
     done
 }
 case_share_asks_github_the_right_thing() { # its questions, on answers as GitHub gives them

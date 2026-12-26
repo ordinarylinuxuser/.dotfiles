@@ -33,7 +33,7 @@ case_editor_on_a_bare_server() { # DOT-14.1: without a compiler and node no erro
     editor; most_programs cc gcc clang c++ g++ tree-sitter node npm cargo dotnet; export PATH=/most; echo 'a = 1' > a.toml; FILES="$PWD/a.toml"; for _ in 1 2; do out=$(in_the_editor open "$PWD/a.toml"); says "$out" 'messages: none'; says_not "$out" 'error:'; done
 }
 leader() { press "$1" Space; for key in "${@:2}"; do sleep 0.2; press "$1" "$key"; done; }
-type_into() { driver new-session -d -s "$1" -x 118 -y 30 env "PATH=$PATH" "${@:2}"; sleep 2; } # a window, and the editor with a file
+type_into() { driver new-session -d -s "$1" -x 118 -y 30 env "PATH=$PATH" "${@:2}"; settled "$1" 12; } # a window, and the editor with a file
 write_and_quit() { press "$1" Escape; sleep 0.2; types "$1" ':wq'; press "$1" Enter; until_true "! driver has-session -t $1 2>/dev/null"; }
 offered() { until_true '[ "$(screen w | grep -c something)" -ge 2 ]'; sleep 0.3; } # the list of words, beside the one in the file
 case_editor_typing() { # a word and Enter: a new line in prose, the word that is offered in code, and no error in either
@@ -71,12 +71,12 @@ case_editor_add_on_manager_is_the_locked_one() { # SEC-042: nothing of another v
     old=$(git -C /tmp/lazy rev-parse HEAD); echo 'error("the newest")' > /tmp/lazy/lua/lazy/init.lua; git -C /tmp/lazy commit -qam two; sed -i -E "s/(\"lazy.nvim\".*\"commit\": \")[0-9a-f]+/\1$old/" ~/.config/nvim/lazy-lock.json; nvim --headless +qa >/dev/null 2>&1; [ -e /tmp/ran ] || die "the locked one does not come"; [ "$(git -C ~/.local/share/nvim/lazy/lazy.nvim rev-parse HEAD)" = "$old" ] || die "not at its commit"
 }
 case_editor_half_fetched() { # a first start that was cut off: one sentence without a network, and no error
-    editor; for gone in LazyVim catppuccin; do rm -rf ~/.local/share/nvim/lazy/$gone; echo text > a.txt; type_into w nvim -n a.txt; until_shows w 'could not be downloaded'; out=$(screen w); says "$out" text; says_not "$out" 'Failed to'; driver kill-server; sleep 0.3; done
+    editor; for gone in LazyVim catppuccin; do rm -rf ~/.local/share/nvim/lazy/$gone; echo text > a.txt; type_into w nvim -n a.txt; until_shows w 'could not be downloaded'; out=$(screen w); says "$out" text; says_not "$out" 'Failed to'; again; done
 }
 git_that_waits() { mkdir -p /tmp/fake; printf '#!/bin/bash\ncase "$*" in *ls-remote*) sleep %s; exit 0 ;; esac\nexec /usr/bin/git "$@"\n' "$1" > /tmp/fake/git; chmod +x /tmp/fake/git; PATH=/tmp/fake:$PATH; }
 case_editor_on_a_network_that_says_nothing() { # PERF-046: it waits 5 seconds at the most, or until Ctrl-C, and leaves nothing
     editor; mv ~/.local/share/nvim/lazy/catppuccin /tmp/kept; echo text > a.txt; git_that_waits 61; start=$(date +%s); type_into w nvim -n a.txt; until_shows w 'could not be downloaded'; [ $(($(date +%s) - start)) -lt 9 ] || die "it waited"; says "$(screen w)" 'too slow'; [ -z "$(pgrep -fx 'sleep 61')" ] || die "it still runs"
-    again; type_into w nvim -n a.txt; press w C-c; until_shows w 'could not be downloaded'; says_not "$(screen w)" 'interrupted'
+    again; driver new-session -d -s w -x 118 -y 30 env "PATH=$PATH" nvim -n a.txt; sleep 1.5; press w C-c; until_shows w 'could not be downloaded'; says_not "$(screen w)" 'interrupted'
 }
 case_editor_fetched_on_a_slow_network() { # dots, which has no window, waits longer than a person
     editor; git_that_waits 6; rm -rf ~/.local/share/nvim/lazy/catppuccin; out=$(nvim --headless '+lua print("went on")' +qa 2>&1); says "$out" 'went on'; says_not "$out" 'too slow'

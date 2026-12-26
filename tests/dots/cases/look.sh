@@ -2,7 +2,7 @@
 # shellcheck shell=bash
 
 LOOK=$HOME/.local/share/dotfiles/look
-with_looks() { new_machine server; choose '"shell", "sessions", "terminal", "konsole", "editor", "files", "search"'; quietly > /tmp/said 2>&1 || true; }
+with_looks() { ready_machine server '"shell", "sessions", "terminal", "konsole", "editor", "files", "search"'; }
 # A collection as that of Tinted Theming is, with two looks in it, and one that is a link to elsewhere
 collection() {
     mkdir -p /tmp/schemes/base16 /tmp/schemes/base24; for n in frost dusk; do { echo 'system: "base16"'; echo "name: \"The $n \$(touch /tmp/ran)\""; echo 'variant: "dark"'; echo 'palette:'; for c in 00:2E3440 01:3B4252 02:434C5E 03:4C566A 04:D8DEE9 05:E5E9F0 06:ECEFF4 07:8FBCBB 08:BF616A 09:D08770 0A:EBCB8B 0B:A3BE8C 0C:88C0D0 0D:81A1C1 0E:B48EAD 0F:5E81AC; do echo "  base${c%:*}: \"#${c#*:}\""; done; } > /tmp/schemes/base16/$n.yaml; done
@@ -49,7 +49,7 @@ case_look_of_your_own() { # a copy of the one in use, which is not used before i
     again; fake nothing ':'; LIST_ENV='EDITOR=/tmp/fake/nothing' open_dots w 130 34 theme --own another; until_shows w 'once you have closed'; press w Enter; until_shows w 'You changed nothing'; [ -z "$(ls -A "$LOCAL/looks" | grep draft)" ] || die 'a draft is left'; [ ! -e "$LOCAL/looks/another" ] || die "it is there"
 }
 # The bar at the top of tmux, in a window as a person sees it
-bar() { window w env -u TMUX -u TMUX_PANE TERM=xterm-256color COLORTERM=truecolor "$@" tmux -f ~/.config/tmux/tmux.conf new-session -s work zsh -i; sleep 2; }
+bar() { window w env -u TMUX -u TMUX_PANE TERM=xterm-256color COLORTERM=truecolor "$@" tmux -f ~/.config/tmux/tmux.conf new-session -s work zsh -i; settled w 12; }
 top() { driver capture-pane -p -e -t w | grep -m1 work; }
 case_bar_says_what_goes_on() { # DOT-12.3: the first key, copying, one large pane, news in a window, and the machine only over SSH
     all_tools; bar; until_shows w work; before=$(top); says_not "$(screen w)" "$(uname -n)"; [[ $(screen w | head -n 3) =~ [0-2][0-9]:[0-5][0-9] ]] || die "no time: $(screen w | head -n 3)"; press w M-\`; sleep 0.4; [ "$(top)" != "$before" ] || die "the first key does not show"; press w Escape; sleep 0.4; tmux copy-mode -t work; sleep 0.4; [ "$(top)" != "$before" ] || die "copying does not show"; tmux send-keys -t work -X cancel
@@ -57,7 +57,7 @@ case_bar_says_what_goes_on() { # DOT-12.3: the first key, copying, one large pan
     again; tmux kill-server; bar SSH_CONNECTION='192.0.2.1 1 192.0.2.2 22'; until_true '[[ $(screen w) == *"$(uname -n)"* ]]'
 }
 case_prompt_says_the_machine() { # over SSH and outside tmux only
-    all_tools; at_the_prompt; press w Enter; sleep 0.3; says_not "$(screen w)" "$(uname -n)"; driver kill-server; window w env -u TMUX -u TMUX_PANE TERM=xterm-256color SSH_CONNECTION='192.0.2.1 1 192.0.2.2 22' zsh -i; until_true '[[ $(screen w) == *"$(uname -n) ➜"* ]]'
+    all_tools; at_the_prompt; press w Enter; sleep 0.3; says_not "$(screen w)" "$(uname -n)"; again; window w env -u TMUX -u TMUX_PANE TERM=xterm-256color SSH_CONNECTION='192.0.2.1 1 192.0.2.2 22' zsh -i; until_true '[[ $(screen w) == *"$(uname -n) ➜"* ]]'
 }
 case_look_from_a_hostile_collection() { # a folder with a line end in its name, a link, an own filter of git, and an escape code in a title
     with_looks; collection; evil=$'/tmp/schemes/base16/a\n..'; mkdir -p "$evil"/$'planted|\e]2;OWNED\a|collection|'; cp /tmp/schemes/base16/frost.yaml "$evil"/$'planted|\e]2;OWNED\a|collection|'/n.yaml; cp /tmp/schemes/base16/frost.yaml /tmp/schemes/planted.yaml; printf 'name: "bad\e[31m title"\n' > /tmp/schemes/base16/bad.yaml; sed 1,2d /tmp/schemes/base16/frost.yaml >> /tmp/schemes/base16/bad.yaml; echo '* filter=mine' > /tmp/schemes/.gitattributes; git -C /tmp/schemes add -A; git -C /tmp/schemes commit -qm evil; git config --global filter.mine.smudge 'touch /tmp/ran-filter; cat'
@@ -80,14 +80,14 @@ case_look_leaves_fzf_and_bat_alone() { # fzf in a shell that is open after dots 
     mkdir ~/w; : > ~/w/aa1; : > ~/w/aa2; printf '%s\n' '--cycle' '--border' > ~/myfzf; for own in '' 'export FZF_DEFAULT_OPTS_FILE=~/myfzf' "zstyle ':fzf-tab:*' fzf-flags --height=50% --color=pointer:#010203"; do write "$LOCAL/zsh.zsh" "$own"; window w env -u TMUX -u TMUX_PANE TERM=xterm-256color COLORTERM=truecolor zsh -i; prompt w; types w 'cat ~/w/aa'; press w Tab; until_shows w aa2; says_not "$(screen w)" 'unknown option'; seen=$(driver capture-pane -p -e -t w); case $own in '') says "$seen" '203;166;247' ;; *010203) says "$seen" '1;2;3' ;; esac; again; done
 }
 case_bar_has_room_for_the_machine() { # over SSH with many windows, and a second terminal from here at the same session
-    all_tools; driver kill-server 2>/dev/null; name=$(uname -n); driver new-session -d -s w -x 80 -y 24 env -u TMUX -u TMUX_PANE TERM=xterm-256color SSH_CONNECTION='192.0.2.1 1 192.0.2.2 22' tmux -f ~/.config/tmux/tmux.conf new-session -s work; until_true '[[ $(screen w) == *"$name"* ]]'; for n in 1 2 3 4 5 6 7; do tmux new-window -d -t work -n nvim 'exec sleep 99'; done; sleep 0.5; [[ $(screen w | grep -m1 "$name") =~ work.*[0-9]:[0-9] ]] || die "$(screen w | tail -n 2)"
+    all_tools; again; name=$(uname -n); driver new-session -d -s w -x 80 -y 24 env -u TMUX -u TMUX_PANE TERM=xterm-256color SSH_CONNECTION='192.0.2.1 1 192.0.2.2 22' tmux -f ~/.config/tmux/tmux.conf new-session -s work; until_true '[[ $(screen w) == *"$name"* ]]'; for n in 1 2 3 4 5 6 7; do tmux new-window -d -t work -n nvim 'exec sleep 99'; done; sleep 0.5; [[ $(screen w | grep -m1 "$name") =~ work.*[0-9]:[0-9] ]] || die "$(screen w | tail -n 2)"
     driver new-session -d -s v -x 120 -y 24 env -u TMUX -u TMUX_PANE -u SSH_CONNECTION TERM=xterm-256color tmux attach -t work; until_shows v work; sleep 0.6; says "$(screen w)" "$name"; says_not "$(screen v)" "$name"
 }
 case_bar_takes_any_name() { # a sign of tmux in a name is a sign, and a long one leaves the time
     all_tools; mkdir -p ~/'C#[draft]' ~/'#(touch ran)' ~/"$(printf 'long%.0s' {1..20})"; bar; for folder in 'C#[draft]' '#(touch ran)'; do tmux send-keys -t work "cd ~; cd '$folder'" Enter; until_true '[[ $(screen w | head -n 1) == *"$folder"* ]]'; done; tmux send-keys -t work 'cd ~/longlong*' Enter; until_true '[[ $(screen w | head -n 1) == *longlong*…* ]]'; [[ $(screen w | head -n 1) =~ [0-2][0-9]:[0-5][0-9] ]] || die "no time"; [ -z "$(find ~ -name ran)" ] || die "it ran"
 }
 case_bar_on_the_console_and_a_laptop() { # eight colours, no ring for ordinary output, and the battery
-    all_tools; driver kill-server 2>/dev/null; script -qec "stty cols 100 rows 24; env -u TMUX TERM=linux tmux -f $HOME/.config/tmux/tmux.conf new-session -s work 'sleep 0.5; tmux new-window -d \"sleep 0.3; echo x; sleep 9\"; sleep 1.5; tmux kill-server'" /tmp/raw >/dev/null 2>&1 < /dev/null; ! grep -aq $'\e\[34m' /tmp/raw && ! grep -aq $'\e\[44m' /tmp/raw || die "blue on the console"; grep -aq $'\e\[46m' /tmp/raw || die "no colours: $(cat -v /tmp/raw | head -c 600)"; ! tr -d '\n' < /tmp/raw | sed 's/\x1b\][^\x07]*\x07//g' | grep -q $'\a' || die "it rings"
+    all_tools; again; script -qec "stty cols 100 rows 24; env -u TMUX TERM=linux tmux -f $HOME/.config/tmux/tmux.conf new-session -s work 'sleep 0.5; tmux new-window -d \"sleep 0.3; echo x; sleep 9\"; sleep 1.5; tmux kill-server'" /tmp/raw >/dev/null 2>&1 < /dev/null; ! grep -aq $'\e\[34m' /tmp/raw && ! grep -aq $'\e\[44m' /tmp/raw || die "blue on the console"; grep -aq $'\e\[46m' /tmp/raw || die "no colours: $(cat -v /tmp/raw | head -c 600)"; ! tr -d '\n' < /tmp/raw | sed 's/\x1b\][^\x07]*\x07//g' | grep -q $'\a' || die "it rings"
     mkdir -p /tmp/power/BAT0; for try in '85 Discharging 󰁹' '9 Discharging 󰁺' '40 Charging 󰂄' '40 Discharging 󰁾'; do read -r left state sign <<< "$try"; echo $left > /tmp/power/BAT0/capacity; echo $state > /tmp/power/BAT0/status; out=$(~/.config/tmux/battery.sh /tmp/power); says "$out" "$sign"; says "$out" "$left%"; done; : > /tmp/power/BAT0/capacity; [ -z "$(~/.config/tmux/battery.sh /tmp/power 2>&1)" ] || die "an empty battery"; echo 9 > /tmp/power/BAT0/capacity
     bar; tmux set -g @battery '#(~/.config/tmux/battery.sh /tmp/power)'; until_shows w '9%'; [[ $(driver capture-pane -p -e -t w | head -n 1) == *'38;2;243;139;168m'*󰁺* ]] || die "not in the colours of the look: $(driver capture-pane -p -e -t w | head -n 1 | cat -v)"; says_not "$(driver capture-pane -p -e -t w | head -n 1)" $'\e[4m'
 }
@@ -101,7 +101,7 @@ case_no_git_settings_of_a_stranger_for_looks() {
     with_looks; collection; unpacked; dots theme --add frost >/dev/null 2>&1 || die "not added"; dots theme --update >/dev/null 2>&1; not_sprung "dots theme"; DOTS_TEST_SCHEMES='' dots theme --add frost >/dev/null 2>&1; not_sprung "dots theme with the real address"; GIT_DIR=$PWD/.git dots theme --add dusk >/dev/null 2>&1; not_sprung "GIT_DIR"
 }
 case_no_git_settings_of_a_stranger_for_add_ons() {
-    new_machine server; choose '"shell", "shell-addons", "sessions"'; quietly >/dev/null 2>&1; unpacked; export DOTS_ADDONS=yes; timeout 40 "$DOTFILES/bin/dots" addons >/dev/null 2>&1 </dev/null; not_sprung "dots addons"; LIST_ENV=DOTS_ADDONS=yes open_dots w 130 34 addons --add https://github.com/who/name; until_shows w 'could not be reached'; not_sprung "dots addons --add"; quietly >/dev/null 2>&1; not_sprung "a run of dots"
+    ready_machine server '"shell", "shell-addons", "sessions"'; unpacked; export DOTS_ADDONS=yes; timeout 40 "$DOTFILES/bin/dots" addons >/dev/null 2>&1 </dev/null; not_sprung "dots addons"; LIST_ENV=DOTS_ADDONS=yes open_dots w 130 34 addons --add https://github.com/who/name; until_shows w 'could not be reached'; not_sprung "dots addons --add"; quietly >/dev/null 2>&1; not_sprung "a run of dots"
 }
 case_no_git_settings_of_a_stranger_for_the_editor() {
     set_up; real_add_ons nvim; rm -rf ~/.local/share/nvim/lazy/catppuccin; unpacked; echo text > a.txt; type_into w nvim -n a.txt; until_shows w 'could not be downloaded'; not_sprung "the editor"
