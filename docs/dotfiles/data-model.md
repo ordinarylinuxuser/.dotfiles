@@ -21,6 +21,9 @@ What the setup keeps on each machine, and what removes it. There is no database:
 | A note of a run that is not done yet, for set-up, restore, and remove. That of a restore names its files | `~/.local/state/dotfiles/unfinished-*` | The script, just before its first change | The script, when that run is done |
 | The file that a restore is at: its path, how the old one looked, and whether that is saved | `~/.local/state/dotfiles/restoring` | A restore, before it swaps the file | The restore, once that file is done, or the next run |
 | A lock file of add-ons that changed here and in an update: as it is here, and as it will be | `~/.local/state/dotfiles/merging/` | An update, before the clone moves | The update, once the file is written |
+| The look in use, filled in for each program | `~/.local/share/dotfiles/look/`, `~/.config/superfile/theme/dots.toml`, and `~/.local/share/konsole/Dots.colorscheme` | A run, and `dots theme` | The setup is removed, or for the last two their piece is off |
+| The look this machine picked, and those added here or made by the owner | `~/.config/dotfiles/local/look` and `looks/` in there | `dots theme` | The owner deletes them, or picks the shared look, which takes the pick away |
+| A look of the owner's that is not done yet | `~/.config/dotfiles/local/looks/.<name>.draft` | `dots theme --own` | The look is used, or the owner deletes it |
 | How a local file was, when `dots local` could not put it back | `~/.local/state/dotfiles/<name>.before` | `dots local` | The owner deletes it |
 | A mark for each start of zsh that is not done yet | `~/.local/state/dotfiles/shell-starts/` | zsh | The first start that gets to its end |
 | The two versions the clone is moving between | `~/.local/state/dotfiles/moving` | An update | The update, once the clone has moved |

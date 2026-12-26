@@ -6,7 +6,7 @@ return {
     name = "catppuccin",
     lazy = false,
     priority = 1000,
-    opts = { flavour = "mocha", transparent_background = true, float = { transparent = true }, dim_inactive = { enabled = false } },
+    opts = require("config.look").opts,
   },
   {
     "nvim-lualine/lualine.nvim",

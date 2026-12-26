@@ -14,8 +14,7 @@ add_addon() { # its address, and the pieces that are on
     printf '%s %s\n' "$name" "$url" > "$WORK/projects" || no_room
     ask_github_about < "$WORK/projects" > "$WORK/facts" 2>/dev/null
     read -r _ commit day archived < "$WORK/facts"
-    [ -n "${commit:-}" ] || commit=$(over_https timeout --foreground 15 git ls-remote -- "$url" HEAD 2>/dev/null)
-    commit=${commit%%[[:space:]]*}
+    [ -n "${commit:-}" ] || commit=$(newest_commit "$url")
     [[ $commit =~ ^[0-9a-f]{40}$ ]] || fail "$url could not be reached, or there is no project there, so nothing was changed"
     stoppable fetch_commit "$looked" "$url" "$commit" look || fail "$url could not be fetched, so nothing was changed"
     which_kind "$looked" "$@"

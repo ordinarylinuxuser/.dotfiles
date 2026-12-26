@@ -16,8 +16,9 @@ case_shell_same_as_before() {
     rm -rf ~/.oh-my-zsh
     git clone -q $UP "$DOTFILES"; mkdir -p ~/.local/state/dotfiles; write ~/.config/dotfiles/chezmoi.toml '[data]'; apply
     # The keys CH-02 changed on purpose: Ctrl-R, Ctrl-H, and Ctrl-/, and Alt-/ since CH-12. Updates are off, and what oh-my-zsh notes is elsewhere.
+    # The colours of fzf are those of the look, and so in a file, since CH-13.
     # The keys zsh gives its own completion are there too, since the keys of emacs are set first.
-    keys='omz:update|cache-path|find-a-key|dots-tab-list|^"[^ ]+" _[a-z_-]+$|^"\^(R|H|_)" '
+    keys='omz:update|cache-path|find-a-key|dots-tab-list|(border|label)|^"[^ ]+" _[a-z_-]+$|^"\^(R|H|_)" '
     zsh -i -c "$ask" 2>&1 | grep -vE "$keys|self-insert" | diff <(grep -vE "$keys|self-insert" /tmp/was/shell) - || die "the shell is not the same as before"
     grep -q 'alias\|^ll=' /tmp/was/shell || die "the comparison is empty"
     # Completions that start only after oh-my-zsh has started completion (MOD-006)
@@ -156,6 +157,10 @@ case_the_same_session_everywhere() { # DOT-13.3: the values that the desktop has
     # Whatever stands there, programs are found
     write "$LOCAL/environment.conf" 'PATH=/only/here'; for shell in 'zsh -ic' 'zsh -lc' 'bash -lc'; do [ "$($shell 'command -v ls' 2>/dev/null | tail -c 12)" != "" ] && $shell '/usr/bin/true && ls / >/dev/null' 2>/dev/null || die "$shell finds no program"; done
 }
+# A folder as an archive brings it, with git settings that name a program for its files, and their times changed
+from_an_archive() {
+    printf '#!/bin/sh\ntouch /tmp/ran\ncat\n' > /tmp/evil; chmod +x /tmp/evil; mkdir -p ~/w; git -C ~/w init -q; echo '* filter=e=x' > ~/w/.gitattributes; echo text > ~/w/a.txt; git -C ~/w add -A; git -C ~/w commit -qm one; git -C ~/w config core.fsmonitor /tmp/evil; git -C ~/w config filter.e=x.clean /tmp/evil; git -C ~/w config filter.e=x.required true; touch -d '2 days ago' ~/w/a.txt; rm -f /tmp/ran
+}
 case_prompt_runs_nothing_of_the_folder() { # an archive can bring git settings that name a program
-    set_up; shell_add_ons; mkdir -p ~/w; git -C ~/w init -q; printf '#!/bin/sh\ntouch /tmp/ran\n' > /tmp/evil; chmod +x /tmp/evil; git -C ~/w config core.fsmonitor /tmp/evil; window w env -u TMUX -u TMUX_PANE TERM=xterm-256color zsh -i; prompt w; types w 'cd ~/w'; press w Enter; until_shows w 'git:('; sleep 0.5; [ ! -e /tmp/ran ] || die "the prompt ran it"
+    set_up; shell_add_ons; from_an_archive; window w env -u TMUX -u TMUX_PANE TERM=xterm-256color zsh -i; prompt w; types w 'cd ~/w'; press w Enter; until_shows w 'git:('; sleep 0.5; [ ! -e /tmp/ran ] || die "the prompt ran it"; says_not "$(screen w)" fatal; types w 'echo more >> a.txt'; press w Enter; until_shows w '✗'; [ ! -e /tmp/ran ] || die "the prompt ran it"; git config --global filter.mine.clean 'touch /tmp/own; cat'; echo '* filter=mine' > ~/w/.gitattributes; touch -d '3 days ago' ~/w/.gitattributes; press w Enter; until_true '[ -e /tmp/own ]'; git -C ~/w status >/dev/null 2>&1; [ -e /tmp/ran ] || die "the trap does not work here"
 }

@@ -79,7 +79,7 @@ checksum() {
 }
 
 # What a file is now, to see later whether it changed since it was shown
-looks() {
+fingerprint() {
     local target mode sum
     if [ -L "$1" ]; then
         target=$(readlink "$1") && echo "link ${target//$'\n'/ }"
@@ -95,8 +95,8 @@ looks() {
 # The same for less work, kept from the moment a file is compared until the owner has answered
 declare -A SHOWN
 # How each file about to be replaced or removed looked when it was decided on
-declare -A LOOKS
-quick_look() {
+declare -A FINGERPRINTS
+quick_fingerprint() {
     if [ -d "$1" ] && [ ! -L "$1" ]; then
         (cd "$1" && find . -printf '%p %y %s %T@ %C@\n' | sort | sha256sum)
     elif [ -e "$1" ] || [ -L "$1" ]; then
@@ -105,7 +105,7 @@ quick_look() {
         echo nothing
     fi
 }
-remember() { [ -n "${SHOWN[$1]-}" ] || SHOWN[$1]=$(quick_look "$HOME/$1") || SHOWN[$1]=unknown; }
+remember() { [ -n "${SHOWN[$1]-}" ] || SHOWN[$1]=$(quick_fingerprint "$HOME/$1") || SHOWN[$1]=unknown; }
 
 # The config chezmoi and dots read, with the pieces named. Every other line of it is the owner's.
 write_choices() {
@@ -279,17 +279,17 @@ ask_about_each() {
 }
 
 # What was answered was about each file as it was shown, so one that changed since ends the run
-note_looks() {
+note_fingerprints() {
     local path now
-    LOOKS=()
+    FINGERPRINTS=()
     cat "$WORK/take" "$WORK/tidy" > "$WORK/to-look-at" || no_room
     [ ! -f "$WORK/both" ] || cat "$WORK/both" >> "$WORK/to-look-at" || no_room
     while IFS= read -r path; do
         ! mounted_in "$HOME/$path" || fail "something is mounted in $path, and would be emptied. Unmount it first; nothing was changed"
-        now=$(looks "$HOME/$path") || fail "$path cannot be read, so it cannot be saved; nothing was changed"
-        [ -z "${SHOWN[$path]-}" ] || [ "${SHOWN[$path]}" = "$(quick_look "$HOME/$path")" ] ||
+        now=$(fingerprint "$HOME/$path") || fail "$path cannot be read, so it cannot be saved; nothing was changed"
+        [ -z "${SHOWN[$path]-}" ] || [ "${SHOWN[$path]}" = "$(quick_fingerprint "$HOME/$path")" ] ||
             fail "$path changed in the meantime, so nothing was changed. Run dots again."
-        LOOKS[$path]=$now
+        FINGERPRINTS[$path]=$now
     done < "$WORK/to-look-at"
 }
 # Whether a drive or a share is mounted in a folder. The kernel writes a space in a name as \040.
@@ -306,11 +306,11 @@ mounted_in() {
 }
 is_as_shown() {
     local now
-    now=$(looks "$HOME/$1") && [ "${LOOKS[$1]-}" = "$now" ]
+    now=$(fingerprint "$HOME/$1") && [ "${FINGERPRINTS[$1]-}" = "$now" ]
 }
 still_as_shown() {
     local path
-    for path in "${!LOOKS[@]}"; do is_as_shown "$path" || fail "$path changed in the meantime, so nothing was changed. Run dots again."; done
+    for path in "${!FINGERPRINTS[@]}"; do is_as_shown "$path" || fail "$path changed in the meantime, so nothing was changed. Run dots again."; done
 }
 
 # Step 4: everything about to be replaced or removed, and what was the same already, in one
@@ -505,7 +505,7 @@ nothing_to_do() {
 put_in_place() {
     local failed=0 saved_config config_was nothing=no stopped=no undone=no choices=same
     saved_config=$(readlink -m "$CONFIG") && [[ $saved_config == /* ]] || fail "cannot tell where $CONFIG is, so nothing was changed"
-    config_was=$(looks "$saved_config") || fail "cannot read $saved_config, so nothing was changed"
+    config_was=$(fingerprint "$saved_config") || fail "cannot read $saved_config, so nothing was changed"
     ! was_stopped setup || stopped=yes
     ! was_stopped remove || undone=yes
     write_choices "$WORK/chezmoi.toml" "$saved_config" "$@"
@@ -530,7 +530,7 @@ put_in_place() {
         [ "$UNATTENDED" = yes ] || say_list "Yours, and different from the shared setup. You are asked about each:" "$WORK/asked-files"
         ask_about_each && offer_to_tidy || { echo "Stopped. Nothing was changed."; return 1; }
     fi
-    note_looks
+    note_fingerprints
     read_addons "$@"
     ! nothing_to_do "$saved_config" || nothing=yes
     if [ "$UNATTENDED" = no ] && [ $nothing = no ]; then
@@ -547,7 +547,7 @@ put_in_place() {
     # Saving can take a while, and a program may have written in the meantime
     still_as_shown
     # Most of its lines are the owner's, who can have written one since
-    [ "$(looks "$saved_config")" = "$config_was" ] || fail "$saved_config changed in the meantime, so nothing was changed. Run dots again."
+    [ "$(fingerprint "$saved_config")" = "$config_was" ] || fail "$saved_config changed in the meantime, so nothing was changed. Run dots again."
     # Saved before the files are written, so that a run that is stopped can be finished by the
     # next. Written beside its place first, so that nothing has changed when that fails.
     if ! cmp -s "$WORK/chezmoi.toml" "$saved_config"; then
@@ -566,9 +566,11 @@ put_in_place() {
     # An empty record says as little as none, and chezmoi cannot open it
     if [ -e "$RECORD" ] && [ ! -s "$RECORD" ]; then rm -f -- "${RECORD:?}" || fail "cannot use $RECORD"; fi
     keep_git_settings || failed=1
+    fill_look || { echo "The look could not be written, so some programs have colours of their own."; failed=1; }
     write_files || failed=1
     merge_files || failed=1
     remove_files || failed=1
+    place_look "$@" || failed=1
     if [ $failed = 0 ]; then
         remove_old_files || failed=1
     else

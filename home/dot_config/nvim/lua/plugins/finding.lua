@@ -13,7 +13,7 @@ return {
       dashboard = { enabled = false },
       scroll = { enabled = false },
       indent = { indent = { char = "╎" }, scope = { char = "╎" } },
-      picker = { sources = { files = { hidden = true, follow = true }, grep = { hidden = true }, explorer = { hidden = true, layout = { layout = { width = 40 } } } } },
+      picker = { sources = { files = { hidden = true, follow = true }, grep = { hidden = true }, explorer = { config = function(opts) require("config.git").guard_the_files_beside() return require("snacks.picker.source.explorer").setup(opts) end, hidden = true, layout = { layout = { width = 40 } } } } },
       lazygit = { win = { width = 0.9, height = 0.9 } },
       styles = { notification = { wo = { wrap = true } } }, -- or its end, such as a command, is cut off
     },

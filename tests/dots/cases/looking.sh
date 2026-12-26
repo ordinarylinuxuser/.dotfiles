@@ -57,8 +57,8 @@ case_diff_shows_modes_and_links() {
 
 # One file that cannot be compared does not hide the others
 case_in_the_way() {
-    set_up; rm -r ~/.config/superfile/theme; echo x > ~/.config/superfile/theme; echo mine >> ~/.zshrc
-    out=$(dots status 2>&1) || die "status failed: $out"; says "$out" $'In the way of a folder of the shared setup:\n  .config/superfile/theme\n'; says "$out" $'Changed here:\n  .zshrc'; says_not "$out" 'Cannot be read'
+    set_up; rm -r ~/.config/alacritty; echo x > ~/.config/alacritty; echo mine >> ~/.zshrc
+    out=$(dots status 2>&1) || die "status failed: $out"; says "$out" $'In the way of a folder of the shared setup:\n  .config/alacritty\n'; says "$out" $'Changed here:\n  .zshrc'; says_not "$out" 'Cannot be read'
     says "$(dots diff)" '- mine'
     chmod 000 ~/.config/zsh/pieces/aliases.zsh; out=$(dots status 2>&1) || die "status failed: $out"; says "$out" $'Cannot be read, so not compared:\n  .config/zsh/pieces/aliases.zsh\n'; says "$out" $'Changed here:\n  .zshrc'
 }

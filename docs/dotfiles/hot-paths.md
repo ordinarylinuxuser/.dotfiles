@@ -17,6 +17,8 @@ What the person waits for, and the most it may take on the computer the product 
 | The editor shows a file | 200 ms, and 100 ms without a language of its own | By hand, in tmux, with `nvim --startuptime` |
 | The list of keys shows | 2 s, with every tool and its add-ons | `case_the_keys_are_quick` in `tests/dots/cases/quick.sh`, and `case_the_drawn_keys_are_quick` with icons and over the file manager |
 | The list of Tab shows | 1 s, with 1,500 files in the folder | `case_tab_is_quick_in_a_large_folder` in `tests/dots/cases/icons.sh` |
+| The list of `dots theme --add` shows, network aside | 2 s, with 600 looks | `case_the_looks_are_quick` in `tests/dots/cases/quick.sh` |
+| A look is drawn beside the list, at each move | 300 ms | The same case |
 | `dots list` answers | 2 s, with 1,000 names in `~/.config` | `case_the_catalogue_is_quick` in `tests/dots/cases/quick.sh` |
 | What was there before is looked up at the end of a run | 5 s, with 100 saved copies | `case_the_way_back_is_quick` in `tests/dots/cases/pieces.sh` |
 
@@ -32,6 +34,7 @@ Each kind of data that grows with use, how much a typical person has, and the mo
 | Add-ons of the shell, tmux, and the editor, each looked at by `dots status` and `dots check` | 42 | 100 |
 | Shortcut files of KDE's programs, read by `dots keys` and `dots check` | About 10 | 100 |
 | Files in a folder, listed by Tab | About 50 | 1,500, and past 2,000 the list has no icons |
+| Looks on a machine, and in the collection | 5, and 550 | 50, and 1,000 |
 | Files of one new piece, in `dots add` | 1 to 5 | 60, and 1 MB |
 | Installed packages, listed once by `dots status` and `dots` | 1,500 | 2,000 |
 | Dated backups of replaced files | A few a month, about 100 KB each | Hundreds, and one can hold a whole folder; none is deleted by itself |
@@ -54,6 +57,8 @@ Each path that runs often, on a lot of data, or while the person waits. Files ar
 | `dots share` | `lib/dots/share.sh`, `tools/private-check` | When the owner shares a change | Every managed file once, and the parts of those that differ | `dots share` shows the parts | `PERF-LOOP` |
 | `dots list` | `lib/dots/catalogue.sh` | When the owner asks | Each piece, and each name in the home folder | `dots list` answers | `PERF-LOOP` |
 | `dots keys` | `lib/dots/keys.sh`, `lib/dots/keys/**` | Many times a day | About 700 keys, from five programs | The list of keys shows | `PERF-LOOP` |
+| `dots theme` | `lib/dots/look.sh`, `lib/dots/look/**`, `lib/dots/looks/**` | When the owner asks, and its preview at each move | Each look here, or each of the collection | The list of `dots theme --add` shows | `PERF-LOOP` |
+| The bar of tmux | `home/dot_config/tmux/bar.conf`, `home/dot_config/tmux/executable_battery.sh` | Every 30 seconds for each terminal, and up to once a second while something changes | The script of tmux-continuum, about 20 ms, and on a laptop the battery | None set | `PERF-LOOP` |
 | `dots add` | `lib/dots/add.sh` | When the owner adds a piece | The files of one new piece | None set | `PERF-LOOP` |
 | `dots addons` | `lib/dots/raise.sh`, `lib/dots/addons.sh`, `lib/dots/behind.lua` | When the owner asks | Each add-on, and its project on the network | None set | `PERF-LOOP` |
 | The editor opens a file | `home/dot_config/nvim/**` | Many times a day | The add-ons, and the program of the file's language | The editor shows a file | `PERF-START` |

@@ -27,9 +27,7 @@ None.
 
 ## CH-13: One look everywhere
 
-| ID | Question | Needs | From | Story | Raised |
-| --- | --- | --- | --- | --- | --- |
-| Q-002 | Which one theme do the terminal tools share: Catppuccin, Rose Pine, or Alacritty's own colours? | owner | developer | DOT-12 | 2026-12-25 |
+None.
 
 ## CH-03: Set-up menu with a preview
 
