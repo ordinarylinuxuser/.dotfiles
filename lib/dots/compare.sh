@@ -102,6 +102,10 @@ checkout_of() {
     return 1
 }
 
+# A file that the setup only makes when there is none is the owner's from that moment. Named here,
+# and not looked up, so that it also holds once the piece itself is gone.
+made_once() { [[ $1 == .config/dotfiles/* || $1 == .gitconfig ]]; }
+
 # One line for each file that differs: its kind, a tab, and its path in the home folder
 differences() {
     local line real code path target folder
@@ -111,6 +115,9 @@ differences() {
     while IFS= read -r path; do differs unread || return 1; done < "$WORK/unread"
     while IFS= read -r line && IFS= read -r real <&3; do
         code=${line:0:2} path=${line:3}
+        # Also when it is a link. Only the mode of a local settings file is told, since no one else
+        # may read those
+        if made_once "$path" && { [ -L "$HOME/$path" ] || { [ "$path" = .gitconfig ] && [ -e "$HOME/$path" ]; }; }; then continue; fi
         if [ -n "${LINKS[$path]-}" ]; then
             # Two links that lead to the same place are the same, however each is written
             if [ "$code" != ' A' ] && target=$(cm cat "$HOME/$path") && [ -n "$target" ]; then
@@ -194,8 +201,7 @@ leftovers() {
     while IFS= read -r path; do wanted[$path]=1; done < "$WORK/managed"
     for path in "${!RECORDED[@]}"; do
         path=${path#"$HOME"/}
-        # A local settings file is the owner's from the moment it is made
-        if [[ $path == .config/dotfiles/* ]] || [ -n "${wanted[$path]-}" ]; then continue; fi
+        if made_once "$path" || [ -n "${wanted[$path]-}" ]; then continue; fi
         if [ -e "$HOME/$path" ] || [ -L "$HOME/$path" ]; then echo "$path"; fi
     done | sort
 }

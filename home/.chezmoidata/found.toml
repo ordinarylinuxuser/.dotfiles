@@ -1,0 +1,40 @@
+# Config that a machine can have and no piece does, for dots list. It looks for these by name.
+
+# Worth a piece, with what each is. The others are only counted, since programs keep most of
+# what is in ~/.config for themselves.
+[found]
+".config/btop" = "btop, the system monitor"
+".config/htop" = "htop, the process list"
+".config/bat" = "bat, which shows files in colour"
+".config/lazygit" = "lazygit: its keys and look"
+".config/yazi" = "yazi, a file manager"
+".config/starship.toml" = "starship, a shell prompt"
+".config/kitty" = "The kitty terminal"
+".config/ghostty" = "The Ghostty terminal"
+".config/hypr" = "The Hyprland desktop"
+".config/sway" = "The Sway desktop"
+".config/fontconfig" = "Fonts of the desktop"
+".config/mpv" = "mpv, the video player"
+".config/yakuakerc" = "Yakuake: size, and its profile"
+".config/kglobalshortcutsrc" = "KDE's shortcuts"
+".config/systemd/user" = "Your own services"
+".vimrc" = "Vim"
+".inputrc" = "Keys for typing in bash and others"
+
+# Never listed and never made into a piece: they hold keys, sign-ins, or what was typed and
+# opened, or are for one machine
+[found_never]
+names = [
+    ".ssh", ".gnupg", ".pki", ".password-store", ".dotfiles-private", ".config/dotfiles", ".local/share/kwalletd", ".local/share/keyrings", ".config/kwalletrc",
+    ".aws", ".azure", ".kube", ".docker", ".terraform.d", ".s3cfg", ".boto", ".config/gcloud", ".config/doctl", ".config/hcloud", ".config/containers/auth.json",
+    ".netrc", ".authinfo", ".authinfo.gpg", ".curlrc", ".wgetrc", ".fetchmailrc", ".msmtprc", ".config/msmtp", ".mbsyncrc", ".smbcredentials", ".rhosts", ".config/remmina",
+    ".my.cnf", ".pgpass", ".mongorc.js", ".git-credentials", ".config/gh", ".config/glab-cli", ".config/hub", ".config/github-copilot", ".config/bitwarden",
+    ".npmrc", ".yarnrc.yml", ".pypirc", ".cargo", ".gem", ".m2", ".gradle", ".nuget", ".config/composer", ".config/nix", ".vault-token", ".config/sops", ".config/op", ".config/rclone",
+    ".claude", ".claude.json", ".config/fish/fish_variables", ".viminfo", ".lesshst", ".wget-hsts", ".config/kdeconnect", ".config/syncthing", ".config/pulse",
+    ".mozilla", ".thunderbird", ".config/chromium", ".config/google-chrome", ".config/bravesoftware", ".config/evolution", ".config/neomutt", ".muttrc", ".config/aerc", ".config/himalaya", ".config/vdirsyncer",
+    ".config/filezilla", ".filezilla", ".config/freerdp", ".anydesk", ".config/anydesk", ".config/rustdesk", ".config/sunshine", ".config/obs-studio", ".config/transmission", ".config/transmission-daemon",
+    ".config/qbittorrent", ".config/deluge", ".config/hexchat", ".config/weechat", ".weechat", ".irssi", ".config/discord", ".config/slack", ".config/spotify", ".config/nextcloud", ".local/share/dbeaverdata", ".local/share/atuin",
+    ".terraformrc", ".xauthority", ".iceauthority", ".z", ".bitcoin", ".config/yubico", ".config/1password", ".config/signal", ".config/keepassxc", ".config/gtk-3.0/bookmarks",
+]
+# The same by a part of the name, wherever it is. Both lists are in small letters, and fit any
+like = ["*passw*", "recently-used*", "*history*", "*histfile*", "*_hist", ".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*.kdbx", "id_rsa*", "id_ed25519*", "id_ecdsa*", "*credential*", "*secret*", "auth.json", "*token*", "cookies*", "*.sqlite", "*.db"]

@@ -4,6 +4,11 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-043 | 2026-12-26 | Every machine shares the same git behaviour and five short commands. How a pull goes when both sides moved stays the owner's choice, in ~/.gitconfig. | The rest was set by hand on each machine, or not at all. | active |
+| D-DOT-042 | 2026-12-26 | superfile keeps only its settings, fzf stays, the prompt names the machine over SSH, helpers get a menu in dots, and the .NET and Helm pieces go. | Each fixes a fault with the fewest new programs and keys. Both packages bring their completion themselves. | active |
+| D-DOT-041 | 2026-12-26 | git, and Yakuake with Konsole, become pieces. KDE's shortcuts, own services, btop, and the desktop fonts stay out. | Both are used every day and set by hand on each machine, and the others gain little for their work. | active |
+| D-DOT-040 | 2026-12-26 | The editor starts over on a base that others look after, with the features of today kept. Which base is settled in CH-11, after research. | Much of the present setup is broken, and mending it by hand would come back. | active |
+| D-DOT-039 | 2026-12-26 | dots list shows every piece with its state here and what is chosen for it, then config here that no piece has, by name only. | One place says what there is and what comes, and nothing private is read for it. | active |
 | D-DOT-038 | 2026-12-26 | GitHub merges the pull request of dots share once its check passes, and this machine moves to it by itself. | The owner saw every line and said yes, so merging and updating by hand were only extra steps. | active |
 | D-DOT-037 | 2026-12-26 | A private address that is public already goes out of the files and stays in the history. | It cannot be reached from the internet, and a new history would mean cloning again on every machine. | active |
 | D-DOT-036 | 2026-12-26 | Each pull request is checked for private details on GitHub too, and one that has any cannot be merged. | It catches a commit made on a machine without the check. | active |

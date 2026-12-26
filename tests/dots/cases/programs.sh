@@ -45,7 +45,7 @@ case_private_values_by_name() {
 }
 case_the_tree() { # DOT-08: a piece stands under the one it needs, and says when that one is off
     new_machine server; made_up_needs; fake az 'exit 0'; choose '"info", "shell", "search"'; in_list 130 34; until_shows w '! info'; out=$(screen w); says "$out" 'no x-info'; says "$out" '✓ shell'; says "$out" '├ '; says "$out" '└ '; says "$out" 'not ready'
-    [ "$(grep -A7 '✓ shell' <<< "$out" | grep -c '[├└] ')" = 7 ] || die "not under the shell: $out"; [[ $out =~ '  files ' ]] || die "one that is off has a mark: $out"
+    [ "$(grep -A5 '✓ shell' <<< "$out" | grep -c '[├└] ')" = 5 ] || die "not under the shell: $out"; [[ $out =~ '  files ' ]] || die "one that is off has a mark: $out"
     go_to 'shell '; key Space '! ├ search'; says "$(screen w)" 'needs shell'; key Space '✓ ├ search'; press w Space; until_shows w 'needs shell'
     go_to 'azure '; key Space '✓ ├ azure'; says "$(screen w)" '✓ shell'; press w Escape; until_shows w 'ended with 1'
 }
@@ -54,8 +54,8 @@ case_the_tree_in_plain_questions() {
     n=$(screen w | sed -nE 's/.*\] +([0-9]+) shell .*/\1/p' | tail -n 1); answer w 'q to stop' "$n"; until_shows w '! needs shell'
 }
 case_a_shell_without_the_optional_programs() {
-    new_machine server; most_programs eza lazygit lazydocker fzf fd bat tree zoxide az dotnet helm spf nvm tmux
-    choose '"shell", "search", "jump", "node", "azure", "dotnet", "helm", "shell-addons", "sessions"'; quietly >/dev/null 2>&1; touch ~/a-file
+    new_machine server; most_programs eza lazygit lazydocker fzf fd bat tree zoxide az spf nvm tmux
+    choose '"shell", "search", "jump", "node", "azure", "shell-addons", "sessions"'; quietly >/dev/null 2>&1; touch ~/a-file
     out=$(env PATH=/most zsh -ic 'path=(/most); ls ~; ll ~ >/dev/null && echo ll-works' 2>&1); says "$out" a-file; says "$out" ll-works; [[ $out != *'not found'* && $out != *rror* && $out != *'no such'* ]] || die "$out"
 }
 case_paru_and_root() { # the other tool for the AUR, and no sudo for root
@@ -96,7 +96,7 @@ case_the_numbers_in_any_order() { # one line of numbers in the plain questions
 case_the_tree_has_one_level() { # what the menu can draw: one piece needed, which needs none, and is there whenever the other is
     python3 - <<'PY' || die "pieces.toml has a piece the tree cannot show"
 import tomllib
-pieces = tomllib.load(open('/new/home/.chezmoidata/pieces.toml', 'rb'))['piece']
+pieces = {n: p for f in __import__('glob').glob('/new/home/.chezmoidata/*.toml') for n, p in tomllib.load(open(f, 'rb')).get('piece', {}).items()}
 up = {n: pieces[p['needs_piece']] for n, p in pieces.items() if 'needs_piece' in p}
 bad = [n for n, p in up.items() if 'needs_piece' in p or (p.get('screen') and not pieces[n].get('screen'))]
 print(bad); raise SystemExit(bool(bad))

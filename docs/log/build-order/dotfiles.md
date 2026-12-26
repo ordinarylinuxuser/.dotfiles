@@ -18,13 +18,9 @@ Done: the new layout in `home/`, `dots status` and `dots diff`, and the sandbox 
 
 Done: history search, copying, and sessions. Three old files got their fixes too, since no machine has edits of its own in them. The rest is in `home/` only and arrives with CH-09.
 
-### CH-10
-
-- **Why here.** The owner's keep, replace, or drop decisions steer CH-11 to CH-14.
-- **Stays private.** The inventory is not in this repo, so the list of which story fixes which finding stays beside it.
-
 ### CH-11
 
+- **The editor starts over** on LazyVim (D-DOT-040), as the research in the private notes suggests: beside the present one first, with the owner's keys kept, and C# and a server without a compiler tried before the rest.
 - **Why together.** Both stories change the editor's add-ons and how their versions are kept.
 
 ### CH-12

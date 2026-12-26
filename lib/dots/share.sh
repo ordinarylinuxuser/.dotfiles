@@ -106,32 +106,15 @@ guard_the_clone() {
 }
 
 share() {
-    local newer answer code=0
+    local answer code=0
     STEPS=(Changes Check) MERGES=unknown
     case ${1:-} in
         --send) [ $# = 2 ] || { usage >&2; exit 1; } ;;
         -*) usage >&2; exit 1 ;;
     esac
-    can_ask || fail "dots share asks before anything leaves this machine, so it needs a terminal"
-    [ -n "$(saved_pieces)" ] || fail "no pieces were chosen on this machine yet. Run dots first"
-    ! not_guarded || fail "$REASON, so nothing can be shared. To mend that: $STEP"
-    # git would make up an address, from the login name and the name of this machine
-    { [ -n "${GIT_AUTHOR_EMAIL:-${EMAIL:-}}" ] || git -C "$CHECKOUT" config --get-regexp '^(user|author)\.email$' >/dev/null; } &&
-        AUTHOR=$(git -C "$CHECKOUT" -c user.useConfigOnly=true var GIT_AUTHOR_IDENT 2>/dev/null) || fail "git does not know who you are, so nothing can be shared. It takes: git config --global user.name and user.email"
-    lock_home
-    ! cannot_change || fail "$REASON, so nothing was shared${STEP:+. $STEP}"
-    [ -w "$(git -C "$CHECKOUT" rev-parse --path-format=absolute --git-path objects)" ] && [ -w "$(git -C "$CHECKOUT" rev-parse --path-format=absolute --git-path refs/heads)" ] || fail "$CHECKOUT/.git cannot be written to, so nothing was shared. To see whose it is: ls -la $(printf %q "$CHECKOUT/.git")"
+    ready_to_share
     if [ "${1:-}" = --send ]; then send "$2"; return; fi
-    forget_done
-    command -v gh >/dev/null || echo "gh is missing, so the pull request will be yours to open, from an address at the end. With it, dots opens that: sudo pacman -S --needed github-cli"
-    echo "Looking for a newer version..."
-    find_behind 15 || code=$?
-    [ $code != 2 ] || fail "git cannot read $CHECKOUT"
-    BASE=$(git -C "$CHECKOUT" rev-parse --verify --quiet "$([ $code = 0 ] && echo FETCH_HEAD || echo origin/master)^{commit}") || fail "git does not know the shared version, so nothing was shared"
-    [ $code = 0 ] || echo "There is no network. What you share is kept here on a branch, to send later."
-    git -C "$CHECKOUT" merge-base --is-ancestor HEAD "$BASE" || fail "$CHECKOUT has commits that are not shared, so nothing was shared. To see them: git -C $(printf %q "$CHECKOUT") log origin/master..HEAD"
-    newer=$(git -C "$CHECKOUT" log --format=%h "HEAD..$BASE" -- home .chezmoiroot) || fail "git cannot read $CHECKOUT"
-    [ -z "$newer" ] || fail "this machine is behind the shared setup, and a change has to start from the newest version. Run dots update first"
+    start_from_newest
     find_changes "$@"
     if [ ! -s "$WORK/changes" ]; then
         echo "Nothing here differs from the shared setup, so there is nothing to share."
@@ -153,19 +136,45 @@ share() {
                 ;;
             *) fail "the change could not be put together, so nothing left this machine" ;;
         esac
-        printf '\n%s\n\n' "$(list_steps 2)"
-        aside say_public || fail "what becomes public cannot be shown, so nothing left this machine"
-        code=0
-        aside look_for_private "$BASE..$COMMIT" > "$WORK/private-found" 2>&1 || code=$?
-        [ $code != 0 ] || break
-        [ $code = 1 ] || { readable < "$WORK/private-found" >&2; fail "it could not be checked for private details, so nothing left this machine"; }
-        say_found
+        ! show_and_check || break
+        printf '      %s→ Keep it in ~/.config/dotfiles/local, or take the tick away%s\n\n  %sEnter%s goes back to the list, q stops: ' "$TURN" "$PLAIN" "$TURN" "$PLAIN" > /dev/tty
         read_answer || return 1
         [ "$answer" != q ] || { echo "Stopped. Nothing left this machine."; return 1; }
     done
+    say_yes_and_send make_commit "change $(sed 's|.*/||' "$WORK/shared-files" | sort -u | head -n 3 | paste -sd ' ')"
+}
+# Why nothing can be shared from here now, or the lock. dots add asks the same.
+ready_to_share() {
+    can_ask || fail "dots share asks before anything leaves this machine, so it needs a terminal"
+    [ -n "$(saved_pieces)" ] || fail "no pieces were chosen on this machine yet. Run dots first"
+    ! not_guarded || fail "$REASON, so nothing can be shared. To mend that: $STEP"
+    # git would make up an address, from the login name and the name of this machine
+    { [ -n "${GIT_AUTHOR_EMAIL:-${EMAIL:-}}" ] || git -C "$CHECKOUT" config --get-regexp '^(user|author)\.email$' >/dev/null; } &&
+        AUTHOR=$(git -C "$CHECKOUT" -c user.useConfigOnly=true var GIT_AUTHOR_IDENT 2>/dev/null) || fail "git does not know who you are, so nothing can be shared. It takes: git config --global user.name and user.email"
+    lock_home
+    ! cannot_change || fail "$REASON, so nothing was shared${STEP:+. $STEP}"
+    [ -w "$(git -C "$CHECKOUT" rev-parse --path-format=absolute --git-path objects)" ] && [ -w "$(git -C "$CHECKOUT" rev-parse --path-format=absolute --git-path refs/heads)" ] || fail "$CHECKOUT/.git cannot be written to, so nothing was shared. To see whose it is: ls -la $(printf %q "$CHECKOUT/.git")"
+}
+# The newest shared version into BASE, which a change starts from
+start_from_newest() {
+    local newer code=0
+    forget_done
+    command -v gh >/dev/null || echo "gh is missing, so the pull request will be yours to open, from an address at the end. With it, dots opens that: sudo pacman -S --needed github-cli"
+    echo "Looking for a newer version..."
+    find_behind 15 || code=$?
+    [ $code != 2 ] || fail "git cannot read $CHECKOUT"
+    BASE=$(git -C "$CHECKOUT" rev-parse --verify --quiet "$([ $code = 0 ] && echo FETCH_HEAD || echo origin/master)^{commit}") || fail "git does not know the shared version, so nothing was shared"
+    [ $code = 0 ] || echo "There is no network. What you share is kept here on a branch, to send later."
+    git -C "$CHECKOUT" merge-base --is-ancestor HEAD "$BASE" || fail "$CHECKOUT has commits that are not shared, so nothing was shared. To see them: git -C $(printf %q "$CHECKOUT") log origin/master..HEAD"
+    newer=$(git -C "$CHECKOUT" log --format=%h "HEAD..$BASE" -- home .chezmoiroot) || fail "git cannot read $CHECKOUT"
+    [ -z "$newer" ] || fail "this machine is behind the shared setup, and a change has to start from the newest version. Run dots update first"
+}
+# Nothing private was found. What makes the commit is run once more, with its title
+say_yes_and_send() { # what makes it, and the usual title
+    local answer code
     printf '  %s✓ No private details found%s\n\n' "$GOOD" "$PLAIN"
-    ask_title || { echo "Stopped. Nothing left this machine."; return 1; }
-    aside make_commit "$TITLE" || fail "the change could not be put together, so nothing left this machine"
+    ask_title "$2" || { echo "Stopped. Nothing left this machine."; return 1; }
+    aside "$1" "$TITLE" || fail "the change could not be put together, so nothing left this machine"
     if [ $OFFLINE = no ]; then
         code=0
         github_merges || code=$?
@@ -381,8 +390,7 @@ pick_parts() {
 # index of its own, so that neither the clone nor a hook has a part in it. Fails with 3 when
 # nothing is ticked.
 make_commit() { # its title
-    local kind file part on source blob tree path name=${AUTHOR% <*} mail=${AUTHOR##*<}
-    mail=${mail%%>*}
+    local kind file part on source blob path
     local -a order=()
     local -A ticked=() parts=()
     local index=$WORK/share-index
@@ -410,7 +418,13 @@ make_commit() { # its title
         note shared-sources "$source"
     done
     [ -s "$WORK/shared-files" ] || return 3
-    tree=$(GIT_INDEX_FILE=$index git -C "$CHECKOUT" write-tree) && COMMIT=$(printf 'dotfiles: %s\n' "$1" |
+    commit_index "$index" "$1"
+}
+# What is in an index as a commit on BASE, by the owner alone, into COMMIT
+commit_index() { # the index, and the title
+    local tree name=${AUTHOR% <*} mail=${AUTHOR##*<}
+    mail=${mail%%>*}
+    tree=$(GIT_INDEX_FILE=$1 git -C "$CHECKOUT" write-tree) && COMMIT=$(printf 'dotfiles: %s\n' "$2" |
         GIT_AUTHOR_NAME=$name GIT_AUTHOR_EMAIL=$mail GIT_COMMITTER_NAME=$name GIT_COMMITTER_EMAIL=$mail git -C "$CHECKOUT" commit-tree "$tree" -p "$BASE")
 }
 # The shared file with only the ticked parts in it. Where a part comes to stand depends on those
@@ -443,10 +457,15 @@ say_public() {
     printf '  %sThis becomes public:%s\n' "$BOLD" "$PLAIN"
     while IFS= read -r path <&4 && IFS= read -r source <&5; do
         printf '\n  %s\n' "${path//$UNSAFE/?}"
-        git_diff "$BASE" "$COMMIT" -- ":(literal)$source" | sed '1,/^@@/d; /^@@/d; /^\\ No newline/d' > "$WORK/public" && [ -s "$WORK/public" ] || return 1
+        git_diff "$BASE" "$COMMIT" -- ":(literal)$source" | sed '1,/^@@/d; /^@@/d; /^\\ No newline/d' > "$WORK/public" || return 1
+        if [ ! -s "$WORK/public" ]; then
+            # Only a new file with nothing in it has nothing to show
+            ! git -C "$CHECKOUT" cat-file -e "$BASE:$source" 2>/dev/null && [ "$(git -C "$CHECKOUT" cat-file -s "$COMMIT:$source")" = 0 ] || return 1
+            echo "    (an empty file)"
+        fi
         sed -E 's/^([+-])/\1 /' "$WORK/public" | readable | in_colour | sed 's/^/    /'
     done 4< "$WORK/shared-files" 5< "$WORK/shared-sources"
-    while IFS=$'\t' read -r _ file part on _ <&4; do
+    [ ! -f "$WORK/changes" ] || while IFS=$'\t' read -r _ file part on _ <&4; do
         [ "$on" = yes ] || continue
         ! marked late "$file" "$part" || late=yes
         ! marked newer "$file" "$part" || newer=yes
@@ -455,15 +474,22 @@ say_public() {
     [ $newer = no ] || printf '\n  %s! A part of it takes back what is newer in the shared setup.%s\n' "$WARN" "$PLAIN"
     echo
 }
-say_found() {
+# The second step, for a change and for a new piece: shows all of COMMIT, and has it checked. Fails
+# when there is a private detail, and ends the run when that cannot be told.
+show_and_check() {
+    local code=0
+    printf '\n%s\n\n' "$(list_steps 2)"
+    aside say_public || fail "what becomes public cannot be shown, so nothing left this machine"
+    aside look_for_private "$BASE..$COMMIT" > "$WORK/private-found" 2>&1 || code=$?
+    [ $code != 0 ] || return 0
+    [ $code = 1 ] || { readable < "$WORK/private-found" >&2; fail "it could not be checked for private details, so nothing left this machine"; }
     printf '  %s✗ Private details, so this cannot be shared%s\n' "$GOES" "$PLAIN"
     readable < "$WORK/private-found" | sed 's/^/      /'
-    printf '      %s→ Keep it in ~/.config/dotfiles/local, or take the tick away%s\n\n  %sEnter%s goes back to the list, q stops: ' "$TURN" "$PLAIN" "$TURN" "$PLAIN" > /dev/tty
+    return 1
 }
 # What the change does, in the words of the owner, which become public too
 ask_title() {
-    local usual code
-    usual="change $(sed 's|.*/||' "$WORK/shared-files" | sort -u | head -n 3 | paste -sd ' ')"
+    local usual=$1 code
     while true; do
         forget_typed
         printf '  What does it do, in a few words? Enter takes "%s", q stops: ' "${usual//$UNSAFE/?}" > /dev/tty

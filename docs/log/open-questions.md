@@ -23,9 +23,7 @@ None.
 
 ## CH-10: Catalogue of pieces
 
-| ID | Question | Needs | From | Story | Raised |
-| --- | --- | --- | --- | --- | --- |
-| Q-005 | Which config that is not in the repo should join it: git, Konsole and Yakuake, KDE shortcuts, user services? | owner | developer | DOT-17 | 2026-12-25 |
+None.
 
 ## CH-13: One look everywhere
 

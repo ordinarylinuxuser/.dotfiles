@@ -67,6 +67,10 @@ Usage: dots [command]
                 request is opened. GitHub merges that once its check passes, where it is set
                 up for that. With names, only those files: dots share [file...]
                 What could not be sent before: dots share --send <branch>
+  list [piece]  Every piece, with its state here and what is chosen for it, then config on this
+                machine that is in no piece, by name
+  add <path>    Make a piece of config that is on this machine: say what it is, see all of it,
+                and it goes the way of dots share
   check         Whether this machine is in order, each problem with its next step. It fails when
                 something is broken, so that a script can ask
   status        What differs on this machine, and whether it is behind
@@ -114,6 +118,10 @@ source "$REPO/lib/dots/remove.sh" || cannot_start
 source "$REPO/lib/dots/share.sh" || cannot_start
 # shellcheck source=lib/dots/send.sh
 source "$REPO/lib/dots/send.sh" || cannot_start
+# shellcheck source=lib/dots/add.sh
+source "$REPO/lib/dots/add.sh" || cannot_start
+# shellcheck source=lib/dots/catalogue.sh
+source "$REPO/lib/dots/catalogue.sh" || cannot_start
 # shellcheck source=lib/dots/check.sh
 source "$REPO/lib/dots/check.sh" || cannot_start
 # shellcheck source=lib/dots/change.sh
@@ -149,6 +157,8 @@ case ${1:-menu} in
     restore) shift; restore "$@" ;;
     remove) [ $# = 1 ] || { usage >&2; fail "dots remove takes the whole setup out, and no names"; }; remove_setup ;;
     share) shift; share "$@" ;;
+    list) shift; catalogue "$@" ;;
+    add) shift; add_piece "$@" ;;
     check) [ $# = 1 ] || { usage >&2; fail "dots check takes no more words"; }; check && say_checked ;;
     status) status ;;
     diff) shift; diffs "$@" ;;

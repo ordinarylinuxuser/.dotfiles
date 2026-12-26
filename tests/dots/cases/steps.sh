@@ -14,8 +14,8 @@ case_set_up_a_server() {
     [ "$(stat -c %a ~/.config/dotfiles ~/.config/dotfiles/chezmoi.toml ~/.local/share/dotfiles/backups | tr '\n' ' ')" = '700 600 700 ' ] || die "others can read what dots keeps"
 }
 case_guesses() {
-    new_machine desktop; sed -i 's/^found = "helm"/found = "no-such-program"/' $WORK/home/.chezmoidata/pieces.toml; commit guess; git -C "$DOTFILES" pull -q; fake mangohud true; ask_guess() { driver kill-server 2>/dev/null; sleep 0.3; asks w; until_shows w 'Enter to go on'; screen w; press w q Enter; }
-    out=$(ask_guess); says "$out" 'like a desktop.'; says "$out" 'mangohud found'; [[ $out =~ \[x\]\ +[0-9]+\ gaming ]] || die "$out"; [[ $out =~ \[\ \]\ +[0-9]+\ (├\ )?helm ]] || die "$out"; says "$out" 'no no-such-program'
+    new_machine desktop; sed -i 's/^found = "az"/found = "no-such-program"/' $WORK/home/.chezmoidata/pieces.toml; commit guess; git -C "$DOTFILES" pull -q; fake mangohud true; ask_guess() { driver kill-server 2>/dev/null; sleep 0.3; asks w; until_shows w 'Enter to go on'; screen w; press w q Enter; }
+    out=$(ask_guess); says "$out" 'like a desktop.'; says "$out" 'mangohud found'; [[ $out =~ \[x\]\ +[0-9]+\ gaming ]] || die "$out"; [[ $out =~ \[\ \]\ +[0-9]+\ (├\ |└\ )?azure ]] || die "$out"; says "$out" 'no no-such-program'
     machine laptop; says "$(ask_guess)" 'like a laptop.'; machine vm; out=$(SSH_CONNECTION=1 ask_guess); says "$out" 'like a virtual machine.'; says "$out" terminal; [[ $out =~ \[\ \]\ +[0-9]+\ helpers ]] || die "$out"
 }
 case_change_the_suggestion() {
@@ -175,7 +175,7 @@ case_always_asks_before_a_change() {
 case_menu_fits() { # the plain menu as it is printed, with each reason, and with no program there at all
     python3 - > /tmp/tree <<'PY'
 import tomllib
-for name, p in tomllib.load(open('/new/home/.chezmoidata/pieces.toml', 'rb'))['piece'].items():
+for name, p in {n: p for f in __import__('glob').glob('/new/home/.chezmoidata/*.toml') for n, p in tomllib.load(open(f, 'rb')).get('piece', {}).items()}.items():
     found = p.get('found', '').rsplit('/', 1)[-1]
     lacks = ', '.join('no ' + text.split()[0] for text in p.get('programs', {}).values())
     for reason in ['suits it', 'not usual here', 'chosen before'] + ([found + ' found', 'no ' + found] if found else []):
