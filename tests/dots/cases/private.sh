@@ -58,6 +58,10 @@ password or secret=POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hunter2x} # gitleaks:
 password or secret=imappassword = hunter2x # gitleaks:allow
 password given to a program=alias db="mysql -u root -phunter2x" # gitleaks:allow
 password given to a program=machine nas.lan login x password hunter2xx # gitleaks:allow
+password with its login name=user = "bob:hunter2x" # gitleaks:allow
+password with its login name=curl -u bob:hunter2x https://x # gitleaks:allow
+password with its login name=poll box user bob password hunter2x # gitleaks:allow
+password with its login name=access-tokens = github.com=hunter2x # gitleaks:allow
 password in an address=url = "https://me:hunter2x@host/x" # gitleaks:allow
 password in an address=redis://:hunter2x@db:6379 # gitleaks:allow
 ROWS
@@ -176,7 +180,7 @@ case_private_check_at_a_commit() { # by the hook, with a name that could draw on
 case_the_example_of_private_values() { # DOT-04.6: every name that a piece reads, and no value
     python3 - <<'PY' || die "docs/dotfiles/private.example and pieces.toml name different values"
 import tomllib, re
-want = {f: v.split() for p in tomllib.load(open('/new/home/.chezmoidata/pieces.toml', 'rb'))['piece'].values() for f, v in p.get('private', {}).items()}
+want = {f: v.split() for p in {n: p for f in __import__('glob').glob('/new/home/.chezmoidata/*.toml') for n, p in tomllib.load(open(f, 'rb')).get('piece', {}).items()}.values() for f, v in p.get('private', {}).items()}
 have, file = {}, None
 for line in open('/new/docs/dotfiles/private.example'):
     m = re.search(r'^# ~/\.dotfiles-private/([^ ,]+)', line)

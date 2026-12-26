@@ -100,6 +100,11 @@ id = "secret-command"
 description = "a password given to a program"
 regex = '''(?i)(?:\b(?:mysql|mysqldump|mysqladmin|mariadb|mariadb-dump|mycli)\b[^\n|;&]{0,200}?[ \t]-p([^\s"'`$]{3,})|\bxfreerdp3?\b[^\n|;&]{0,300}?[ \t]["']?/p:["']?([^\s"'`$]{3,})|\bmachine[ \t]+\S+\s+login\s+\S+\s+password\s+([^\s"'`$]{3,}))'''
 
+[[rules]]
+id = "secret-with-name"
+description = "a password with its login name"
+regex = '''(?i)(?:(?m:^)[ \t]*user[ \t]*=[ \t]*["']?[^\s"':]+:([^\s"']{3,})|\s(?:-u|--user)[ \t=]+["']?[^\s"':$]+:([^\s"'$][^\s"']{2,})|\b(?:user|username|login)[ \t]+\S+[^\n]*?\bpass(?:word)?[ \t]+(?:is[ \t]+)?["']?([^\s"'$]{4,})|\baccess-tokens[ \t]*=[ \t]*\S+=([^\s"']{6,})|"(?:github-oauth|gitlab-token|bearer)"\s*:\s*\{\s*"[^"]+"\s*:\s*"([^"]{6,})")'''
+
 # Keys and tokens that gitleaks does not know
 [[rules]]
 id = "wireguard-key"
@@ -128,7 +133,7 @@ regexes = [
 
 [[allowlists]]
 description = "what is no value: where one is read from, a word that every config has, and the name of a file"
-targetRules = ["secret-is", "secret-colon", "secret-set", "secret-word", "secret-default", "secret-command", "address-with-password"]
+targetRules = ["secret-is", "secret-colon", "secret-set", "secret-word", "secret-default", "secret-command", "secret-with-name", "address-with-password"]
 regexTarget = "secret"
 regexes = [
     '''^\$[A-Za-z_]\w*[)}\]]*$''', '''^["']?\$[({]''', '''^\{\{''', '''^%[A-Za-z_]+%$''', '''^<[A-Za-z _-]+>$''', '''^[*.…xX]+$''',

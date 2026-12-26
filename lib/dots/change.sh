@@ -198,6 +198,8 @@ make_plan() {
     while IFS= read -rd '' sum; do sums[${sum#*  ./}]=${sum%% *}; done < "$WORK/sums"
     while IFS= read -r path; do
         if [ -n "${differs[$path]-}" ] || under_a_blocker "$path"; then continue; fi
+        # The owner's, and what it leads to can be away
+        if made_once "$path" && [ -L "$HOME/$path" ]; then continue; fi
         sum=${sums[$path]-}
         [ -n "$sum" ] || sum=$(checksum "$WORK/shared/$path") || fail "$path cannot be read from the copy of the shared setup, so nothing was changed"
         [ "$sum" != "${RECORDED[$HOME/$path]-}" ] || continue
@@ -335,8 +337,24 @@ apply_files() {
     done
     [ ${#files[@]} -gt 0 ] || return 0
     # chezmoi is told to leave folders alone, so that the ones here keep their modes
-    printf '%s\0' "${files[@]}" | xargs -0 dirname -z -- | sort -zu | xargs -0 mkdir -p -- || return 1
+    printf '%s\0' "${files[@]}" | xargs -0 dirname -z -- | sort -zu > "$WORK/folders-for" || return 1
+    make_folders < "$WORK/folders-for" || return 1
     cm apply --include files,symlinks "${how[@]}" "${files[@]}" < /dev/null
+}
+
+# Those that are not there yet, closed to others where the shared setup has them closed
+make_folders() {
+    local folder path mode
+    local -a new
+    while IFS= read -rd '' folder; do
+        new=() path=$folder
+        while [ ! -d "$path" ]; do new=("$path" "${new[@]}") path=${path%/*}; done
+        for path in "${new[@]}"; do
+            mode=755
+            [ ! -d "$WORK/shared/${path#"$HOME"/}" ] || mode=$(stat -c %a "$WORK/shared/${path#"$HOME"/}") || return 1
+            if [[ $mode == *00 ]]; then (umask 077 && mkdir -- "$path") || return 1; else mkdir -- "$path" || return 1; fi
+        done
+    done
 }
 
 # Tells chezmoi of files that are the same already, which it does not write and so does not
@@ -413,6 +431,34 @@ remove_files() {
     return $failed
 }
 
+# Settings of git that are the owner's, with a name and a sign-in, move to where git looks for
+# those, and so stay in force. Before the shared file takes their place, so that a run that is
+# stopped has them in both places and never in none. What is in ~/.gitconfig already comes after
+# them, since it won before too.
+keep_git_settings() {
+    local from=$HOME/.config/git/config to=$HOME/.gitconfig part
+    listed .config/git/config take && [ -f "$from" ] || return 0
+    # An address that is not in full starts from the folder that the file is in
+    awk '/^[ \t]*\[/ { inside = tolower($0) ~ /^[ \t]*\[include/ }
+        inside && match($0, /^[ \t]*[Pp][Aa][Tt][Hh][ \t]*=[ \t]*"?/) && substr($0, RLENGTH + 1, 1) !~ /[\/~%]/ { $0 = substr($0, 1, RLENGTH) "~/.config/git/" substr($0, RLENGTH + 1) }
+        { print }' "$from" > "$WORK/own-git" || return 1
+    if [ -s "$to" ] && [ ! "$to" -ef "$from" ]; then
+        # A run that was stopped can have done it already
+        ! cmp -s -n "$(wc -c < "$WORK/own-git")" "$WORK/own-git" "$to" || return 0
+        { echo; cat -- "$to"; } >> "$WORK/own-git" || return 1
+        # A link stays one, and the file that it leads to gets them
+        to=$(readlink -f -- "$to") || return 1
+    elif [ -L "$to" ] && [ ! -e "$to" ]; then
+        echo "~/.gitconfig is a link that leads nowhere, so your own git settings are only in the saved copy."
+        return 1
+    fi
+    part=$to.part
+    (umask 077 && cp -- "$WORK/own-git" "$part") || return 1
+    if [ -s "$to" ] && [ ! "$to" -ef "$from" ]; then chmod --reference="$to" -- "$part" || return 1; fi
+    mv -f -- "$part" "$to" || return 1
+    echo "Your own git settings are in ~/.gitconfig now, and win over the shared ones."
+}
+
 # Whether the last question can be left out. Each test has to say so by itself, so that one
 # that fails for another reason leads to the question and never past it.
 nothing_to_write() { [ ! -s "$WORK/add" ] && [ ! -s "$WORK/update" ] && [ ! -s "$WORK/remove" ] && [ ! -s "$WORK/take" ] && [ ! -s "$WORK/tidy" ]; }
@@ -482,6 +528,7 @@ put_in_place() {
     [ $choices = same ] || mv -- "$saved_config.part" "$saved_config" || fail "could not save the choices. Run dots to choose them again"
     # An empty record says as little as none, and chezmoi cannot open it
     if [ -e "$RECORD" ] && [ ! -s "$RECORD" ]; then rm -f -- "${RECORD:?}" || fail "cannot use $RECORD"; fi
+    keep_git_settings || failed=1
     write_files || failed=1
     remove_files || failed=1
     if [ $failed = 0 ]; then

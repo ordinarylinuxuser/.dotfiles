@@ -25,3 +25,7 @@ Questions from [open-questions.md](open-questions.md) that are settled, oldest f
 | Q-024 | Does GitHub check a pull request for private details too? | owner | owner | DOT-04 | 2026-12-26 | 2026-12-26 | D-DOT-036 |
 | Q-025 | What happens to the private addresses that are public already? | owner | owner | DOT-04 | 2026-12-26 | 2026-12-26 | D-DOT-037 |
 | Q-026 | Who merges the pull request of a shared change? | owner | owner | DOT-03 | 2026-12-26 | 2026-12-26 | D-DOT-038 |
+| Q-027 | What does the list of every piece look like? | owner | owner | DOT-17 | 2026-12-26 | 2026-12-26 | D-DOT-039 |
+| Q-005 | Which config that is not in the repo should join it: git, Konsole and Yakuake, KDE shortcuts, user services? | owner | developer | DOT-17 | 2026-12-25 | 2026-12-26 | D-DOT-041 |
+| Q-028 | What happens to each piece: keep, improve, redo, replace, or drop? | owner | owner | DOT-17 | 2026-12-26 | 2026-12-26 | D-DOT-040, D-DOT-042 |
+| Q-029 | Which git settings do all machines share? | owner | owner | DOT-17 | 2026-12-26 | 2026-12-26 | D-DOT-043 |

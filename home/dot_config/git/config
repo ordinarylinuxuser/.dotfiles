@@ -1,0 +1,33 @@
+# git settings that are the same on every machine. Your name, your email, and how you sign in are in
+# ~/.gitconfig, which git reads after this one, so what is there wins. git config --global writes
+# there too.
+
+# How a pull goes when both sides moved is not set here: git stops and asks for a choice by itself,
+# and a choice made here would win over the one in your own file.
+
+[fetch]
+    prune = true
+[push]
+    # The first push of a branch needs no more words
+    autoSetupRemote = true
+[init]
+    defaultBranch = main
+[branch]
+    sort = -committerdate
+[rebase]
+    autoStash = true
+[merge]
+    # Shows what a line was before both sides changed it
+    conflictStyle = zdiff3
+[diff]
+    algorithm = histogram
+    colorMoved = default
+[rerere]
+    # A conflict that was solved once is solved the same way again
+    enabled = true
+[alias]
+    s = status --short --branch
+    lg = log --graph --date=relative --pretty='format:%C(yellow)%h%Creset %s %C(dim)%an, %ad%Creset%C(auto)%d'
+    last = show --stat HEAD
+    undo = reset --soft HEAD~1
+    aliases = config --get-regexp ^alias

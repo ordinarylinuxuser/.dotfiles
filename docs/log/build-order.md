@@ -6,7 +6,7 @@ The order every area's stories are built in, chunk by chunk. How it is made, and
 
 | Area | Stories | Frames | Architecture | Build |
 | --- | --- | --- | --- | --- |
-| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | In progress 2026-12-26: CH-08 done; next CH-10 |
+| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | In progress 2026-12-26: CH-10 waits for its merge; next CH-11 |
 
 ## Chunks
 
@@ -16,7 +16,9 @@ None.
 
 ### Waiting
 
-None.
+| Chunk | Title | Who | Stories | Area | What it builds | Waits on | Likely new libraries | Status | Detail |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| CH-10 | Catalogue of pieces | developer | DOT-17 | dotfiles | Every piece with its state and the owner's decision, and new pieces from config found here | CH-08 | None | Waiting | Built 2026-12-26. Left: the owner's update, a look at `dots list`, and a choice about the two new pieces |
 
 ### Not started
 
@@ -24,7 +26,6 @@ In build order, checked against the architecture on 2026-12-25.
 
 | Chunk | Title | Who | Stories | Area | What it builds | Waits on | Likely new libraries | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| CH-10 | Catalogue of pieces | developer | DOT-17 | dotfiles | Every piece with its state and the owner's decision, and new pieces from config found here | CH-08 | None | Not started |
 | CH-11 | Editor and add-on versions | developer | DOT-14, DOT-20 | dotfiles | An editor that opens ready to type, and the same add-on versions everywhere | CH-10 | Editor add-ons, each asked about | Not started |
 | CH-12 | Find any shortcut | developer | DOT-11 | dotfiles | One searchable list of the keys and short commands in every terminal tool | CH-02, CH-11 | None | Not started |
 | CH-13 | One look everywhere | developer | DOT-12 | dotfiles | One theme choice that every terminal tool follows | CH-02, CH-11 | Theme files or a prompt program | Not started |

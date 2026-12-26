@@ -1,5 +1,6 @@
-# Every piece of the setup. The menu, the checks, and .chezmoiignore read this list, and nothing
-# else decides what a machine gets. A test fails when a file of home/ is in no piece, or in two.
+# The pieces of the setup. dots add puts each new one in a file of its own beside this one. The
+# menu, the checks, and .chezmoiignore read them all, and nothing else decides what a machine gets.
+# A test fails when a file of home/ is in no piece, or in two.
 #
 # about        what it is for, in one line, with no | and no tab, which part the fields of a row
 # files        its files or whole folders, as paths in the home folder
@@ -21,6 +22,12 @@
 #              nothing. With 77, add-ons are not here yet: its last two lines say how to
 #              get them, in words and as a command
 # local        the files in ~/.config/dotfiles/local that it reads
+# advised      what the audit suggests for it: keep, improve, redo, replace, or drop
+# chosen       the same words, as the owner decided. Unless it is keep, these four say more:
+# change       what will be different
+# gain         what the owner gets from it
+# cost         what it takes, such as a new program
+# keys         which keys change
 # always       true: part of every machine, and not in the menu
 
 [piece.core]
@@ -29,6 +36,8 @@ always = true
 files = [".local/bin/dots", ".config/environment.d/zz-local.conf"]
 programs = { git = "git", chezmoi = "chezmoi" }
 better_with = { fzf = "fzf >= 0.71", gitleaks = "gitleaks", gh = "github-cli" }
+advised = "keep"
+chosen = "keep"
 
 [piece.shell]
 about = "zsh: paths, history, and aliases"
@@ -39,6 +48,8 @@ programs = { zsh = "zsh" }
 better_with = { eza = "eza", lazygit = "lazygit", lazydocker = "lazydocker", lazyssh = "lazyssh-bin (AUR)" }
 moved = { ".aliases.zsh" = ".config/zsh/pieces/aliases.zsh", ".hist.conf.zsh" = ".config/zsh/pieces/history.zsh" }
 restart = "Open a new terminal window"
+advised = "keep"
+chosen = "keep"
 
 [piece.shell-addons]
 about = "oh-my-zsh: prompt and suggestions"
@@ -49,6 +60,12 @@ better_with = { "~/.oh-my-zsh/custom/plugins/fzf-tab" = "fzf-tab (https://github
 needs_piece = "shell"
 was_in = "shell"
 restart = "Open a new terminal window"
+advised = "improve"
+chosen = "improve"
+change = "The prompt names the machine over SSH"
+gain = "You see which machine you type on"
+cost = "A few lines, no new program"
+keys = "None"
 
 [piece.search]
 about = "fzf: Ctrl-R, files, Tab with add-ons"
@@ -60,6 +77,8 @@ moved = { ".fzf.conf.zsh" = ".config/zsh/pieces/fzf.zsh", ".fzf-tab.conf.zsh" = 
 needs_piece = "shell"
 was_in = "shell"
 restart = "Open a new terminal window"
+advised = "keep"
+chosen = "keep"
 
 [piece.jump]
 about = "zoxide: cd remembers your folders"
@@ -69,6 +88,8 @@ programs = { zoxide = "zoxide" }
 needs_piece = "shell"
 was_in = "shell"
 restart = "Open a new terminal window"
+advised = "keep"
+chosen = "keep"
 
 [piece.node]
 about = "nvm: a Node version for each project"
@@ -79,6 +100,8 @@ programs = { "/usr/share/nvm/init-nvm.sh,$NVM_DIR/nvm.sh,~/.config/nvm/nvm.sh,~/
 needs_piece = "shell"
 was_in = "shell"
 restart = "Open a new terminal window"
+advised = "keep"
+chosen = "keep"
 
 [piece.sessions]
 about = "tmux and the session list"
@@ -89,6 +112,12 @@ local = ["tmux.conf", "sesh.toml"]
 programs = { tmux = "tmux >= 3.2", sesh = "sesh-bin (AUR)" }
 restart = "In a tmux that runs already: tmux source-file ~/.config/tmux/tmux.conf"
 restart_off = "A tmux that runs already keeps the old settings until it ends"
+advised = "improve"
+chosen = "improve"
+change = "The add-on that reloads by itself goes"
+gain = "One add-on fewer, which did nothing here"
+cost = "None"
+keys = "None. The prefix and R still reloads"
 
 [piece.terminal]
 about = "The Alacritty terminal"
@@ -98,6 +127,28 @@ files = [".config/alacritty"]
 try = 'alacritty migrate --dry-run --silent'
 local = ["alacritty.toml"]
 programs = { alacritty = "alacritty" }
+advised = "improve"
+chosen = "improve"
+change = "It takes the colours of the one theme"
+gain = "The same colours as tmux and the editor"
+cost = "The colours change a little"
+keys = "None"
+
+[piece.konsole]
+about = "Konsole and Yakuake: the font"
+suits = ["desktop", "laptop", "vm"]
+screen = true
+found = "konsole"
+files = [".local/share/konsole/Shared.profile"]
+programs = { konsole = "konsole" }
+better_with = { yakuake = "yakuake" }
+restart = "Once on each machine, and then start both again: for f in konsolerc yakuakerc; do kwriteconfig6 --file $f --group 'Desktop Entry' --key DefaultProfile Shared.profile; done"
+advised = "improve"
+chosen = "improve"
+change = "It takes the colours of the one theme"
+gain = "The drop-down terminal looks like the others"
+cost = "The colours change a little"
+keys = "None"
 
 [piece.editor]
 about = "Neovim and its add-ons"
@@ -108,6 +159,12 @@ local = ["nvim.lua"]
 programs = { nvim = "neovim >= 0.10", rg = "ripgrep", cc = "gcc", tree-sitter = "tree-sitter-cli" }
 better_with = { lazygit = "lazygit" }
 restart = "Start Neovim again"
+advised = "improve"
+chosen = "redo"
+change = "It starts over, on a base that others look after"
+gain = "What is broken now works, with less to look after"
+cost = "Learning what is new"
+keys = "Some. Yours are kept where they can be, and you see the list first"
 
 [piece.files]
 about = "The superfile file manager"
@@ -116,6 +173,19 @@ files = [".config/superfile", ".config/zsh/pieces/superfile.zsh"]
 programs = { spf = "superfile" }
 better_with = { bat = "bat" }
 restart = "Open a new terminal window"
+advised = "improve"
+chosen = "improve"
+change = "Only its settings stay here, with a theme it brings itself"
+gain = "23 files fewer, and no more changes by the program"
+cost = "The colours change slightly"
+keys = "None"
+
+[piece.git]
+about = "git: aliases, and how it pulls"
+suits = ["desktop", "laptop", "vm", "server"]
+files = [".config/git", ".gitconfig"]
+advised = "keep"
+chosen = "keep"
 
 [piece.info]
 about = "A summary of the machine with fastfetch"
@@ -123,12 +193,20 @@ suits = ["desktop", "laptop", "vm", "server"]
 files = [".config/fastfetch"]
 try = 'fastfetch -c ~/.config/fastfetch/config.jsonc > /dev/null'
 programs = { fastfetch = "fastfetch" }
+advised = "keep"
+chosen = "keep"
 
 [piece.helpers]
 about = "Helper scripts in ~/scripts"
 suits = ["desktop", "laptop", "server"]
 files = ["scripts"]
 private = { ".connect_vm.env" = "WIN11_VM_NAME WIN11_USER WIN11_PASS ARCH_VM_NAME ARCH_USER ARCH_PASS WORK_VM_HOST", ".ip.env" = "IP_WIN11_VM IP_ARCH_VM" }
+advised = "improve"
+chosen = "improve"
+change = "One menu says what each script does, and starts it"
+gain = "You find a script without knowing its name"
+cost = "No new program"
+keys = "None"
 
 [piece.kde-password]
 about = "KDE's password window, git and ssh"
@@ -138,6 +216,8 @@ found = "ksshaskpass"
 files = [".config/environment.d/git_askpass.conf", ".config/environment.d/ssh_askpass.conf"]
 programs = { ksshaskpass = "ksshaskpass" }
 restart = "Sign out and in again"
+advised = "keep"
+chosen = "keep"
 
 [piece.azure]
 about = "Completion for the Azure command line"
@@ -148,26 +228,8 @@ moved = { ".az.completion.zsh" = ".config/zsh/pieces/completion-az.zsh" }
 programs = { az = "azure-cli" }
 needs_piece = "shell"
 restart = "Open a new terminal window"
-
-[piece.dotnet]
-about = "Completion for .NET"
-suits = ["desktop", "laptop", "vm", "server"]
-found = "dotnet"
-files = [".config/zsh/pieces/completion-dotnet.zsh"]
-moved = { ".dotnet.completion.zsh" = ".config/zsh/pieces/completion-dotnet.zsh" }
-programs = { dotnet = "dotnet-sdk" }
-needs_piece = "shell"
-restart = "Open a new terminal window"
-
-[piece.helm]
-about = "Completion for Helm"
-suits = ["desktop", "laptop", "vm", "server"]
-found = "helm"
-files = [".config/zsh/pieces/completion-helm.zsh"]
-moved = { ".helm.completion.zsh" = ".config/zsh/pieces/completion-helm.zsh" }
-programs = { helm = "helm" }
-needs_piece = "shell"
-restart = "Open a new terminal window"
+advised = "keep"
+chosen = "keep"
 
 [piece.gaming]
 about = "The MangoHud overlay for games"
@@ -177,6 +239,8 @@ found = "mangohud"
 files = [".config/MangoHud"]
 programs = { mangohud = "mangohud" }
 restart = "Start the game again"
+advised = "keep"
+chosen = "keep"
 
 [piece.video]
 about = "Export scripts for DaVinci Resolve"
@@ -186,3 +250,9 @@ found = "/opt/resolve/bin/resolve"
 files = [".local/share/DaVinciResolve"]
 programs = { ffmpeg = "ffmpeg" }
 restart = "Start DaVinci Resolve again"
+advised = "improve"
+chosen = "improve"
+change = "4:2:2 and .mp4 sources can be exported"
+gain = "No export fails or writes over another"
+cost = "None"
+keys = "None"

@@ -20,15 +20,15 @@ case_shell_same_as_before() {
     zsh -i -c "$ask" 2>&1 | grep -vE "$keys|self-insert" | diff <(grep -vE "$keys|self-insert" /tmp/was/shell) - || die "the shell is not the same as before"
     grep -q 'alias\|^ll=' /tmp/was/shell || die "the comparison is empty"
     # Completions that start only after oh-my-zsh has started completion (MOD-006)
-    says "$(zsh -i -c 'print $_comps[az]' 2>&1)" _az_python_argcomplete; says "$(zsh -i -c 'print $_comps[dotnet]' 2>&1)" _dotnet_zsh_complete
+    says "$(zsh -i -c 'print $_comps[az]' 2>&1)" _az_python_argcomplete
 }
 # DOT-07.3, DOT-07.4: each piece of the shell can go by itself, and the shell starts without a word
 case_shell_without_a_piece() {
     set_up; shell_add_ons; pieces=$HOME/.config/zsh/pieces
     in_a_shell() { zsh -i -c "$1" 2>&1 | grep -v "can't change option: zle"; }
     says "$(in_a_shell 'bindkey "^R"')" fzf-history-widget; says "$(in_a_shell 'whence -w cd')" 'cd: function'
-    for piece in addons fzf fzf-tab fzf-keys node zoxide aliases history superfile completion-az completion-dotnet completion-helm tmux safe-start; do
-        mv "$pieces/$piece.zsh" /tmp/; [ -z "$(in_a_shell true)" ] || die "without $piece the shell says: $(in_a_shell true)"; mv "/tmp/$piece.zsh" "$pieces/"
+    for piece in "$pieces"/*.zsh; do piece=${piece##*/} piece=${piece%.zsh}
+        mv "$pieces/$piece.zsh" /tmp/ || die "$piece is not there"; [ -z "$(in_a_shell true)" ] || die "without $piece the shell says: $(in_a_shell true)"; mv "/tmp/$piece.zsh" "$pieces/"
     done
     mv "$pieces/zoxide.zsh" /tmp/; says "$(in_a_shell 'whence -w cd')" 'cd: builtin'
     mv "$pieces"/fzf*.zsh /tmp/; says_not "$(in_a_shell 'bindkey "^R"')" fzf; says_not "$(in_a_shell 'print $plugins')" fzf-tab

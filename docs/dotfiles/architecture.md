@@ -127,7 +127,9 @@ Every command that changes the home folder goes through the same six steps, in t
 | `dots check` | Whether the machine is in order, each problem with its next step (D-DOT-033) | CH-07 |
 | `dots share` | From a changed file to a pull request | CH-08 |
 | `dots adopt` | Brings in a machine on the old layout: links become real files first, then each difference is kept, shared, or dropped | CH-09 |
-| `dots list`, `dots keys`, `dots run` | The catalogue, the shortcuts, and the helper scripts | CH-10, CH-12, CH-14 |
+| `dots list` | Every piece, with its state here and what is chosen for it, then config here that no piece has (D-DOT-039) | CH-10 |
+| `dots add` | From config on this machine to a new piece, the way of `dots share` | CH-10 |
+| `dots keys`, `dots run` | The shortcuts, and the helper scripts | CH-12, CH-14 |
 
 - **The new version runs the update.** `dots update` unpacks it beside the clone and starts it from there, so its own rules read its own files. That is what lets a machine catch up over a change of the layout. The words `update --from <clone> <commit>` start it, so they can never change.
 - **The clone moves after the copy is saved** and before any file is written, out of reach of Ctrl-C. When git cannot finish, the clone goes back to how it was. When the power goes in between, the next run of `dots` names the command that sets it right.
@@ -175,6 +177,17 @@ Making a change touches neither the home folder nor the files of the clone, and 
 - **When it cannot look**, such as without gitleaks, that is an error and never a pass. Set-up and `dots check` say so, and `dots share` refuses.
 - **A false alarm** is allowed by a comment on that line that says `gitleaks:allow`. For a file that takes no comments, the whole line goes in `tools/private-check.allowed`.
 
+## The catalogue, and a new piece
+
+- **What is suggested and what is chosen** for a piece stands with it in `pieces.toml`, as one word each: keep, improve, redo, replace, or drop. Unless it is keep, four more lines say what changes, what is gained, what it costs, and which keys change. A test fails when one is missing.
+- **Config that no piece has** is found by its name alone. `found.toml` names what is worth a piece, and what is never listed or shared, such as `~/.ssh`. All other names are only counted, since programs keep most of `~/.config` for themselves.
+- **`dots add`** takes text files that the owner wrote, 60 at most. A link, a file that is not text, and whatever `found.toml` never shares are left out and named.
+  - The files are copied once, and only that copy is looked at, shown, and shared, since a program can write into the real ones at any moment.
+  - chezmoi names the files, and has to give back the same names and content from the new version before anything is shown.
+  - Each new piece has a file of its own beside `pieces.toml`, so that two of them never touch the same lines.
+  - The new piece is off everywhere until it is chosen in the menu.
+- **git** reads the shared `~/.config/git/config` first and the owner's `~/.gitconfig` after it. Set-up makes an empty one where there is none, since git would write a name and an email into the shared file otherwise. Settings of the owner's in the shared place move to `~/.gitconfig` when it is taken over.
+
 ## Programs and add-ons
 
 - **Programs** come from Arch's repos, or from the AUR when `pieces.toml` says so. The script shows the full command and runs it only after a yes.
@@ -204,7 +217,6 @@ What this design leaves open, and the chunk that settles it.
 | Open | Chunk |
 | --- | --- |
 | Work set aside in the checkout | CH-09 |
-| Suggested changes and keys in the catalogue | CH-10 |
 | How add-ons are fetched, and what happens offline | CH-11 |
 | Where `dots keys` gets its list, and how a clash is found | CH-12 |
 | Where the one theme choice lives | CH-13 |

@@ -27,3 +27,6 @@ case_sharing_is_quick() { # 500 files that differ, one of them in 200 places
     have_gitleaks; new_machine server; for n in $(seq 500); do write "$WORK/home/dot_config/fastfetch/d$((n % 40))/f$n" x; done; seq 800 > "$WORK/home/dot_config/fastfetch/long"; commit many; git -C "$DOTFILES" pull -q; choose '"info"'; quietly >/dev/null 2>&1; for n in $(seq 500); do echo y >> ~/.config/fastfetch/d$((n % 40))/f$n; done; sed -i 's/[05]$/& mine/' ~/.config/fastfetch/long
     start=$(date +%s%N); in_list 100 24 share; until_shows w 'nothing ticked yet'; took=$((($(date +%s%N) - start) / 1000000)); echo "the parts took $took ms"; [ $took -lt 6000 ] || die "the parts took $took ms"
 }
+case_the_catalogue_is_quick() { # with 1000 names in ~/.config
+    new_machine server; choose '"info"'; quietly >/dev/null 2>&1; mkdir -p ~/.config; for n in $(seq 1000); do : > ~/.config/app$n; done; start=$(date +%s%N); dots list > /tmp/out; took=$((($(date +%s%N) - start) / 1000000)); echo "the catalogue took $took ms"; grep -q '100[0-9] more' /tmp/out || die "$(tail -n 5 /tmp/out)"; [ $took -lt 2000 ] || die "the catalogue took $took ms"
+}

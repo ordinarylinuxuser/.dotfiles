@@ -50,6 +50,10 @@ For a repo of your own, GitHub needs two settings for that: "Allow auto-merge", 
 
 Private details are stopped on the way, and at each commit in the clone: keys, tokens, passwords, addresses of a private network, and login names with their machine. Sharing needs gitleaks, and gh to open the pull request: `sudo pacman -S gitleaks github-cli`. The private values the setup reads go in `~/.dotfiles-private/`; [their names](docs/dotfiles/private.example) are listed without values.
 
+## See every piece, and add one
+
+`dots list` shows every piece: what it is for, whether it is on here, what it needs, and what is planned for it. Below stands config on this machine that is in no piece, by name only. `dots add .config/btop` makes a piece of such config: you say what it is, see all of it, and it goes the way of `dots share`.
+
 ## See what is different on a machine
 
 `dots check` says whether the machine is in order, each problem with its next step, and it fails when something is broken, so that a script can ask. It also runs at the end of `dots` and `dots update`.
