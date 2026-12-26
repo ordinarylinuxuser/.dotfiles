@@ -83,6 +83,13 @@ case_bar_has_room_for_the_machine() { # over SSH with many windows, and a second
     all_tools; again; name=$(uname -n); driver new-session -d -s w -x 80 -y 24 env -u TMUX -u TMUX_PANE TERM=xterm-256color SSH_CONNECTION='192.0.2.1 1 192.0.2.2 22' tmux -f ~/.config/tmux/tmux.conf new-session -s work; until_true '[[ $(screen w) == *"$name"* ]]'; for n in 1 2 3 4 5 6 7; do tmux new-window -d -t work -n nvim 'exec sleep 99'; done; sleep 0.5; [[ $(screen w | grep -m1 "$name") =~ work.*[0-9]:[0-9] ]] || die "$(screen w | tail -n 2)"
     driver new-session -d -s v -x 120 -y 24 env -u TMUX -u TMUX_PANE -u SSH_CONNECTION TERM=xterm-256color tmux attach -t work; until_shows v work; sleep 0.6; says "$(screen w)" "$name"; says_not "$(screen v)" "$name"
 }
+case_bar_has_other_ends() { # round, or as a setting of this machine square or slant, also while tmux runs
+    all_tools; bar; shape() { write "$LOCAL/tmux.conf" "set -g @bar_shape $1"; tmux source-file ~/.config/tmux/tmux.conf; }; filled() { [[ $(driver capture-pane -p -e -t w | head -n 2) =~ \[([0-9:\;]*\;)?7[m\;] ]]; }
+    until_shows w $'\ue0b6'; ! filled || die "round ends are filled cells"; shape slant; until_shows w $'\ue0ba'; until_shows w $'\ue0bc'; says_not "$(screen w | head -n 2)" $'\ue0b6'
+    # A sign of the font can be lower than the line, so square ones are none
+    shape square; until_true filled; for sign in $'\ue0b6' $'\ue0b4' $'\ue0ba' $'\ue0bc'; do says_not "$(screen w | head -n 2)" "$sign"; done
+    rm "$LOCAL/tmux.conf"; tmux source-file ~/.config/tmux/tmux.conf; until_shows w $'\ue0b6'
+}
 case_bar_takes_any_name() { # a sign of tmux in a name is a sign, and a long one leaves the time
     all_tools; mkdir -p ~/'C#[draft]' ~/'#(touch ran)' ~/"$(printf 'long%.0s' {1..20})"; bar; for folder in 'C#[draft]' '#(touch ran)'; do tmux send-keys -t work "cd ~; cd '$folder'" Enter; until_true '[[ $(screen w | head -n 1) == *"$folder"* ]]'; done; tmux send-keys -t work 'cd ~/longlong*' Enter; until_true '[[ $(screen w | head -n 1) == *longlong*…* ]]'; [[ $(screen w | head -n 1) =~ [0-2][0-9]:[0-5][0-9] ]] || die "no time"; [ -z "$(find ~ -name ran)" ] || die "it ran"
 }

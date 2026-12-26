@@ -31,35 +31,115 @@ case_copy_in_the_editor() {
     WAYLAND_DISPLAY=x nvim --headless /tmp/text '+doautocmd UIEnter' '+sleep 200m' '+normal yy' '+sleep 200m' +qa >/dev/null 2>&1; says "$(cat /tmp/copied)" 'copy this line'
 }
 
-# DOT-21.1: a tmux inside a tmux, each with its own key
-case_tmux_inside_tmux() {
-    set_up; start='tmux -f ~/.config/tmux/tmux.conf -L'
-    window w sh -c "unset TMUX TMUX_PANE; TERM=tmux-256color exec $start here new-session -s here \"env -u TMUX -u TMUX_PANE SSH_CONNECTION=1.2.3.4 $start far new-session -s far\""
-    until_true 'tmux -L far has-session 2>/dev/null'; sleep 0.5
-    far_look() { echo "$(tmux -L far show -Av -t far prefix) $(tmux -L far show -Av -t far status-position)"; }
-    [ "$(far_look)" = 'C-b bottom' ] || die "the far tmux has the same key or bar: $(far_look)"
-    count() { tmux -L "$1" list-windows | wc -l; }
-    press w C-b; press w c; until_true '[ "$(count far)" = 2 ]'; [ "$(count here)" = 1 ] || die "the far key reached this tmux"
-    press w 'M-`'; press w c; until_true '[ "$(count here)" = 2 ]'; [ "$(count far)" = 2 ] || die "this tmux's key reached the far one"
-    # Two with the same key: pressed twice, it goes to the inner one
-    tmux -L far set -t far prefix 'M-`'; press w 'M-`'; press w p; sleep 0.3; press w 'M-`'; press w 'M-`'; press w c; until_true '[ "$(count far)" = 3 ]'; [ "$(count here)" = 2 ] || die "the key pressed twice stayed here"
+# DOT-21.1: one leader on every machine. It goes to the server, and pressed twice it stays here
+ssh_to_far() { # a tmux in a pane that looks like it runs ssh, which is one more tmux with the same setup
+    write /tmp/ssh.sh '#!/bin/bash' 'unset TMUX TMUX_PANE' 'export SSH_CONNECTION=1.2.3.4' 'exec -a ssh tmux -f ~/.config/tmux/tmux.conf -L far new-session -A -s "${1:-far}" "${2:-cat -v}"'; chmod +x /tmp/ssh.sh # gitleaks:allow, ssh is only the name of a program here
+    window w env -u TMUX -u TMUX_PANE TERM=tmux-256color tmux -f ~/.config/tmux/tmux.conf -L here new-session -s here /tmp/ssh.sh
+    until_true 'tmux -L far has-session 2>/dev/null'; until_shows w 'keys → server'; sleep 0.5
+}
+count() { tmux -L "$1" list-windows -t "$1" | wc -l; }
+counts() { until_true "[ \"\$(count here) \$(count far)\" = '$1' ]"; }
+case_one_leader_over_ssh() {
+    set_up; ssh_to_far; press w M-z; press w c; counts '1 2'; press w 'M-`'; press w c; counts '1 3'
+    # An arrow is more than one letter, and has to get there whole
+    press w M-z; press w /; until_true '[ "$(tmux -L far list-panes | wc -l)" = 2 ]'; press w M-z; press w Left; until_true '[ "$(tmux -L far display -p "#{pane_index}")" = "$(tmux -L far show -gv pane-base-index)" ]'
+    # By itself it leaves nothing over there
+    until_true '[ "$(tmux -L far list-clients -F "#{client_key_table}")" = root ]'; press w M-z; sleep 0.3; [ "$(tmux -L far list-clients -F '#{client_key_table}')" = root ] || die "the server waits for a key"; press w M-z; until_shows w 'keys → here'
+    press w M-z; press w c; counts '2 3'; press w M-z; press w p; until_shows w 'keys → here'; press w M-z; press w M-z; until_shows w 'keys → server'; press w M-z; press w c; counts '2 4'
+}
+case_leader_and_the_mouse() { # a click after the leader leaves nothing on the server, wherever it is
+    set_up; ssh_to_far; for click in '10;5' '3;1' '75;1' '40;1' '145;1' '120;1'; do press w M-z; types w $'\e[<0;'"$click"'M'; types w $'\e[<0;'"$click"'m'; sleep 0.3; [ "$(tmux -L far list-clients -F '#{client_key_table}')" = root ] || die "the server waits for a key after a click at $click"; done
+    press w M-z; press w c; counts '1 2'
+}
+case_a_server_with_another_leader() { # it gets the one that was pressed
+    set_up; ssh_to_far; tmux -L far unbind-key -n M-z; press w 'M-`'; press w c; counts '1 2'
+}
+case_a_server_behind_a_server() { # M-x changes sides on the one in between
+    set_up; ssh_to_far; printf '#!/bin/bash\nunset TMUX TMUX_PANE\nexec -a ssh tmux -f ~/.config/tmux/tmux.conf -L last new-session -s last "cat -v"\n' > /tmp/ssh2.sh; chmod +x /tmp/ssh2.sh; tmux -L far new-window -t far /tmp/ssh2.sh; until_true 'tmux -L last has-session 2>/dev/null'; sleep 0.7 # gitleaks:allow, as above
+    press w M-z; press w c; until_true '[ "$(count last)" = 2 ]'; press w M-z; press w M-x; until_shows w 'keys → here'; press w M-z; press w c; counts '1 3'; [ "$(count last)" = 2 ] || die "it went on to the last one"
+}
+case_leader_while_copying() { # one that copying uses too, here also over SSH
+    set_up; write "$LOCAL/tmux.conf" 'set -g prefix C-b'; ssh_to_far; tmux -L here copy-mode -t here; until_shows w 'keys → here'; press w C-b; press w c; counts '2 1'
+}
+case_each_pane_has_its_own_side() {
+    set_up; ssh_to_far; press w M-z; press w M-z; until_shows w 'keys → here'
+    tmux -L here new-window -t here '/tmp/ssh.sh other'; until_shows w 'keys → server'; press w M-z; press w c; until_true '[ "$(tmux -L far list-windows -t other | wc -l)" = 2 ]'; [ "$(count here)" = 2 ] || die "it stayed here"
+    press w M-z; press w M-z; until_shows w 'keys → here'; press w M-z; press w M-z; until_shows w 'keys → server'; tmux -L here previous-window -t here; until_shows w 'keys → here'
+}
+case_leader_without_ssh() { # nothing in the bar, and pressed twice the program gets it
+    set_up; window w env -u TMUX -u TMUX_PANE TERM=tmux-256color tmux -f ~/.config/tmux/tmux.conf new-session -s here 'cat -v'; until_shows w here; says_not "$(screen w)" 'keys →'
+    press w M-z; press w M-z; until_shows w '^[z'; press w M-z; press w c; until_true '[ "$(tmux list-windows | wc -l)" = 2 ]'
+}
+case_another_leader() { # of this machine, and changed while tmux runs
+    set_up; write "$LOCAL/tmux.conf" 'set -g prefix C-a' "set -g @leader_too ''"; window w env -u TMUX -u TMUX_PANE TERM=tmux-256color tmux -f ~/.config/tmux/tmux.conf new-session -s here 'cat -v'; until_shows w here
+    press w C-a; press w c; until_true '[ "$(tmux list-windows | wc -l)" = 2 ]'; press w C-a; press w p; press w M-z; press w 'M-`'; until_shows w '^[z^[`'
+    # One that an older setup gave to this session does not stay
+    tmux set-option -t here prefix C-b; rm "$LOCAL/tmux.conf"; tmux source-file ~/.config/tmux/tmux.conf; until_true '[ "$(tmux show -gv @leader)" = M-z ]'; sleep 0.5; press w C-a; until_shows w '^A'; press w M-z; press w c; until_true '[ "$(tmux list-windows | wc -l)" = 3 ]'
+    # The old one can get a use of its own
+    write "$LOCAL/tmux.conf" 'set -g prefix C-a' 'bind-key -n M-z new-window'; tmux source-file ~/.config/tmux/tmux.conf; until_true '[ "$(tmux show -gv @leader)" = C-a ]'; sleep 0.5; press w M-z; until_true '[ "$(tmux list-windows | wc -l)" = 4 ]'
+}
+case_bar_follows_how_you_come() {
+    set_up; tmux -f ~/.config/tmux/tmux.conf new-session -d -s Home; look() { tmux show -Av -t Home status-position; }
+    window far env -u TMUX -u TMUX_PANE SSH_CONNECTION=1.2.3.4 TERM=tmux-256color tmux attach; until_true '[ "$(look)" = bottom ]'; driver kill-session -t far; until_true '[ "$(clients Home)" = 0 ]'
+    window here env -u TMUX -u TMUX_PANE -u SSH_CONNECTION TERM=tmux-256color tmux attach; until_true '[ "$(look)" = top ]'
 }
 
-case_prefix_follows_how_you_come() {
-    set_up; tmux -f ~/.config/tmux/tmux.conf new-session -d -s Home; look() { echo "$(tmux show -Av -t Home prefix) $(tmux show -Av -t Home status-position)"; }
-    window far env -u TMUX -u TMUX_PANE SSH_CONNECTION=1.2.3.4 TERM=tmux-256color tmux attach; until_true '[ "$(look)" = "C-b bottom" ]'; driver kill-session -t far; until_true '[ "$(clients Home)" = 0 ]'
-    window here env -u TMUX -u TMUX_PANE -u SSH_CONNECTION TERM=tmux-256color tmux attach; until_true '[ "$(look)" = "M-\` top" ]'
-}
-
-# DOT-21.4: only the highlighted session ends, and one that is not running ends nothing
-case_end_a_session() {
+# DOT-21.4 and 6: the list of sessions
+list_of() { # sessions with only a shell, and one called busy where something runs, with the list open in Home
     command -v sesh >/dev/null || skip "sesh is not installed"
-    set_up; mkdir -p ~/.dotfiles-private; for name in Home dotfiles-private other; do tmux -f ~/.config/tmux/tmux.conf new-session -d -s $name; done
-    window w env -u TMUX -u TMUX_PANE TERM=tmux-256color tmux attach -t Home; until_shows w Home
-    # Enter goes to the highlighted one
-    press w 'M-`'; press w s; until_shows w 'dotfiles-private'; types w private; sleep 0.5; press w Enter; until_true '[ -n "$(tmux list-clients -t =dotfiles-private)" ]'
-    press w 'M-`'; press w s; until_shows w 'dotfiles-private'; types w other; sleep 0.5; press w C-d; until_shows w 'kill this'; press w n; sleep 0.3; [ "$(sessions)" = 'Home dotfiles-private other ' ] || die "it did not ask: $(sessions)"
-    press w C-d; until_shows w 'kill this'; press w y; until_true '[ "$(sessions)" = "Home dotfiles-private " ]'
+    set_up; tmux -f ~/.config/tmux/tmux.conf new-session -d -s Home 'env -u ENV sh'; for name; do tmux new-session -d -s "$name" 'env -u ENV sh'; done; tmux new-session -d -s busy 'sleep 99'
+    window w env -u TMUX -u TMUX_PANE TERM=tmux-256color PATH="$PATH" tmux attach -t Home; until_shows w Home; sleep 0.5; open_list
+}
+open_list() { press w M-z; press w s; until_shows w 'Ctrl-R rename'; until_shows w 'you are here'; settled w; }
+close_list() { press w Escape; until_true '[[ $(screen w) != *"Ctrl-R rename"* ]]'; sleep 0.2; }
+only() { press w C-u; types w "$1"; until_shows w "> $1"; settled w; }
+are() { until_true "[ \"\$(sessions)\" = '$* ' ]"; }
+where_am_i() { tmux list-clients -F '#{session_name}'; }
+case_go_to_a_session() {
+    list_of other; only other; press w Enter; until_true '[ "$(where_am_i)" = other ]'
+    # The one from before comes first, so Enter goes back
+    open_list; press w Enter; until_true '[ "$(where_am_i)" = Home ]'
+}
+case_rename_a_session() {
+    list_of "it's (one), \$x"; only one; press w C-r; until_shows w 'New name for'; press w C-u; types w busy; press w Enter; until_shows w 'with that name already'; press w C-u; types w 'a:b'; press w Enter; until_shows w 'A name cannot'; press w C-u; press w Enter; until_shows w 'A name cannot'
+    types w 'my "new" #{pid} #(touch /tmp/ran2) $(touch /tmp/ran) name'; press w Enter; are 'Home busy my "new" #{pid} #(touch /tmp/ran2) $(touch /tmp/ran) name'; until_shows w 'Renamed to'; until_shows w 'Ctrl-R rename'; sleep 0.3; [ ! -e /tmp/ran ] && [ ! -e /tmp/ran2 ] || die "it ran a name"
+    # Back without a change, and then out
+    only busy; press w F2; until_shows w 'New name for busy'; types w x; press w Escape; until_shows w 'Ctrl-R rename'; are 'Home busy my "new" #{pid} #(touch /tmp/ran2) $(touch /tmp/ran) name'; close_list
+}
+case_end_a_session() { # at once when only a shell waits in it, and else after a yes
+    list_of other others; only 'other !others'; press w C-x; are Home busy others
+    only busy; press w C-x; until_shows w 'Something still runs in busy'; press w Enter; until_shows w 'Ctrl-R rename'; are Home busy others; press w C-x; until_shows w 'Something still runs'; types w n; press w Enter; until_shows w 'Ctrl-R rename'; are Home busy others
+    press w C-x; until_shows w 'Something still runs'; types w y; press w Enter; are Home others
+    # The one you are in asks too, and what is not open cannot be ended
+    only 'you here'; press w C-x; until_shows w 'You are in Home'; press w Escape; until_shows w 'Ctrl-R rename'; only 'scripts not'; press w C-x; until_shows w 'Only an open session'; are Home others
+}
+case_end_the_right_session() { # names that are one number, a space at the end, and one that is gone meanwhile
+    list_of 07 7 'work ' work; only 7; press w C-x; until_shows w 'is ended'; gone=$(sessions); [[ $gone == '07 Home busy work work  ' || $gone == '7 Home busy work work  ' ]] || die "$gone"; says "$(screen w)" "$([[ $gone == 7* ]] && echo 07 || echo 7) is ended"
+    only work; press w C-x; until_true '[ "$(tmux list-sessions -F "#{session_name}" | grep -c work)" = 1 ]'
+    only work; press w C-r; until_shows w 'New name for'; tmux kill-session -t "$(tmux list-sessions -F '#{session_id} #{session_name}' | sed -n 's/ work.*//p')"; types w new; press w Enter; until_shows w 'That session is gone'; [[ $(sessions) == *'Home busy '* ]] || die "it renamed another: $(sessions)"
+}
+case_keys_of_the_list_wait() { # while a name is typed or a question is open
+    list_of one two; only one; press w C-r; until_shows w 'New name for one'; press w C-a; types w x; press w C-e; types w y; press w C-x; press w Tab; press w C-n; press w Enter; are Home busy two xoney
+    only busy; press w C-x; until_shows w 'Something still runs in busy'; press w Tab; press w C-e; types w yellow; press w Enter; until_shows w 'Ctrl-R rename'; are Home busy two xoney
+}
+case_folders_with_one_name() { # each gets a session of its own, and is there until it has one
+    list_of; mkdir -p ~/a/docs ~/b/docs; close_list; for folder in a b; do open_list; press w BTab; until_shows w '.config/nvim'; only "$folder/docs"; until_shows w "󰉋  $folder/docs"; press w Enter; until_true '[ "$(tmux list-clients -F "#{session_path}")" = ~/'$folder'/docs ]'; sleep 0.5; done; are Home b/docs busy docs
+    open_list; press w BTab; until_shows w '.config/nvim'; only a/docs; until_shows w '󰉋  a/docs'; press w Enter; until_true '[ "$(where_am_i)" = docs ]'
+}
+case_end_the_empty_sessions() { # neither this one, nor a busy, kept, or set up one
+    list_of 1 2 kept config; tmux set-option -t =kept: @keep yes; press w C-e; until_shows w 'Nothing runs in'; says "$(screen w)" 'End 2?'; press w Enter; until_shows w 'Ctrl-R rename'; are 1 2 Home busy config kept
+    # Named in full, also with no row in sight, and one that is in use by then stays
+    types w zzz; until_shows w '0/'; press w C-e; until_shows w 'End 2?'; until_shows w 'These end'; until_shows w '● 1'; until_shows w '● 2'; tmux respawn-pane -k -t =2: 'sleep 99'; types w y; press w Enter; until_shows w 'Not ended'; are 2 Home busy config kept; tmux kill-session -t =2; until_shows w 'Ctrl-R rename'; press w C-e; until_shows w 'No other session is empty'
+}
+case_make_a_session() { # with a name that nothing has, or with Ctrl-N, in the folder of the pane
+    list_of; mkdir /tmp/here; close_list; press w 'cd /tmp/here' Enter; sleep 0.3; open_list; types w 'brand new'; until_shows w '0/'; press w Enter; until_shows w 'Nothing has that name'; are Home busy; press w Enter; until_true '[ "$(where_am_i)" = "brand new" ]'; [ "$(tmux display -p -t '=brand new:' '#{pane_current_path}')" = /tmp/here ] || die "in another folder"
+    sleep 0.5; open_list; press w C-n; until_shows w 'New session: '; types w busy; press w Enter; until_true '[ "$(where_am_i)" = busy ]'; are Home 'brand new' busy
+}
+case_rows_of_the_list() { # Tab goes through what is shown
+    list_of; mkdir -p ~/deep/er/folder; until_shows w 'not open'; press w Tab; until_true '[[ $(screen w) != *"not open"* ]]'; until_shows w busy; press w BTab; until_shows w 'not open'; press w BTab; until_shows w '.config/nvim'; only 'er/folder'; until_shows w 'deep/er/folder'; press w Enter; until_true '[ "$(where_am_i)" = folder ]'
+}
+case_list_without_fzf() { # sesh has a list of its own
+    list_of; close_list; most_programs fzf; tmux set-environment -g PATH /most; press w M-z; press w s; until_shows w 'dotfiles-private'; says_not "$(screen w)" 'Ctrl-R rename'
 }
 case_end_a_session_on_the_old_layout() {
     command -v sesh >/dev/null || skip "sesh is not installed"

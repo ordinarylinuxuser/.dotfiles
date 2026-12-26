@@ -1,6 +1,7 @@
 # Sessions for this machine only, such as a server it can reach
 import = ["~/.config/dotfiles/local/sesh.toml"]
 
+# The list that sesh has itself, for a machine whose fzf is too old for ~/.config/tmux/sessions.sh
 [picker]
 show_icons = true
 show_windows = true
