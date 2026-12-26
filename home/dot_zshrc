@@ -69,7 +69,7 @@ fi
 autoload -Uz bashcompinit && bashcompinit
 
 # Everything that adds keys, aliases, or completions, now that completion is there
-for piece in aliases history node completion-az zoxide superfile keys; do
+for piece in aliases history node completion-az zoxide superfile keys dots; do
   [[ -r ~/.config/zsh/pieces/$piece.zsh ]] && source ~/.config/zsh/pieces/$piece.zsh
 done
 unset piece

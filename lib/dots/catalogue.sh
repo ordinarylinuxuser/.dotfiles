@@ -8,7 +8,7 @@
 # stands beside a row is in the folder about, by its number.
 catalogue() { # a piece, or none for all
     local line number=0 kind name
-    [ $# -le 1 ] || { usage >&2; exit 1; }
+    [ $# -le 1 ] || misused "dots list takes one piece"
     load_pieces
     load_programs || fail "could not tell which programs are here"
     catalogue_pieces

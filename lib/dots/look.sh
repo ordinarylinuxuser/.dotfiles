@@ -22,7 +22,13 @@ superfile.toml|files|the file manager|later|.config/superfile/theme/dots.toml'
 theme() {
     local name='' where
     local -a on=()
-    case ${1:-},$# in ,0 | --add,1 | --add,2 | --own,2 | --update,1) ;; -*) usage >&2; exit 1 ;; *,1) name=$1 ;; *) usage >&2; exit 1 ;; esac
+    case ${1:-},$# in
+        ,0 | --add,1 | --add,2 | --own,2 | --update,1) ;;
+        --own,1) misused "--own needs a name for your look" ;;
+        -*) misused "dots theme does not take: $*" ;;
+        *,1) name=$1 ;;
+        *) misused "dots theme takes one name" ;;
+    esac
     read_on
     mapfile -t on < "$WORK/on"
     case ${1:-} in

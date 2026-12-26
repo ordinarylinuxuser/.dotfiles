@@ -4,6 +4,7 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-055 | 2026-12-26 | dots help has a line for each command and option, in groups, and dots help <command> has the rest with examples. Tab in zsh offers the same | Options stood inside the descriptions, where the owner did not find them. One list in the code feeds all three | active |
 | D-DOT-054 | 2026-12-26 | The setup draws the bar of tmux itself, as pills, with the machine over SSH and a laptop's battery. The rose-pine add-on goes | It follows the look, and shows the first key, copying, a large pane, and news. The prompt shows git, and load costs a program every few seconds | active |
 | D-DOT-053 | 2026-12-26 | Every terminal tool has one look: Catppuccin Mocha on the dark background that Alacritty had. A look is one file of colours, which dots fills into templates | Mocha's own background is too light for the owner. One file is one place to change, and nothing filled in gets to git | active |
 | D-DOT-052 | 2026-12-26 | dots theme picks the look of a machine, adds more from the collection of Tinted Theming, and opens a copy to change | The look can change by a command, and new ones come without work in the repo. The collection is colours only, so nothing of it runs | active |

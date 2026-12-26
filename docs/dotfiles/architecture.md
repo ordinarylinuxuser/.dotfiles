@@ -205,6 +205,12 @@ Making a change touches neither the home folder nor the files of the clone, and 
 - **Node's version manager** loads on first use, which leaves a new shell at about 60 ms in place of 210. Node itself is on the path from the start, since the git hooks need it (D-DOT-019).
   - The default is read from nvm's own alias files, in `pieces/node.sh`, which zsh and bash both read.
 
+## The help
+
+- **One list**, `lib/dots/commands`, has each command, its options, what goes after them, and examples. `dots help`, `dots help <command>`, the list of keys, and Tab in zsh all read it.
+- **A test** fails when `dots` takes a command or an option that is not in the list, or when a line is wider than 80 letters.
+- **A wrong word** shows the help of that command only, and then what was wrong.
+
 ## The list of keys
 
 - **Each program is asked itself** when `dots keys` or Alt-/ opens the list, so the keys of this machine are in it too. That takes about a second, and nothing is kept.

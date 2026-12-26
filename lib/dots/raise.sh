@@ -6,7 +6,11 @@
 
 addons() {
     local -a on=()
-    case ${1:-},$# in ,0 | --back,1 | --add,2) ;; *) usage >&2; exit 1 ;; esac
+    case ${1:-},$# in
+        ,0 | --back,1 | --add,2) ;;
+        --add,1) misused "--add needs the address of a project" ;;
+        *) misused "dots addons does not take: $*" ;;
+    esac
     read_on
     mapfile -t on < "$WORK/on"
     if [ "${1:-}" = --back ]; then addons_back "${on[@]}"; return; fi

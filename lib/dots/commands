@@ -1,0 +1,93 @@
+# What dots can do, for dots help, the list of keys, and Tab in zsh. A test fails when dots takes a
+# command or an option that is not here. A bar stands between the parts of a line:
+#   group    its title
+#   command  its name, what goes after it, what Tab offers there, and what it does
+#   option   the same, for the command above it
+#   more     a line that only dots help <command> shows. An empty one parts two paragraphs
+#   example  what to type, and what that does
+#   setting  one that goes before a command, and what it does
+# What Tab offers is commands, looks, own-looks, locals, pieces, files, paths, copies, or branches.
+# Each line of dots help is at most 80 letters wide.
+command||||Choose the pieces, and put them in place
+more|It shows the pieces as a list to tick, then each file that would change,
+more|and asks before it writes. Your own files are saved first.
+
+group|Set up
+command|apply|||Put the chosen pieces in place again
+more|For after a change in the shared setup, or a run that was stopped. It asks
+more|about each file that differs, and brings the add-ons.
+option|--unattended|||Ask nothing, and leave files that need an answer
+example|dots apply|Put everything in place, with a question first
+example|dots apply --unattended|From a script. It fails when a file was left
+command|update|||Bring the newest version here
+more|It shows what is new and what would change, and asks before it does
+more|anything.
+command|remove|||Take the whole setup out again
+more|Files you changed, your settings in ~/.config/dotfiles/local, the saved
+more|copies, and the programs all stay.
+
+group|Make it yours
+command|local|[name]|locals|Settings for this machine only
+more|They go in ~/.config/dotfiles/local and win over the shared ones. It says
+more|what goes in each file, opens it, and tries the program with it
+more|afterwards.
+example|dots local|All of them, and which have something in them
+example|dots local tmux|Open that of tmux, or make it
+command|theme|[name]|looks|Pick the look of all terminal tools
+more|One look has the colours of the terminal, tmux, the editor, the file
+more|manager, and the lists. What you pick is for this machine only.
+option|--add|[name]||Add a look from the collection
+option|--update|||Update the looks you added
+option|--own|<name>|own-looks|Make your own look, or change it
+example|dots theme|See each look, and pick one
+example|dots theme --add|Search several hundred, by typing
+example|dots theme --add nord|Add this one, and use it
+example|dots theme --own evening|Copy the look in use, to change its colours
+command|addons|||Update add-ons of the shell, tmux, and the editor
+more|It shows which have a newer version, and which nobody looks after any
+more|more. Those you tick go up on this machine. dots share sends that to the
+more|others.
+option|--add|<address>||Add a new one, for tmux or the shell
+option|--back|||Go back to the shared versions
+example|dots addons|See what is newer, and tick what goes up
+example|dots addons --add who/name|A project on GitHub
+example|dots addons --add https://codeberg.org/who/name|One from somewhere else
+command|add|<path>|paths|Make a new piece from config on this machine
+more|You say what it is, see all of it, and it goes to your other machines as
+more|with dots share. Nothing becomes public before your yes.
+example|dots add ~/.config/btop|A whole folder
+
+group|Share and go back
+command|share|[file...]|files|Send a change to your other machines
+more|You tick the parts of each change, see every line that becomes public, and
+more|it opens a pull request. GitHub merges that once its check passes, where
+more|it is set up for that.
+option|--send|<branch>|branches|Send a branch that did not get through
+example|dots share|All that you changed here
+example|dots share .zshrc|Only that file
+command|restore|[file...]|files|Bring back saved files
+more|dots saves your files before each run. What is there now is saved first
+more|too.
+option|--from|<copy>|copies|Only from this saved copy
+example|dots restore|See each saved copy, and tick files
+example|dots restore .zshrc|The last one that was saved of that file
+
+group|Look things up
+command|keys|||Find a key or a command by what it does
+more|All those of the shell, tmux, the editor, and the file manager. Alt-/
+more|opens it too, at the prompt and over a program in tmux.
+command|list|[piece]|pieces|Every piece, and config that is in none
+example|dots list editor|What one piece brings, needs, and does
+command|status|||What differs on this machine
+more|And whether it is behind the shared setup.
+command|diff|[file...]|files|The change itself
+example|dots diff .zshrc|What would come and go in that file
+command|check|||Whether this machine is in order
+more|Each problem comes with its next step. It fails when something is broken,
+more|so that a script can ask.
+command|help|[command]|commands|This list, or all about one command
+
+group|For one run, before the command
+setting|DOTS_INSTALL=no|Do not ask about installing programs
+setting|DOTS_CHECK=no|Do not check at the end
+setting|DOTS_ICONS=no|No icons in the lists
