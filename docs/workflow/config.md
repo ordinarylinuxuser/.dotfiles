@@ -529,9 +529,9 @@ The code review: its rubric, threat model, hot paths, scans, and models.
   // conventions from the kit into the data rubric, so a kit fix reaches the project.
   "dataEngines": [],
 
-  // Each language the code is in, such as rust, typescript, react, shell, bicep, or terraform, with
-  // the globs of its files. wf docs sync writes each one's rubric; a review's passes read those its
-  // scope touches. wf docs languages suggests them.
+  // Each language the code is in, such as rust, typescript, react, python, shell, lua, bicep, or
+  // terraform, with the globs of its files. wf docs sync writes each one's rubric; a review's
+  // passes read those its scope touches. wf docs languages suggests them.
   "languages": {},
 
   // The threat model a security review starts from; drafted at the first area's Step 3.
