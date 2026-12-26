@@ -4,6 +4,8 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-057 | 2026-12-27 | The session list is our own, drawn by fzf, with sesh for what is set up and for folders | sesh's own list cannot rename or make a session, and does not show its keys. | active |
+| D-DOT-056 | 2026-12-27 | One leader, Alt-z, on every machine. Over SSH it goes to the server, and pressed twice it changes sides for that pane. Replaces another key over SSH. | Several servers share one setup, and a key for each cannot be remembered. Ctrl-Space and Ctrl-A are used by programs. | active |
 | D-DOT-055 | 2026-12-26 | dots help has a line for each command and option, in groups, and dots help <command> has the rest with examples. Tab in zsh offers the same | Options stood inside the descriptions, where the owner did not find them. One list in the code feeds all three | active |
 | D-DOT-054 | 2026-12-26 | The setup draws the bar of tmux itself, as pills, with the machine over SSH and a laptop's battery. The rose-pine add-on goes | It follows the look, and shows the first key, copying, a large pane, and news. The prompt shows git, and load costs a program every few seconds | active |
 | D-DOT-053 | 2026-12-26 | Every terminal tool has one look: Catppuccin Mocha on the dark background that Alacritty had. A look is one file of colours, which dots fills into templates | Mocha's own background is too light for the owner. One file is one place to change, and nothing filled in gets to git | active |

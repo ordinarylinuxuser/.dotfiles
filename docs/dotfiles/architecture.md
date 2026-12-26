@@ -86,10 +86,17 @@ Everything that belongs to one machine is in `~/.config/dotfiles/local/`. The sh
 | A whole shared file this machine does without | Its path in `leave-out` | None |
 
 - **`dots local`** opens one of these files in the owner's editor. A new one shows examples while it is open, as lines that `dots` takes out again. Afterwards the program starts once with it in a throwaway copy of the home folder, and what does not work can be edited again, undone, or kept.
-- **A tmux inside a tmux.** A session you come to over SSH takes Ctrl-B as its prefix key and has its bar at the bottom, so the two do not take each other's keys.
-  - `@ssh_prefix` in the local `tmux.conf` picks another key, and an empty one turns this off. With the same key in both, pressing it twice reaches the inner one.
+- **One leader on every machine**, Alt-z, and Alt-` does the same. `~/.config/tmux/leader.conf` looks at the pane each time it is pressed.
+  - In a pane connected to a server it goes to the tmux there. Pressed twice, it changes sides for that pane, and the bar shows which one is on.
+  - From one server on to another, the leader and Alt-x changes sides on the one in between.
+  - tmux itself has no prefix, since that would take the key before the pane is looked at. `prefix` in the local `tmux.conf` picks another leader.
+  - It is sent to a server only together with the key after it, so that one press by itself leaves nothing there.
+  - Over SSH the bar is at the bottom, so that two of them do not lie on each other.
+- **The list of sessions** is `~/.config/tmux/sessions.sh`, in a popup. sesh says what is set up and which folders are used, and opens them. fzf draws the list, and an older fzf gets sesh's own list.
+  - It knows an open session by tmux's number, since names change and some look alike. A folder whose name is taken gets more of its path as a name.
+  - Ending all empty sessions leaves this one, those that somebody looks at, those left with the leader and `d`, and those set up in `sesh.toml`.
 - **What a new terminal window opens.** Two settings for `zsh-early.zsh`, which is read before tmux starts: `tmux_window=same` shares one session between windows, and `tmux_start=yes` or `no` says whether this window starts tmux at all. Without them, only Alacritty and Yakuake do, and each window gets its own session (D-DOT-022).
-  - That session ends with its window, but only when nothing at all runs in it: not in front, in the background, or suspended. Renaming it, or leaving it with the prefix key and `d`, keeps it.
+  - That session ends with its window, but only when nothing at all runs in it: not in front, in the background, or suspended. Renaming it, or leaving it with the leader and `d`, keeps it.
 - **A note** on why a setting is there is a comment beside it, and `dots status` shows it under the file's name. It never prints a setting, nor a comment that looks like one, since that may be an old value.
 - **A value typed into a shared file** is a difference to settle, not a local setting. `dots` asks about that file at each update until it is moved or shared.
 
@@ -247,6 +254,7 @@ Making a change touches neither the home folder nor the files of the clone, and 
 - **Contrast.** The shared looks have at least 4.5 to 1 for every colour that text has, and a test holds them to it. For any other look, `dots` names the colours that are hard to read.
 - **What follows at once** is what reads the colours as it runs: Alacritty, tmux, and the lists of fzf. Konsole, the editor, and the file manager read them when they start. All that has the 16 colours of the terminal, such as the prompt, `ls`, and `bat`, follows the terminal.
 - **The bar of tmux** is in `~/.config/tmux/bar.conf`. It has the session, the windows, the folder, the time, and on a laptop the battery. Over SSH it has the name of the machine too, and so has the prompt outside tmux. That is kept for each terminal, since two can look at one session.
+  - `@bar_shape` sets the ends of the pills: round, slant, or square. The shared one is round, and a machine sets its own in its local `tmux.conf`.
   - The console without a desktop has eight colours, so there the bar takes those of the console.
 
 ## Icons

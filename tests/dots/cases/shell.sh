@@ -66,8 +66,8 @@ case_login_bash_and_node() { # with the piece node, and without it
 case_tmux() {
     set_up
     # A server of its own each time, since one that is stopping still takes the next session
-    look() { tmux -L "$1" -f ~/.config/tmux/tmux.conf new-session -d 2>/tmp/err || die "$(cat /tmp/err)"; tmux -L "$1" show -gv prefix; tmux -L "$1" show -gv status-position; tmux -L "$1" kill-server; }
-    says "$(look without)" $'M-`\ntop'
+    look() { tmux -L "$1" -f ~/.config/tmux/tmux.conf new-session -d 2>/tmp/err || die "$(cat /tmp/err)"; tmux -L "$1" show -gv @leader; tmux -L "$1" show -gv status-position; tmux -L "$1" kill-server; }
+    says "$(look without)" $'M-z\ntop'
     write "$LOCAL/tmux.conf" 'set -g prefix C-b' 'set -g status-position bottom'
     says "$(look with)" $'C-b\nbottom'
 }

@@ -371,12 +371,9 @@ keys_of_tmux() {
         DOTS_KEYS=yes "${tmux[@]}" new-session -d 'exec sleep 60'
         "${tmux[@]}" source-file ~/.config/tmux/tmux.conf || [ $? != 124 ] || echo "An add-on of tmux takes too long to start, so some keys of tmux are not here" >> "$WORK/keys/notes"
     fi
-    # Over SSH a session has another first key than the rest
-    if [ $running = yes ] && [ -n "${TMUX:-}" ]; then prefix=$("${tmux[@]}" show -Av prefix)
-    else
-        [ -z "${SSH_CONNECTION:-}" ] || prefix=$("${tmux[@]}" show -gqv @ssh_prefix)
-        [ -n "${prefix:-}" ] || prefix=$("${tmux[@]}" show -gv prefix)
-    fi
+    # leader.conf keeps the prefix there, since tmux itself has none
+    prefix=$("${tmux[@]}" show -gqv @leader)
+    [ -n "${prefix:-}" ] || prefix=$("${tmux[@]}" show -gv prefix)
     mode=copy-mode; [ "$("${tmux[@]}" show -gwv mode-keys)" != vi ] || mode=copy-mode-vi
     "${plain[@]}" new-session -d 'exec sleep 60'
     for table in prefix root $mode; do
@@ -412,6 +409,8 @@ keys_of_tmux() {
         }
         END {
             for (i = 1; i <= n; i++) {
+                # The leader once more, for a mode with keys of its own
+                if (at[i] ~ /^copy/ && does[i] == "switch-client -T prefix") continue
                 bare = which[i]; gsub(/^\\/, "", bare)
                 text = (at[i], bare) in note ? note[at[i], bare] : ((at[i], which[i]) in note ? note[at[i], which[i]] : "")
                 mine = plain[at[i], which[i]] != does[i]

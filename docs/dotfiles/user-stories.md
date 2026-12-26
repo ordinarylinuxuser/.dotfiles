@@ -203,10 +203,11 @@ As the owner, I want sessions, keys, and copying to behave the same on each mach
 
 Acceptance:
 
-- A tmux session on another machine, opened from inside one here, can be controlled without the two taking each other's keys.
+- One leader key is the same on every machine. In a pane connected over SSH it goes to the tmux there, and pressed twice it changes sides for that pane. The bar shows which side has it.
 - Ctrl-R searches history, and Tab completes, on every machine.
 - Copying in the shell, tmux, and the editor reaches the system clipboard on each machine with a screen.
-- Ending a session from the session list ends the one that is highlighted.
+- The list of sessions shows its keys, and can open, rename, end, and make sessions.
+- Ending a session ends the one that is highlighted, at once when nothing runs in it, and else after a yes.
 - What each new terminal window opens, the same session or a new one, is one setting.
 
 ### DOT-14. An editor that opens ready to type
