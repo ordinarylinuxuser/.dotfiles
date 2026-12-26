@@ -40,7 +40,7 @@ ssh_to_far() { # a tmux in a pane that looks like it runs ssh, which is one more
 count() { tmux -L "$1" list-windows -t "$1" | wc -l; }
 counts() { until_true "[ \"\$(count here) \$(count far)\" = '$1' ]"; }
 case_one_leader_over_ssh() {
-    set_up; ssh_to_far; press w M-z; press w c; counts '1 2'; press w 'M-`'; press w c; counts '1 3'
+    set_up; ssh_to_far; press w M-z; press w c; counts '1 2'; press w M-z; press w c; counts '1 3'
     # An arrow is more than one letter, and has to get there whole
     press w M-z; press w /; until_true '[ "$(tmux -L far list-panes | wc -l)" = 2 ]'; press w M-z; press w Left; until_true '[ "$(tmux -L far display -p "#{pane_index}")" = "$(tmux -L far show -gv pane-base-index)" ]'
     # By itself it leaves nothing over there
@@ -50,9 +50,6 @@ case_one_leader_over_ssh() {
 case_leader_and_the_mouse() { # a click after the leader leaves nothing on the server, wherever it is
     set_up; ssh_to_far; for click in '10;5' '3;1' '75;1' '40;1' '145;1' '120;1'; do press w M-z; types w $'\e[<0;'"$click"'M'; types w $'\e[<0;'"$click"'m'; sleep 0.3; [ "$(tmux -L far list-clients -F '#{client_key_table}')" = root ] || die "the server waits for a key after a click at $click"; done
     press w M-z; press w c; counts '1 2'
-}
-case_a_server_with_another_leader() { # it gets the one that was pressed
-    set_up; ssh_to_far; tmux -L far unbind-key -n M-z; press w 'M-`'; press w c; counts '1 2'
 }
 case_a_server_behind_a_server() { # M-x changes sides on the one in between
     set_up; ssh_to_far; printf '#!/bin/bash\nunset TMUX TMUX_PANE\nexec -a ssh tmux -f ~/.config/tmux/tmux.conf -L last new-session -s last "cat -v"\n' > /tmp/ssh2.sh; chmod +x /tmp/ssh2.sh; tmux -L far new-window -t far /tmp/ssh2.sh; until_true 'tmux -L last has-session 2>/dev/null'; sleep 0.7 # gitleaks:allow, as above
@@ -70,8 +67,12 @@ case_leader_without_ssh() { # nothing in the bar, and pressed twice the program 
     set_up; window w env -u TMUX -u TMUX_PANE TERM=tmux-256color tmux -f ~/.config/tmux/tmux.conf new-session -s here 'cat -v'; until_shows w here; says_not "$(screen w)" 'keys →'
     press w M-z; press w M-z; until_shows w '^[z'; press w M-z; press w c; until_true '[ "$(tmux list-windows | wc -l)" = 2 ]'
 }
+case_the_second_leader_is_gone() { # also from a tmux that runs since there was one
+    set_up; window w env -u TMUX -u TMUX_PANE TERM=tmux-256color tmux -f ~/.config/tmux/tmux.conf new-session -s here 'cat -v'; until_shows w here; press w 'M-`'; until_shows w '^[`'; press w Enter
+    tmux set -g @leader_too 'M-`' \; set -g @leader_was_too 'M-`'; for table in root prefix copy-mode copy-mode-vi; do tmux bind-key -T $table 'M-`' switch-client -T prefix; done; tmux source-file ~/.config/tmux/tmux.conf; until_true '! tmux list-keys | grep -q "M-\`"'; [ -z "$(tmux show -gqv @leader_was_too)" ] || die "it is still noted"; press w M-z; press w c; until_true '[ "$(tmux list-windows | wc -l)" = 2 ]'
+}
 case_another_leader() { # of this machine, and changed while tmux runs
-    set_up; write "$LOCAL/tmux.conf" 'set -g prefix C-a' "set -g @leader_too ''"; window w env -u TMUX -u TMUX_PANE TERM=tmux-256color tmux -f ~/.config/tmux/tmux.conf new-session -s here 'cat -v'; until_shows w here
+    set_up; write "$LOCAL/tmux.conf" 'set -g prefix C-a'; window w env -u TMUX -u TMUX_PANE TERM=tmux-256color tmux -f ~/.config/tmux/tmux.conf new-session -s here 'cat -v'; until_shows w here
     press w C-a; press w c; until_true '[ "$(tmux list-windows | wc -l)" = 2 ]'; press w C-a; press w p; press w M-z; press w 'M-`'; until_shows w '^[z^[`'
     # One that an older setup gave to this session does not stay
     tmux set-option -t here prefix C-b; rm "$LOCAL/tmux.conf"; tmux source-file ~/.config/tmux/tmux.conf; until_true '[ "$(tmux show -gv @leader)" = M-z ]'; sleep 0.5; press w C-a; until_shows w '^A'; press w M-z; press w c; until_true '[ "$(tmux list-windows | wc -l)" = 3 ]'
@@ -176,7 +177,7 @@ case_a_background_job_outlives_its_window() { set_up; outlives 'sleep 31 &' 'pgr
 case_a_suspended_editor_outlives_its_window() { set_up; outlives 'nvim -u NONE /tmp/doc' 'pgrep nvim >/dev/null' 'until_shows two "0,0-1"; press two C-z; until_shows two suspended'; }
 case_a_second_pane_outlives_its_window() { set_up; outlives 'tmux split-window "sleep 32"' 'pgrep -f "sleep 32" >/dev/null'; }
 case_a_renamed_session_outlives_its_window() { set_up; outlives 'tmux rename-session "my work"' '[[ $(sessions) == *"my work"* ]]'; }
-case_a_detached_session_outlives_its_window() { set_up; outlives true true 'press two "M-\`"; press two d; sleep 0.3'; }
+case_a_detached_session_outlives_its_window() { set_up; outlives true true 'press two M-z; press two d; sleep 0.3'; }
 case_one_session_for_all_windows() {
     set_up; write "$LOCAL/zsh-early.zsh" 'tmux_window=same'; terminal one; until_true '[ -n "$(tmux list-clients -t =Home 2>/dev/null)" ]'; terminal two; until_true '[ "$(tmux list-clients -t =Home | wc -l)" = 2 ]'; [ "$(sessions)" = 'Home ' ] || die "$(sessions)"
     write "$LOCAL/zsh-early.zsh" 'tmux_start=no'; terminal three; press three 'echo plain$((1+1))' Enter; until_shows three plain2; [ "$(sessions)" = 'Home ' ] || die "tmux started all the same"

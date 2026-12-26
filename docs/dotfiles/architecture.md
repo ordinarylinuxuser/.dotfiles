@@ -91,7 +91,7 @@ Everything that belongs to one machine is in `~/.config/dotfiles/local/`. The sh
   - The list is not searched by fzf but by `dots`, since a file has to stay under its folders.
   - The lock files of add-ons open only by themselves, since `dots addons` writes them.
 - **`dots local`** opens one of these files in the owner's editor. A new one shows examples while it is open, as lines that `dots` takes out again. Afterwards the program starts once with it in a throwaway copy of the home folder, and what does not work can be edited again, undone, or kept.
-- **One leader on every machine**, Alt-z, and Alt-` does the same. `~/.config/tmux/leader.conf` looks at the pane each time it is pressed.
+- **One leader on every machine**, Alt-z. `~/.config/tmux/leader.conf` looks at the pane each time it is pressed.
   - In a pane connected to a server it goes to the tmux there. Pressed twice, it changes sides for that pane, and the bar shows which one is on.
   - From one server on to another, the leader and Alt-x changes sides on the one in between.
   - tmux itself has no prefix, since that would take the key before the pane is looked at. `prefix` in the local `tmux.conf` picks another leader.
