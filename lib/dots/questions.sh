@@ -39,7 +39,7 @@ typed_yes() { # the question, what shows it all in short, and what lists every f
 }
 ask_to_go_ahead() {
     local total question
-    total=$(($(count add) + $(count update) + $(count take) + $(count remove) + $(count tidy)))
+    total=$(($(count add) + $(count update) + $(count take) + $(count remove) + $(count tidy) + $(count both)))
     case $total in
         0) if [ -s "$WORK/changing-scripts" ] || [ -s "$WORK/going-scripts" ]; then question="Only scripts in the clone change."
             elif [ -s "$WORK/addons-off" ]; then question="$(plural "$(count addons-off)" add-on) to fetch."
@@ -53,6 +53,7 @@ say_every_file() {
     say_list "Will be added:" "$WORK/add"
     say_list "Will be updated:" "$WORK/update"
     say_list "Will be replaced, with yours saved first:" "$WORK/take"
+    say_list "Will get what is new in it, and keep your own changes:" "$WORK/both"
     say_list "Will be removed:" "$WORK/remove"
     say_list "Will be removed, with yours saved first:" "$WORK/tidy"
     [ ! -f "$WORK/changing-scripts" ] || say_list "Will change in the clone:" "$WORK/changing-scripts"
@@ -76,6 +77,8 @@ say_check() {
     say_part "$GOES✗" remove "not part of your setup any more, removed" names
     say_part "$GOES✗" tidy "old, removed" names
     say_part "$TURN●" leave "kept as yours" names
+    say_part "$TURN●" both "with what is new in it, and your own changes too" names
+    say_part "$TURN●" lost "raised here and on another machine, so the shared version counts" names
     say_part "$TURN●" used "taken out of the setup, but a job here uses it, so kept" names
     [ ! -f "$WORK/changing-scripts" ] || say_part "$PLACE~" changing-scripts "changed in the clone, where ~/scripts and jobs find them" names
     say_part "$GOES✗" going-scripts "not in the new version, and no job here was found that uses it" names

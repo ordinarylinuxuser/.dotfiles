@@ -173,6 +173,7 @@ show_text() {
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     set -uo pipefail
     WORK=$DOTS_WORK
+    LOCAL=$HOME/.config/dotfiles/local
     CHANGING=no
     # shellcheck source=lib/dots/terminal.sh
     source "${0%/*}/terminal.sh" || exit 1
@@ -184,6 +185,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     source "${0%/*}/share.sh" || exit 1
     # shellcheck source=lib/dots/raise.sh
     source "${0%/*}/raise.sh" || exit 1
+    # shellcheck source=lib/dots/local-files.sh
+    source "${0%/*}/local-files.sh" || exit 1
     # shellcheck source=lib/dots/restore.sh
     source "${0%/*}/restore.sh" || exit 1
     # shellcheck source=lib/dots/compare.sh
@@ -201,6 +204,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
         addon-turn) addon_turn "$2" ;;
         addon-keys) addon_keys ;;
         addon-preview) addon_preview "$2" 2>&1 ;;
+        local-preview) local_preview "$2" 2>&1 ;;
         saved-rows) saved_rows ;;
         saved-turn) saved_turn "$2" ;;
         saved-keys) saved_keys ;;

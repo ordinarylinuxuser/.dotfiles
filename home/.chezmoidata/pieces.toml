@@ -44,7 +44,7 @@ chosen = "keep"
 about = "zsh: paths, history, and aliases"
 suits = ["desktop", "laptop", "vm", "server"]
 files = [".zshrc", ".zprofile", ".bash_profile", ".config/environment.d/10-shell.conf", ".config/zsh/pieces/safe-start.zsh", ".config/zsh/pieces/session.sh", ".config/zsh/pieces/aliases.zsh", ".config/zsh/pieces/history.zsh"]
-local = ["zsh-early.zsh", "zsh.zsh", "environment.conf"]
+local = ["zsh.zsh", "zsh-early.zsh", "environment.conf"]
 programs = { zsh = "zsh" }
 better_with = { eza = "eza", lazygit = "lazygit", lazydocker = "lazydocker", lazyssh = "lazyssh-bin (AUR)" }
 moved = { ".aliases.zsh" = ".config/zsh/pieces/aliases.zsh", ".hist.conf.zsh" = ".config/zsh/pieces/history.zsh" }
@@ -151,7 +151,7 @@ keys = "None"
 about = "Neovim, on LazyVim"
 suits = ["desktop", "laptop", "vm", "server"]
 files = [".config/nvim/init.lua", ".config/nvim/lazy-lock.json", ".config/nvim/lua/config", ".config/nvim/lua/plugins", ".config/environment.d/10-editor.conf"]
-try = '''for name in $(sed -nE 's/^ *"([^"]+)": *\{.*/\1/p' ~/.config/nvim/lazy-lock.json); do [ -d ~/.local/share/nvim/lazy/"$name" ] || { echo "dots fetches them"; echo "dots apply"; exit 77; }; done; said=$(nvim --headless +qa 2>&1) && [ -z "$said" ] || { echo "${said:-nvim ends with an error}"; exit 1; }'''
+try = '''for name in $(sed -nE 's/^ *"([^"]+)": *\{.*/\1/p' ~/.config/nvim/lazy-lock.json); do [ -d ~/.local/share/nvim/lazy/"$name" ] || { echo "dots fetches them"; echo "dots apply"; exit 77; }; done; said=$(nvim --headless "+lua local ok, why = pcall(require, 'config.keymaps') if not ok then io.stderr:write(why) end" +qa 2>&1) && [ -z "$said" ] || { echo "${said:-nvim ends with an error}"; exit 1; }'''
 local = ["nvim.lua", "nvim-early.lua"]
 addons = ".config/nvim/lazy-lock.json"
 programs = { nvim = "neovim >= 0.12", rg = "ripgrep", fd = "fd" }

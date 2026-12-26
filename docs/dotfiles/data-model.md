@@ -20,6 +20,8 @@ What the setup keeps on each machine, and what removes it. There is no database:
 | The lock | On the home folder itself, so that it makes no file | The script | Held only during a run |
 | A note of a run that is not done yet, for set-up, restore, and remove. That of a restore names its files | `~/.local/state/dotfiles/unfinished-*` | The script, just before its first change | The script, when that run is done |
 | The file that a restore is at: its path, how the old one looked, and whether that is saved | `~/.local/state/dotfiles/restoring` | A restore, before it swaps the file | The restore, once that file is done, or the next run |
+| A lock file of add-ons that changed here and in an update: as it is here, and as it will be | `~/.local/state/dotfiles/merging/` | An update, before the clone moves | The update, once the file is written |
+| How a local file was, when `dots local` could not put it back | `~/.local/state/dotfiles/<name>.before` | `dots local` | The owner deletes it |
 | A mark for each start of zsh that is not done yet | `~/.local/state/dotfiles/shell-starts/` | zsh | The first start that gets to its end |
 | The two versions the clone is moving between | `~/.local/state/dotfiles/moving` | An update | The update, once the clone has moved |
 | Scripts of the clone that a job here still uses, for the moment the clone moves, and their names | `for-jobs/` and `kept-for-jobs` in `~/.local/state/dotfiles/` | An update | The files right after; the names when the setup is removed |

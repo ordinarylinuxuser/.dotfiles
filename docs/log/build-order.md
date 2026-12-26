@@ -6,7 +6,7 @@ The order every area's stories are built in, chunk by chunk. How it is made, and
 
 | Area | Stories | Frames | Architecture | Build |
 | --- | --- | --- | --- | --- |
-| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | In progress 2026-12-26: CH-11 waits for its merge; next CH-12 |
+| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | In progress 2026-12-26: CH-11 done; next CH-12 |
 
 ## Chunks
 
@@ -16,9 +16,7 @@ None.
 
 ### Waiting
 
-| Chunk | Title | Who | Stories | Area | What it builds | Waits on | Likely new libraries | Status | Detail |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| CH-11 | Editor and add-on versions | developer | DOT-14, DOT-20 | dotfiles | An editor that opens ready to type, and the same add-on versions everywhere | CH-10 | Editor add-ons, each asked about | Waiting | Built 2026-12-26. Left: the owner's update, a day of work in the new editor, and the programs of the languages wanted |
+None.
 
 ### Not started
 

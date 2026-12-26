@@ -85,6 +85,7 @@ Everything that belongs to one machine is in `~/.config/dotfiles/local/`. The sh
 | Programs with no include, such as MangoHud and superfile | A template reads named values from `values.toml` in the same folder (CH-14) | Only the values the template names |
 | A whole shared file this machine does without | Its path in `leave-out` | None |
 
+- **`dots local`** opens one of these files in the owner's editor. A new one shows examples while it is open, as lines that `dots` takes out again. Afterwards the program starts once with it in a throwaway copy of the home folder, and what does not work can be edited again, undone, or kept.
 - **A tmux inside a tmux.** A session you come to over SSH takes Ctrl-B as its prefix key and has its bar at the bottom, so the two do not take each other's keys.
   - `@ssh_prefix` in the local `tmux.conf` picks another key, and an empty one turns this off. With the same key in both, pressing it twice reaches the inner one.
 - **What a new terminal window opens.** Two settings for `zsh-early.zsh`, which is read before tmux starts: `tmux_window=same` shares one session between windows, and `tmux_start=yes` or `no` says whether this window starts tmux at all. Without them, only Alacritty and Yakuake do, and each window gets its own session (D-DOT-022).
@@ -195,9 +196,11 @@ Making a change touches neither the home folder nor the files of the clone, and 
 - **Add-ons** of the shell, tmux, and the editor each stand in a lock file with an exact commit (D-DOT-046): `addons.lock` for the first two, and LazyVim's own `lazy-lock.json`. A lock file is a file of the home folder like any other.
   - **Fetching.** After the yes, set-up and each update bring every add-on to its commit, over https only. Those of the shell and tmux go to `~/.local/share/dotfiles/addons`, so a clone of the owner's own is never touched. tmux needs no plugin manager.
   - **Only dots changes a lock file.** lazy.nvim writes its own anew after each run, so it works on a copy in `~/.local/state/nvim`.
+  - **Changed on two machines.** An update merges a lock file by line, so an add-on that was added or raised here stays beside what is new. When both raised the same one, the shared version counts, and the question names it.
   - **One that cannot be fetched** is named, and the program starts without it, or with the version from before.
   - **One in which the owner changed something**, a file, an edit, or a commit, stays as it is, and is named. `dots remove` leaves it too.
-  - **Add-ons of the owner's own** go in `$ZSH_CUSTOM` for the shell, and in `~/.tmux/plugins` for tmux, named in `tmux.conf` of this machine. No folder of dots holds them.
+  - **Adding.** `dots addons --add <address>` looks at a project, tells by its files whether it is for tmux or the shell, and gives it a line in that lock file.
+  - **Add-ons of the owner's own**, for one machine only, go in `$ZSH_CUSTOM` for the shell, and in `~/.tmux/plugins` for tmux, named in `tmux.conf` of this machine. No folder of dots holds them.
   - **Raising.** `dots addons` shows which have a newer version, and which project is archived or had no change for a year. Those ticked are raised here, which changes their lines in the lock file. `dots share` sends that, and `dots addons --back` takes the shared versions again.
 - **Node's version manager** loads on first use, which leaves a new shell at about 60 ms in place of 210. Node itself is on the path from the start, since the git hooks need it (D-DOT-019).
   - The default is read from nvm's own alias files, in `pieces/node.sh`, which zsh and bash both read.

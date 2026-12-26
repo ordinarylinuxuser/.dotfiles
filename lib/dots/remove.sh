@@ -61,7 +61,7 @@ remove_setup() {
     cp -- "$WORK/remove-all" "$WORK/remove" || no_room
     forget_choices
     remove_addons
-    rm -rf -- "${RECORD:?}" "${STATE:?}/kept-for-jobs" "${STATE:?}/shell-starts"
+    rm -rf -- "${RECORD:?}" "${STATE:?}/kept-for-jobs" "${STATE:?}/merging" "${STATE:?}/shell-starts"
     note_end remove setup restore
     rmdir --ignore-fail-on-non-empty -- "$STATE" 2>/dev/null
     show_restarts

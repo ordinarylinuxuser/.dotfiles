@@ -43,6 +43,7 @@ Acceptance:
 - A local setting never appears as something to commit, even the first time its file is made. Risk: high (privacy)
 - An update leaves every local setting as it was. Risk: high (irreversible)
 - With no local settings at all, every program starts without an error.
+- One command opens each of these files, or makes it, says what can go in, and says whether the program still starts with it.
 - I can switch off a shared setting here without replacing it, such as a password window on a machine with no screen.
 - I can note why a local setting is there, and DOT-01's view shows the note.
 
@@ -303,3 +304,4 @@ Acceptance:
 - I can raise versions on one machine, try them, and then share them or go back.
 - Each add-on shows whether it is current, and is marked when its project is archived or has not changed for a year. With no network, it says that this could not be checked.
 - An add-on that cannot be downloaded is named, and the program still starts.
+- I can add an add-on of tmux or the shell by its address, after a yes that names its version.
