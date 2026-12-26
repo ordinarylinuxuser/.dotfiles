@@ -4,6 +4,8 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-051 | 2026-12-26 | The lists of dots and the list of Tab have icons, from two files of icons in the repo | The owner finds a line faster by its icon. A sign for on, a warning, or a problem stays a sign | active |
+| D-DOT-050 | 2026-12-26 | Over the editor or the file manager, Enter in the list of keys presses the picked key there, but none that ends, closes, or changes something | A key can be used straight from the list, and nothing can be lost by a wrong pick | active |
 | D-DOT-049 | 2026-12-26 | Leaving the file manager with Q puts the shell in that folder, and q leaves it where it was | That is what its own list of keys says Q does, and until now it did nothing | active |
 | D-DOT-048 | 2026-12-26 | Closing a tmux pane asks when anything still runs in it, and an idle shell closes at once | Unsaved work was lost without a word, and asking each time is one key too many | active |
 | D-DOT-047 | 2026-12-26 | Alt-/ and dots keys open one list of every key and short command, asked of each program at that moment | It cannot go out of date, and has this machine's own keys too. Alt-? takes Shift as well, and Konsole keeps F1 for itself | active |

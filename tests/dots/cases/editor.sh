@@ -73,6 +73,14 @@ case_editor_add_on_manager_is_the_locked_one() { # SEC-042: nothing of another v
 case_editor_half_fetched() { # a first start that was cut off: one sentence without a network, and no error
     editor; for gone in LazyVim catppuccin; do rm -rf ~/.local/share/nvim/lazy/$gone; echo text > a.txt; type_into w nvim -n a.txt; until_shows w 'could not be downloaded'; out=$(screen w); says "$out" text; says_not "$out" 'Failed to'; driver kill-server; sleep 0.3; done
 }
+git_that_waits() { mkdir -p /tmp/fake; printf '#!/bin/bash\ncase "$*" in *ls-remote*) sleep %s; exit 0 ;; esac\nexec /usr/bin/git "$@"\n' "$1" > /tmp/fake/git; chmod +x /tmp/fake/git; PATH=/tmp/fake:$PATH; }
+case_editor_on_a_network_that_says_nothing() { # PERF-046: it waits 5 seconds at the most, or until Ctrl-C, and leaves nothing
+    editor; mv ~/.local/share/nvim/lazy/catppuccin /tmp/kept; echo text > a.txt; git_that_waits 61; start=$(date +%s); type_into w nvim -n a.txt; until_shows w 'could not be downloaded'; [ $(($(date +%s) - start)) -lt 9 ] || die "it waited"; says "$(screen w)" 'too slow'; [ -z "$(pgrep -fx 'sleep 61')" ] || die "it still runs"
+    again; type_into w nvim -n a.txt; press w C-c; until_shows w 'could not be downloaded'; says_not "$(screen w)" 'interrupted'
+}
+case_editor_fetched_on_a_slow_network() { # dots, which has no window, waits longer than a person
+    editor; git_that_waits 6; rm -rf ~/.local/share/nvim/lazy/catppuccin; out=$(nvim --headless '+lua print("went on")' +qa 2>&1); says "$out" 'went on'; says_not "$out" 'too slow'
+}
 case_editor_first_start_from_git() { # git names its own repo to the editor, also in a worktree
     set_up; git init -q /tmp/lazy; mkdir -p /tmp/lazy/lua/lazy; echo 'io.open("/tmp/ran", "w"):write("yes"):close(); return { setup = function() end }' > /tmp/lazy/lua/lazy/init.lua; git -C /tmp/lazy add .; git -C /tmp/lazy commit -qm one; git config --global url./tmp/lazy.insteadOf https://github.com/folke/lazy.nvim.git; git config --global url./tmp/lazy.insteadOf https://github.com/LazyVim/LazyVim.git --add; sed -i -E "s/(\"lazy.nvim\".*\"commit\": \")[0-9a-f]+/\1$(git -C /tmp/lazy rev-parse HEAD)/" ~/.config/nvim/lazy-lock.json
     git init -q ~/w; cd ~/w || exit; git commit -q --allow-empty -m one; git worktree add -q ~/w2; cd ~/w2 || exit; echo x > x; git add x; GIT_EDITOR='nvim --headless -c "call setline(1, \"two\")" -c wq' git commit -q >/dev/null 2>&1; [ "$(git log -1 --format=%s)" = two ] || die "no commit"; [ -e /tmp/ran ] || die "it is not fetched"; [ ! -e ~/.local/share/nvim/lazy/lazy.nvim.part ] || die "it left something halfway"

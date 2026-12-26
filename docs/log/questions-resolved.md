@@ -35,3 +35,5 @@ Questions from [open-questions.md](open-questions.md) that are settled, oldest f
 | Q-033 | Which key opens the list of keys, and what does Enter do in it? | owner | owner | DOT-11 | 2026-12-26 | 2026-12-26 | D-DOT-047 |
 | Q-034 | Does closing a tmux pane ask first? | owner | owner | DOT-11 | 2026-12-26 | 2026-12-26 | D-DOT-048 |
 | Q-035 | Does the shell follow the file manager to its folder? | owner | owner | DOT-11 | 2026-12-26 | 2026-12-26 | D-DOT-049 |
+| Q-036 | What does Enter do over the editor and the file manager? | owner | owner | DOT-11 | 2026-12-26 | 2026-12-26 | D-DOT-050 |
+| Q-037 | Where do icons help? | owner | owner | DOT-11 | 2026-12-26 | 2026-12-26 | D-DOT-051 |

@@ -70,7 +70,7 @@ keys = "None"
 [piece.search]
 about = "fzf: Ctrl-R, files, Tab with add-ons"
 suits = ["desktop", "laptop", "vm", "server"]
-files = [".config/zsh/pieces/fzf.zsh", ".config/zsh/pieces/fzf-keys.zsh", ".config/zsh/pieces/fzf-tab.zsh"]
+files = [".config/zsh/pieces/fzf.zsh", ".config/zsh/pieces/fzf-keys.zsh", ".config/zsh/pieces/fzf-tab.zsh", ".config/zsh/file-icons"]
 programs = { fzf = "fzf >= 0.58", fd = "fd" }
 better_with = { bat = "bat", tree = "tree", dig = "bind" }
 moved = { ".fzf.conf.zsh" = ".config/zsh/pieces/fzf.zsh", ".fzf-tab.conf.zsh" = ".config/zsh/pieces/fzf-tab.zsh" }

@@ -66,7 +66,8 @@ local_rows() {
             printf '  %s %2d %-17s %s\n' "$sign" "$number" "$file" "$about"
         else
             if [ -s "$LOCAL/$file" ]; then sign="$GOOD●$PLAIN"; else sign="$FAINT○$PLAIN"; fi
-            printf '%s\t%s\t%s %-17s %s%s%s\n' "$file" - "$sign" "$file" "$FAINT" "$about" "$PLAIN"
+            icon 'local' "$file"
+            printf '%s\t%s\t%s %s%-17s %s%s%s\n' "$file" - "$sign" "$ICON" "$file" "$FAINT" "$about" "$PLAIN"
         fi
     done < "$WORK/local-list"
     [ "${1:-}" != plain ] || printf '\n  * has something in it\n'

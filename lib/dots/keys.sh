@@ -4,7 +4,8 @@
 #
 # The list all-keys has a line for each: where, the key, what it does, yes when the setup or the owner
 # set it, what the program calls it, what the key did before that, what the desktop does with it, and
-# for tmux what the desktop does with the first key. A tab stands between them.
+# for tmux what the desktop does with the first key, and yes when the list may press it. A tab stands
+# between them.
 # shellcheck shell=bash
 
 KEY_WORDS=${BASH_SOURCE[0]%/*}/keys
@@ -32,9 +33,12 @@ KEY_NAME='
         for (i = 1; i in pairs; i += 2) key_names[pairs[i]] = pairs[i + 1]
     }'
 
-show_keys() { # a file to write a picked command to, or none
-    local number place key taken line rows
+# At the prompt a picked command is typed, by way of the file named. Over a program in tmux, its own
+# keys come first, and Enter presses one there.
+show_keys() { # the file, or none, and yes when it opens over a program
+    local number place key what does press taken line rows said enter=close OVER='' PANE=''
     local -a header=() below=(--preview-window 'down,6,wrap,<1(down,6,wrap)')
+    [ "${2:-}" != yes ] || find_what_is_open
     collect_keys
     # Of the key that nearly all those of tmux begin with, once and not in every row
     taken=$(awk -F '\t' '$8 != "" { sub(/ .*/, "", $2); print "The desktop takes " $2 ", and uses it for: " $8; exit }' "$WORK/all-keys")
@@ -52,32 +56,129 @@ show_keys() { # a file to write a picked command to, or none
     # In a small window the rows matter more
     read -r rows _ < <(stty size < /dev/tty)
     [ "$rows" -ge 26 ] || below=(--preview-window 'down,3,wrap,border-top,<1(down,3,wrap,border-top)')
+    [ -z "${1:-}" ] || enter='type the command, or close'
+    [ -z "$OVER" ] || enter="press it in the $([ "$OVER" = files ] && echo 'file manager' || echo editor), or close"
     # Unlike the other lists, this one is there to type in
-    number=$(list_with_fzf keys "${header[@]}" "${below[@]}" --input-label ' What do you want to do? ' --prompt '> ' --info inline-right --exact --tiebreak index --bind 'ctrl-u:unix-line-discard' \
-        --footer " Type a word or two   ${TURN}Enter$PLAIN $([ -n "${1:-}" ] && echo 'type the command, or ')close" --preview 'bash "$DOTS_LIST" key-preview {1}' < "$WORK/key-rows") || return 0
-    [ -n "${1:-}" ] || return 0
-    IFS=$'\t' read -r place key _ < <(sed -n "${number%%$'\t'*}p" "$WORK/all-keys")
-    [ "$place" != command ] || (umask 077 && printf '%s' "$key" > "$1")
+    number=$(DOTS_OVER=$OVER list_with_fzf keys "${header[@]}" "${below[@]}" --input-label ' What do you want to do? ' --prompt '> ' --info inline-right --exact --tiebreak index --bind 'ctrl-u:unix-line-discard' \
+        --footer " Type a word or two   ${TURN}Enter$PLAIN $enter" --preview 'bash "$DOTS_LIST" key-preview {1}' < "$WORK/key-rows") || return 0
+    [ -n "${1:-}$OVER" ] || return 0
+    IFS=$'\x1f' read -r place key what _ does _ _ _ press < <(sed -n "${number%%$'\t'*}{s/\t/\x1f/g; p}" "$WORK/all-keys")
+    if [ -n "${1:-}" ]; then [ "$place" != command ] || (umask 077 && printf '%s' "$key" > "$1"); return; fi
+    [ "$place" = "$OVER" ] && [ "$press" = yes ] || return 0
+    said=busy
+    if [ "$OVER" = editor ]; then said=$(press_in_editor "$does")
+    elif [ ! -e "$WORK/keys/typing" ]; then press_in_files "$key" && said=pressed; fi
+    [ "$said" != pressed ] || return 0
+    case $said in
+        missing) line="That key does nothing in this file, so it was not pressed:" ;;
+        unasked) line="The editor could not be asked whether it is ready, so press it yourself:" ;;
+        *) line="$([ "$OVER" = files ] && echo 'The file manager' || echo 'The editor') is in the middle of something, so press it yourself:" ;;
+    esac
+    printf '\n  %s\n\n      %s   %s\n\n  Any key closes this. ' "$line" "$TURN$key$PLAIN" "$what"
+    read -rsn 1 < /dev/tty
+}
+# The program behind the list, into OVER, and its pane. The last part of TMUX is the session that the
+# list opened in. Another window can be in another one.
+find_what_is_open() {
+    local program
+    IFS=' ' read -r PANE program < <(tmux display-message -p -t "\$${TMUX##*,}:" '#{pane_id} #{pane_current_command}' 2>/dev/null)
+    [[ $PANE =~ ^%[0-9]+$ ]] || return 0
+    case $program in
+        nvim) OVER=editor ;;
+        spf)
+            # An editor can be open inside it. Neovim gets its own keys then, and any other gets none.
+            look_in_the_pane
+            if [ ${#EDITORS[@]} != 0 ]; then OVER=editor; elif [ $INSIDE_FILES = no ]; then OVER=files; fi
+            ;;
+    esac
+}
+# What runs in the pane. Each editor by its number into EDITORS, and with the parts of it that have no
+# window into EDITOR_PARTS, but none that was put aside with Ctrl-Z. INSIDE_FILES is yes when the file manager gave the terminal to a program.
+look_in_the_pane() {
+    local pid kind input
+    EDITORS=() EDITOR_PARTS=() INSIDE_FILES=no
+    while read -r pid kind; do
+        case $kind in
+            editor) EDITORS+=("$pid") EDITOR_PARTS+=("$pid") ;;
+            part) EDITOR_PARTS+=("$pid") ;;
+            # What works for it unseen, such as for a preview, does not read from the terminal
+            inside) input=$(readlink "/proc/$pid/fd/0") && [[ $input == /dev/pts/* || $input == /dev/tty* ]] && INSIDE_FILES=yes ;;
+        esac
+    done < <(ps -eo pid=,ppid=,stat=,comm= | awk -v top="$(tmux display-message -p -t "$PANE" '#{pane_pid}')" '
+        { parent[$1] = $2; aside[$1] = $3 ~ /^T/; name[$1] = $4 }
+        END {
+            for (pid in parent) {
+                files = 0; put_aside = aside[pid]
+                for (up = pid; up != top && up in parent && up > 1; up = parent[up]) if (up != pid) { if (name[up] == "spf") files = 1; if (aside[up]) put_aside = 1 }
+                if (up != top || put_aside) continue
+                if (name[pid] == "nvim") print pid, name[parent[pid]] == "nvim" ? "part" : "editor"
+                else if (files || pid != top && name[top] == "spf") print pid, "inside"
+            }
+        }')
+}
+# superfile cannot be asked whether a name or a word is being typed, but it draws the cursor then, as a
+# letter with its colours turned round, which blinks. That is a 7 among the single numbers that tmux
+# writes first, and not one in a colour. Looked at while the list is made.
+watch_for_typing() {
+    local round
+    for round in 1 2 3 4 5 6 7; do
+        [ $round = 1 ] || sleep 0.12
+        ! tmux capture-pane -e -p -t "$PANE" | grep -qE $'\e''\[([0-9];)*7(;[0-9;]*)?m' || { : > "$WORK/keys/typing"; return; }
+    done
+}
+# The editor is asked itself, since only it knows whether a key would be typed into a text. Says
+# pressed, missing, busy, or unasked when it cannot be reached or does not answer.
+press_in_editor() { # the key, as Neovim writes it
+    local socket pid quoted said=''
+    local -a sockets=()
+    look_in_the_pane
+    # With one inside the other, it cannot be told which of them is in use
+    [ ${#EDITORS[@]} = 1 ] || { echo unasked; return; }
+    while IFS= read -r socket; do
+        pid=${socket##*/nvim.} pid=${pid%%.*}
+        [[ " ${EDITOR_PARTS[*]} " != *" $pid "* ]] || sockets+=("$socket")
+    done < <(find "${XDG_RUNTIME_DIR:-/none}" "${TMPDIR:-/tmp}"/nvim.*/ -maxdepth 2 -type s -user "$UID" -name 'nvim.*' 2>/dev/null)
+    [ ${#sockets[@]} = 1 ] || { echo unasked; return; }
+    quoted=${KEY_WORDS//"'"/"''"}/press.lua
+    said=$(timeout 3 nvim --headless --server "${sockets[0]}" --remote-expr "luaeval('dofile(_A[1])(_A[2])', ['$quoted', '${1//"'"/"''"}'])" 2>/dev/null)
+    echo "${said:-unasked}"
+}
+press_in_files() { # the key, as the list has it
+    local key=${1%%, *} name=''
+    # As tmux writes it
+    while [[ $key =~ ^(Ctrl|Alt|Shift)-(.+)$ ]]; do
+        case ${BASH_REMATCH[1]} in Ctrl) name+=C- ;; Alt) name+=M- ;; Shift) name+=S- ;; esac
+        key=${BASH_REMATCH[2]}
+    done
+    case $key in PageUp) key=PPage ;; PageDown) key=NPage ;; Backspace) key=BSpace ;; Delete) key=DC ;; esac
+    if [ -n "$name" ]; then [ ${#key} != 1 ] || key=${key,,}; tmux send-keys -t "$PANE" "$name$key"
+    elif [ ${#key} = 1 ]; then tmux send-keys -t "$PANE" -H "$(printf %x "'$key")"
+    else tmux send-keys -t "$PANE" "$key"; fi
 }
 collect_keys() {
     local place
-    mkdir -p "$WORK/keys" && : > "$WORK/keys/tmux-was" && : > "$WORK/keys/shell-was" && : > "$WORK/keys/notes" || no_room
+    mkdir -p "$WORK/keys" && : > "$WORK/keys/tmux-was" && : > "$WORK/keys/shell-was" && : > "$WORK/keys/editor-icons" && : > "$WORK/keys/notes" || no_room
     ask_the_shell > "$WORK/keys/from-zsh" 2>/dev/null 8<&- &
     KEY_JOBS=($!)
     for place in tmux editor files; do
         "keys_of_$place" > "$WORK/keys/$place" 2>/dev/null 8<&- &
         KEY_JOBS+=($!)
     done
+    if [ "$OVER" = files ]; then
+        watch_for_typing 8<&- &
+        KEY_JOBS+=($!)
+    fi
     wait
     KEY_JOBS=()
     for place in shell commands; do "keys_of_$place" > "$WORK/keys/$place" 2>/dev/null; done
     for place in zsh:shell tmux:tmux nvim:editor; do
         [ -s "$WORK/keys/${place#*:}" ] || ! command -v "${place%:*}" >/dev/null || { [ "$place" = nvim:editor ] && ! has_the_editor; } || echo "${place%:*} did not answer, so its keys are not here" >> "$WORK/keys/notes"
     done
-    # The owner's own come first
-    cat "$WORK/keys"/{shell,commands,tmux,editor,files} | readable | sort -s -t $'\t' -k 4,4r > "$WORK/keys/all"
+    # Those of the program that is open come first, and then the owner's own
+    cat "$WORK/keys"/{shell,commands,tmux,editor,files} | readable | awk -F '\t' -v over="$OVER" '{ print (over != "" && $1 == over ? 0 : 1) "\t" ($4 == "no" ? 1 : 0) "\t" $0 }' |
+        sort -s -t $'\t' -k 1,1 -k 2,2 | cut -f 3- > "$WORK/keys/all"
     desktop_keys | readable > "$WORK/keys/desktop"
-    what_else_it_did "$WORK/keys/desktop" "$KEY_WORDS/words" "$WORK/keys/tmux-was" "$WORK/keys/shell-was" "$WORK/keys/all" > "$WORK/all-keys"
+    what_else_it_did "$WORK/keys/desktop" "$KEY_WORDS/words" "$WORK/keys/tmux-was" "$WORK/keys/shell-was" "$KEY_WORDS/press" "$WORK/keys/all" > "$WORK/all-keys"
 }
 # When it is stopped halfway. The tmux that was started for its keys is out of sight, and would stay.
 KEY_JOBS=()
@@ -100,6 +201,7 @@ what_else_it_did() {
         FILENAME == ARGV[1] { desktop[$1] = $2; next }
         FILENAME == ARGV[2] { if ($1 == "taken") was[$2] = $3; next }
         FILENAME == ARGV[3] { was["tmux " $1] = $2; next }
+        FILENAME == ARGV[5] { line = $0; if (line !~ /^#/) pressed[line] = 1; next }
         FILENAME == ARGV[4] { n = split($1, each, ", "); for (i = 1; i <= n; i++) was["shell " each[i]] = $2; next }
         {
             taken = first = before = ""
@@ -110,7 +212,11 @@ what_else_it_did() {
                 if (chord[1] in desktop) taken = desktop[chord[1]]
                 if (($4 == "yes" || $1 == "editor") && $1 " " each[i] in was && was[$1 " " each[i]] != $3) before = was[$1 " " each[i]]
             }
-            print $0 "\t" before "\t" taken "\t" first
+            # None that is for typing or marking, or that this machine gave something else to do
+            press = ($1 " " $5) in pressed && $2 !~ /\((selection|typing|terminal)\)$/ && $4 != "here" ? "yes" : "no"
+            # Said by the editor for a key of this machine only, and from here on it is yes like the others
+            if ($4 == "here") sub(/\there\t/, "\tyes\t")
+            print $0 "\t" before "\t" taken "\t" first "\t" press
         }' "$@"
 }
 # The shortcuts of KDE, which gets each key before a terminal does. Only for the machine with the
@@ -201,6 +307,7 @@ keys_of_shell() {
 # Aliases, and the commands of dots and git. Words for an alias stand behind it, after a #. The files
 # are read in the order of the shell, since a later alias of the same name is another one.
 keys_of_commands() {
+    local -A aliases=()
     local line name
     local -a files=()
     for name in ~/.config/dotfiles/local/zsh-early.zsh ~/.config/zsh/pieces/*.zsh ~/.config/dotfiles/local/zsh.zsh; do [ ! -r "$name" ] || files+=("$name"); done
@@ -227,10 +334,21 @@ keys_of_commands() {
         awk -F '\t' 'FILENAME == ARGV[1] { says[$1] = $2; ours[$1] = 1; next }
             $1 ~ /^[0-9]$/ || length($2) > 200 { next }
             { print "command\t" $1 "\t" (says[$1] != "" ? says[$1] : "Runs " $2) "\t" ($1 in ours ? "yes" : "no") "\t" $2 }' "$WORK/keys/alias-words" -
-    git config --get-regexp '^alias\.' | while read -r name line; do
+    # A folder can bring its own, so one with a line break in it, or a name that git does not allow, is
+    # not to pass for another
+    while IFS= read -rd '' line; do
+        [[ $line == *$'\n'* ]] || continue
+        name=${line%%$'\n'*} line=${line#*$'\n'}
+        # alias.co, or alias.co.command as newer versions of git write it
+        name=${name#alias.} name=${name%.command} line=${line//[$'\n\t']/ }
+        [[ $name =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || continue
         [[ $line == !* ]] && line=${line#!} || line="git $line"
-        printf 'command\tgit %s\tRuns %s\tyes\t%s\n' "${name#alias.}" "${line//$'\t'/ }" "${line//$'\t'/ }"
-    done
+        # The last one is the one that git runs
+        aliases[$name]=$line
+    done < <(git config -z --get-regexp '^alias\.')
+    while IFS= read -r name; do
+        [ -z "$name" ] || printf 'command\tgit %s\tRuns %s\tyes\t%s\n' "$name" "${aliases[$name]}" "${aliases[$name]}"
+    done < <(printf '%s\n' "${!aliases[@]}" | sort)
     # What dots says of itself
     awk '/^  [a-z]/ { if (name) print out(); name = $1; rest = substr($0, 17) ; next } /^                / { rest = rest " " substr($0, 17); next } /^[^ ]/ { if (name) print out(); name = "" }
         function out() { sub(/[.:] .*/, "", rest); return "command\tdots " name "\t" rest "\tyes\tdots " name }' < <(usage)
@@ -310,6 +428,7 @@ keys_of_editor() {
     # In an empty folder, since a program looks around where it is started
     (cd "$WORK/keys" && setsid --wait timeout 10 nvim --headless -c "luafile $KEY_WORDS/editor.lua" -c "qa!" < /dev/null) > "$WORK/keys/from-nvim"
     ! grep -qx '+note' "$WORK/keys/from-nvim" || echo "Some keys of the editor are missing. To see why: dots check" >> "$WORK/keys/notes"
+    sed -n 's/^+icon\t//p' "$WORK/keys/from-nvim" > "$WORK/keys/editor-icons"
     sed -n 's/^+key\t//p' "$WORK/keys/from-nvim" | awk -F '\t' "$KEY_NAME"'
         function nice(key, out, part) {
             while (match(key, /<[^<> ]+>|./)) {
@@ -334,15 +453,31 @@ keys_of_files() {
 }
 
 key_rows() {
+    local kind name
+    # In the order of the list, since the first words that fit count
+    : > "$WORK/keys/icons"
+    [ ${#ICON_OF[@]} = 0 ] || while read -r kind name _; do printf '%s\t%s\t%s\n' "$kind" "$name" "${ICON_OF[$kind $name]}"; done < <(grep -E '^(words|ends) ' "${BASH_SOURCE[0]%/*}/icons") > "$WORK/keys/icons"
+    for name in shell command tmux editor files; do icon place $name; printf 'place\t%s\t%s\n' "$name" "$ICON"; done >> "$WORK/keys/icons"
     awk -F '\t' -v plain="${1:-}" -v on="$TURN" -v bold="$BOLD" -v faint="$FAINT" -v warn="$WARN" -v off="$PLAIN" '
         BEGIN { split("shell Shell command Command tmux tmux editor Editor files Files", part, " "); for (i = 1; i < 10; i += 2) name[part[i]] = part[i + 1] }
+        # An icon for what a key does: the one of the editor'"'"'s own menu, or the one that its words ask for
+        function by_words(text, i) {
+            text = " " tolower(text) " "; gsub(/[^a-z-]+/, " ", text)
+            for (i = 1; i <= n; i++) if (ends[i] ? index(text, " " look[i] " ") == 1 || substr(text, length(text) - length(look[i]) - 1) == " " look[i] " " : index(text, " " look[i] " ") || index(text, " " look[i] "s ") || index(text, " " look[i] "es ")) return sign[i]
+            return " "
+        }
+        FILENAME == ARGV[1] { if ($1 == "place") of_place[$2] = $3; else { look[++n] = $2; gsub(/_/, " ", look[n]); gsub(/,/, "", look[n]); sign[n] = $3; ends[n] = $1 == "ends" } next }
+        FILENAME == ARGV[2] { of_key[$1] = $2; next }
         plain != "" { printf "%-8s %-24s %s\n", name[$1], $2, $3; next }
-        { printf "%d\t-\t%s%-8s%s\t%s%-22s%s\t%s%s%s\n", NR, faint, name[$1], off, $4 == "yes" ? on : "", $2, off, $4 == "yes" ? bold : "", $3 ($7 == "" ? "" : off warn "   the desktop takes this key"), off }' "$WORK/all-keys"
+        {
+            icon = n ? ($1 == "editor" && $5 in of_key ? "\033[36m" of_key[$5] off : by_words($3)) " " : ""
+            printf "%d\t-\t%s%s%-8s%s\t%s%-22s%s\t%s%s%s%s\n", FNR, of_place[$1], faint, name[$1], off, $4 == "yes" ? on : "", $2, off, icon, $4 == "yes" ? bold : "", $3 ($7 == "" ? "" : off warn "   the desktop takes this key"), off
+        }' "$WORK/keys/icons" "$WORK/keys/editor-icons" "$WORK/all-keys"
 }
 key_preview() { # its number
-    local place key what ours does before taken first
+    local place key what ours does before taken first press
     # A tab is white space, of which read takes several as one
-    IFS=$'\x1f' read -r place key what ours does before taken first < <(sed -n "$1{s/\t/\x1f/g; p}" "$WORK/all-keys")
+    IFS=$'\x1f' read -r place key what ours does before taken first press < <(sed -n "$1{s/\t/\x1f/g; p}" "$WORK/all-keys")
     printf '%s%s%s   %s\n\n' "$TURN$BOLD" "$key" "$PLAIN" "$what"
     case $place in shell) echo "At the prompt of the shell." ;; command) echo "Typed at the prompt." ;; tmux)
             case $key in
@@ -351,6 +486,9 @@ key_preview() { # its number
                 *) echo "Anywhere in tmux, by itself." ;;
             esac
             ;; editor) echo "In the editor." ;; files) echo "In the file manager." ;; esac
+    if [ -n "${DOTS_OVER:-}" ] && [ "$place" = "$DOTS_OVER" ]; then
+        if [ "$press" = yes ]; then echo "Enter presses it for you."; else echo "To press yourself. The list only presses keys that show something or go somewhere."; fi
+    fi
     [ -n "$taken" ] || taken=$first
     [ -z "$taken" ] || printf '%sThe desktop takes this key for: %s%s\n  To free it: System Settings, Shortcuts, and search for that name\n' "$WARN" "$taken" "$PLAIN"
     [ -z "$before" ] || printf 'In place of: %s\n' "$before"

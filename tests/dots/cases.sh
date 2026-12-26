@@ -90,8 +90,15 @@ machine() { # how the guesses see this one: a kind, with or without a screen
     [ "$1" = server ] || write /tmp/system/usr/share/wayland-sessions/x.desktop x
 }
 new_machine() { publish /new one; git clone -q $UP "$DOTFILES"; machine "${1:-server}"; }
+# One with every program that has keys, and a shell on it
+all_tools() { new_machine server; shell_add_ons; real_add_ons tmux; real_add_ons nvim; choose '"shell", "shell-addons", "sessions", "editor", "files", "search"'; quietly >/dev/null 2>&1; }
+at_the_prompt() { window w env -u TMUX -u TMUX_PANE TERM=xterm-256color PATH="$HOME/.local/bin:$PATH" zsh -i; prompt w; press w C-l; sleep 0.3; }
+# A window with tmux, a program in it, and the list over it
+over() { window w env -u TMUX -u TMUX_PANE TERM=tmux-256color PATH="$HOME/.local/bin:$PATH" tmux -f ~/.config/tmux/tmux.conf new-session -s inside zsh -i; sleep 2; types w "$1"; press w Enter; sleep 2.5; }
+welcomed() { until_shows w 'Thanks for using'; press w Escape; until_true '[[ $(screen w) != *"Thanks for using"* ]]'; sleep 0.3; } # the first start of superfile
 # dots in a window of its own: its name, width, and height, then what dots is given
-open_dots() { driver new-session -d -s "$1" -x "$2" -y "$3" env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" DOTS_INSTALL=no DOTS_CHECK=no DOTS_ADDONS=no ${LIST_ENV:-A=b} bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:4}" || die "no window"; }
+# Without icons, so that a row is what a case looks for. cases/icons.sh turns them on.
+open_dots() { driver new-session -d -s "$1" -x "$2" -y "$3" env DOTS_TEST_SYSTEM=/tmp/system "PATH=/tmp/fake:/usr/bin" DOTS_INSTALL=no DOTS_CHECK=no DOTS_ADDONS=no DOTS_ICONS=no ${LIST_ENV:-A=b} bash -c '"$@"; echo "ended with $?"; exec sleep 99' _ "$DOTFILES/bin/dots" "${@:4}" || die "no window"; }
 asks() { LIST_ENV=DOTS_PLAIN=yes open_dots "$1" 150 40 "${@:2}"; }
 again() { driver kill-server 2>/dev/null; sleep 0.3; } # the window is closed, for the next one
 in_list() { command -v fzf >/dev/null || skip "fzf is not installed"; open_dots w "$@"; }

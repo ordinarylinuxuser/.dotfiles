@@ -35,8 +35,10 @@ saved_rows() {
             if [ "$kind" = same ]; then printf '           %s %s\n' "$branch" "$path"; else printf '  [%s] %3d %s %-34s %s\n' "$sign" "$number" "$branch" "$path" "$next"; fi
         else
             [ "$on" = yes ] && sign="$GOOD✓$PLAIN" || sign=' '
+            # The count of those that are the same is no file
+            if [ "$kind" = same ]; then icon none; else file_icon "$path"; fi
             [ "$kind" != same ] || path=$FAINT$path$PLAIN
-            printf '%s\t%s\t%s %s%s%s %-34s %s\n' "$number" "$kind" "$sign" "$FAINT" "$branch" "$PLAIN" "$path" "$next"
+            printf '%s\t%s\t%s %s%s%s %s%-34s %s\n' "$number" "$kind" "$sign" "$FAINT" "$branch" "$PLAIN" "$ICON" "$path" "$next"
         fi
     done
 }

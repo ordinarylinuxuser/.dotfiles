@@ -115,8 +115,9 @@ addon_rows() {
             printf '  [%s] %3d %s %s%s\n' "$sign" "$number" "$shown" "$words" "${mark:+  ($mark)}"
         else
             if [ "$on" = yes ]; then sign="$GOOD✓$PLAIN"; elif [ "$can" = yes ]; then sign="$TURN↑$PLAIN"; else sign=' '; fi
-            [ "$group" = "$last" ] && title=
-            printf '%s\t%s\t%s %s%-10s%s %s %s%s%s%s\n' "$number" "$can" "$sign" "$BOLD" "$title" "$PLAIN" "$shown" "$([ "$can" = yes ] || printf '%s' "$FAINT")" "$words" "$PLAIN" "${mark:+  $WARN$mark$PLAIN}"
+            case $group in zsh) icon place shell ;; tmux) icon place tmux ;; *) icon place editor ;; esac
+            [ "$group" != "$last" ] || { title='' ICON=${ICON:+  }; }
+            printf '%s\t%s\t%s %s%s%-10s%s %s %s%s%s%s\n' "$number" "$can" "$sign" "$ICON" "$BOLD" "$title" "$PLAIN" "$shown" "$([ "$can" = yes ] || printf '%s' "$FAINT")" "$words" "$PLAIN" "${mark:+  $WARN$mark$PLAIN}"
         fi
         last=$group
     done < "$WORK/raise"

@@ -17,7 +17,7 @@ case_shell_same_as_before() {
     git clone -q $UP "$DOTFILES"; mkdir -p ~/.local/state/dotfiles; write ~/.config/dotfiles/chezmoi.toml '[data]'; apply
     # The keys CH-02 changed on purpose: Ctrl-R, Ctrl-H, and Ctrl-/, and Alt-/ since CH-12. Updates are off, and what oh-my-zsh notes is elsewhere.
     # The keys zsh gives its own completion are there too, since the keys of emacs are set first.
-    keys='omz:update|cache-path|find-a-key|^"[^ ]+" _[a-z_-]+$|^"\^(R|H|_)" '
+    keys='omz:update|cache-path|find-a-key|dots-tab-list|^"[^ ]+" _[a-z_-]+$|^"\^(R|H|_)" '
     zsh -i -c "$ask" 2>&1 | grep -vE "$keys|self-insert" | diff <(grep -vE "$keys|self-insert" /tmp/was/shell) - || die "the shell is not the same as before"
     grep -q 'alias\|^ll=' /tmp/was/shell || die "the comparison is empty"
     # Completions that start only after oh-my-zsh has started completion (MOD-006)

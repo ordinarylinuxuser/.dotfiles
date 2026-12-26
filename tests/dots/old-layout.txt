@@ -12,7 +12,7 @@ d46bd52f579a6b7782af6845a54fe4d17f5569a82b9a80a6653151b5d187d318	.config/easyeff
 b6b80e1e2bb84ce68bb2d6091d274194732d64e4f5cd644f0d5b462316c62e67	.config/easyeffects/db/limiterrc	is left out: the app writes these itself. CH-14 brings the preset alone
 b930c5050f15e8980f4ba823ee9105a68293261c0aa0e91bb7d920be1079d9c6	.config/easyeffects/db/rnnoiserc	is left out: the app writes these itself. CH-14 brings the preset alone
 b9a5dcbe664b178d2fcbbf87b8ce8d250dbcae6a380c770492c1318c880c3fcb	.config/easyeffects/input_bk/Ken's Effects.json	is left out: the app writes these itself. CH-14 brings the preset alone
-1bc91f4f6dd2da1c0eb0d5bd9a67cb7f6ff2cf0c81db0eb83d04d31150690a67	.fzf-tab.conf.zsh	moved to ~/.config/zsh/pieces/fzf-tab.zsh
+1bc91f4f6dd2da1c0eb0d5bd9a67cb7f6ff2cf0c81db0eb83d04d31150690a67	.fzf-tab.conf.zsh	has an icon before each file in the list of Tab (D-DOT-051)
 c4257b1e9608e52ba9519568e63d1c20e078bcfd94c7a1ffd3ea94ccdf351705	.az.completion.zsh	moved to ~/.config/zsh/pieces/completion-az.zsh
 f112fac13d0f7037d239aacf375561c461f76df1ce884727151d5a726ede902b	.fzf.conf.zsh	now ~/.config/zsh/pieces/fzf.zsh, which says nothing when fzf is not there
 da3a3819e9b3f3f6ee33387a931a0721bd3561f1c7f98fb4d2ff02bcbbdc3d60	.dotnet.completion.zsh	is dropped, since the package brings its own (D-DOT-042)

@@ -43,7 +43,8 @@ tree_rows() {
         elif [ "$on" = yes ]; then sign="$GOOD✓$PLAIN"
         else sign=' '; [ -z "$remark" ] || [ -n "$new" ] || note+="$FAINT ($remark)$PLAIN"; fi
         [ -z "$new" ] || note="${TURN}new$PLAIN  $note"
-        printf '%s\tpiece\t%s %s%s%s%*s %s\n' "$name" "$sign" "$FAINT" "$glyph" "$PLAIN" $((-(14 - ${#glyph}))) "$name" "$note"
+        icon piece "$name"
+        printf '%s\tpiece\t%s %s%s%s%s%*s %s\n' "$name" "$sign" "$FAINT" "$glyph" "$PLAIN" "$ICON" $((-(14 - ${#glyph}))) "$name" "$note"
     done
 }
 
