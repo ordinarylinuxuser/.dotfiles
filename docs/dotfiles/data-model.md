@@ -24,7 +24,7 @@ What the setup keeps on each machine, and what removes it. There is no database:
 | The look in use, filled in for each program | `~/.local/share/dotfiles/look/`, `~/.config/superfile/theme/dots.toml`, and `~/.local/share/konsole/Dots.colorscheme` | A run, and `dots theme` | The setup is removed, or for the last two their piece is off |
 | The look this machine picked, and those added here or made by the owner | `~/.config/dotfiles/local/look` and `looks/` in there | `dots theme` | The owner deletes them, or picks the shared look, which takes the pick away |
 | A look of the owner's that is not done yet | `~/.config/dotfiles/local/looks/.<name>.draft` | `dots theme --own` | The look is used, or the owner deletes it |
-| How a local file was, when `dots local` could not put it back | `~/.local/state/dotfiles/<name>.before` | `dots local` | The owner deletes it |
+| How a file was, when `dots local` or `dots edit` could not put it back | `~/.local/state/dotfiles/<name>.before` | `dots local` | The owner deletes it |
 | A mark for each start of zsh that is not done yet | `~/.local/state/dotfiles/shell-starts/` | zsh | The first start that gets to its end |
 | The two versions the clone is moving between | `~/.local/state/dotfiles/moving` | An update | The update, once the clone has moved |
 | Scripts of the clone that a job here still uses, for the moment the clone moves, and their names | `for-jobs/` and `kept-for-jobs` in `~/.local/state/dotfiles/` | An update | The files right after; the names when the setup is removed |

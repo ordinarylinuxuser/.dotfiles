@@ -189,6 +189,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     source "${0%/*}/raise.sh" || exit 1
     # shellcheck source=lib/dots/local-files.sh
     source "${0%/*}/local-files.sh" || exit 1
+    # shellcheck source=lib/dots/edit.sh
+    source "${0%/*}/edit.sh" || exit 1
     # shellcheck source=lib/dots/keys.sh
     source "${0%/*}/keys.sh" || exit 1
     # shellcheck source=lib/dots/look.sh
@@ -215,6 +217,9 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
         key-preview) key_preview "$2" 2>&1 ;;
         look-preview) look_preview "$2" 2>&1 ;;
         local-preview) local_preview "$2" 2>&1 ;;
+        editable-rows) editable_rows tree "${2:-}" ;;
+        editable-fold) editable_fold "$2" "$3" ;;
+        editable-preview) editable_preview "$2" 2>&1 ;;
         saved-rows) saved_rows ;;
         saved-turn) saved_turn "$2" ;;
         saved-keys) saved_keys ;;
@@ -258,9 +263,9 @@ list_with_fzf() {
     # The first word names the list that the rows are from
     look=(--ansi --layout=reverse --height=100% --style=full --highlight-line --pointer='>' --gutter=' ' --marker='✓ ' --info=hidden
         --delimiter=$'\t' --with-nth 3.. --tabstop 1 --with-shell 'bash -c' --preview "bash \"\$DOTS_LIST\" preview {n} $1" --bind 'ctrl-d:preview-half-page-down,ctrl-u:preview-half-page-up')
-    # Only the keys, and the looks there are to add, are searched by typing. In the others a letter does
+    # The keys, the shared files, and the looks there are to add are searched by typing. In the others a letter does
     # something.
-    case $1 in keys | schemes) look+=(--bind 'ctrl-u:unix-line-discard') ;; *) look+=(--no-input) ;; esac
+    case $1 in keys | schemes | editable) look+=(--bind 'ctrl-u:unix-line-discard') ;; *) look+=(--no-input) ;; esac
     if [ -z "$PLAIN" ]; then look+=(--no-color); else
         look+=(--color 'fg:-1,bg:-1,fg+:-1:bold,bg+:-1,gutter:-1,hl:6,hl+:6:bold,pointer:6,marker:2,border:8,label:-1:bold,preview-label:6:bold,header:-1,footer:-1,info:8,prompt:6,query:-1,scrollbar:8,list-border:6,selected-fg:2')
     fi

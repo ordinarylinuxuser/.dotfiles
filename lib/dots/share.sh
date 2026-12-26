@@ -195,6 +195,8 @@ say_yes_and_send() { # what makes it, and the usual title
         forget_unsent "$BRANCH"
         fail "git cannot make the branch, so nothing left this machine"
     fi
+    # Before it is sent, which can end the run in many ways
+    [ -z "${AFTER_YES:-}" ] || $AFTER_YES
     if [ $OFFLINE = yes ]; then
         printf 'It is kept on the branch %s here, and nothing left this machine. To send it once there is a network:\n  dots share --send %s\n' "$BRANCH" "$BRANCH"
         return 1
