@@ -44,6 +44,7 @@ theme() {
     where=$(where_is "$name") || fail "there is no look '$(clean "$name")' here. The ones there are: dots theme. To get it from the collection: dots theme --add $(printf %q "$(clean "$name")")"
     is_whole "$where" || fail "the look $name cannot be used: $(tr '\n' ' ' < "$WORK/look-wrong")"
     use_look "$name" "${on[@]}"
+    offer_to_all "$name"
 }
 
 is_look_name() { [[ $1 =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ && $1 != shared ]]; }
@@ -178,6 +179,79 @@ use_look() { # its name, and the pieces that are on
     printf '%s✓%s The look is %s now.\n' "$GOOD" "$PLAIN" "$name"
     say_when "$@"
 }
+
+# Whether the other machines get it too, those that picked none
+offer_to_all() { # its name
+    local answer code=0
+    can_ask && [ "$1" != "$(shared_look)" ] && is_whole "$(file_of_look "$1")" || return 0
+    # A test holds the shared looks to that
+    if [ -s "$WORK/look-hard" ]; then echo "  It stays on this machine, since a look with colours that are hard to read cannot be the shared one. To make a copy with others: dots theme --own <name>"; return 0; fi
+    printf '\n%sFor your other machines too?%s   %sa%s all that picked no look of their own   %sEnter%s only this one: ' "$BOLD" "$PLAIN" "$TURN" "$PLAIN" "$TURN" "$PLAIN" > /dev/tty
+    read_answer || answer=
+    [ "$answer" = a ] || return 0
+    # shellcheck disable=SC2034 # for the parts that share
+    STEPS=(Look Check) MERGES=unknown NEW_LOOK=$1 AFTER_YES=mark_as_sent
+    ready_to_share
+    start_from_newest
+    # Both would change the same line, and the later one could never be merged
+    if code=$(ask_github pr list --state open --limit 100 --json url,files --jq '.[] | select(any(.files[]; .path == "lib/dots/looks/shared")) | .url' | head -n 1) && [ -n "$code" ]; then
+        fail "another look for all machines waits already, so nothing left this machine. Merge or close that first: $(clean "$code")"
+    fi
+    code=0
+    aside make_look "use the look $1 everywhere" || code=$?
+    case $code in
+        0) ;;
+        3) echo "It is the shared one already. This machine gets that with: dots update"; return 0 ;;
+        4) fail "the shared setup has another look with the name $1, so nothing left this machine. Give yours a name of its own: dots theme --own" ;;
+        *) fail "the change could not be put together, so nothing left this machine" ;;
+    esac
+    show_and_check || fail "nothing left this machine. Take that out with: dots theme --own $1"
+    say_yes_and_send make_look "use the look $1 everywhere"
+}
+SENT_LOOK='# Sent to all machines, so this file goes once that is the shared look. Sent on top of'
+# This machine follows the shared look again, once that is the one it sent
+mark_as_sent() {
+    printf '# The look of this machine, picked with dots theme\n%s %s\n%s\n' "$SENT_LOOK" "$BASE" "$NEW_LOOK" > "$WORK/pick" && write_whole "$WORK/pick" "$LOCAL/look" ||
+        echo "~/.config/dotfiles/local/look could not be written, so this machine keeps its own pick."
+}
+# Without its remarks, but with where it is from. A shared one gets no newer version from there.
+bare_look() { sed '/^# From/{s/ Newer versions come with .*//;b};/^#/d' "$1"; }
+same_colours() { [ "$(sed '/^#/d' "$1")" = "$(sed '/^#/d' "$2")" ]; }
+# A commit on BASE that makes it the shared one, with its file when that is only here. Into COMMIT.
+make_look() { # its title. Reads NEW_LOOK
+    local index=$WORK/share-index file blob source=lib/dots/looks/$NEW_LOOK
+    rm -f -- "$index"
+    GIT_INDEX_FILE=$index git -C "$CHECKOUT" read-tree "$BASE" || return 1
+    empty shared-files shared-sources
+    git -C "$CHECKOUT" cat-file blob "$BASE:lib/dots/looks/shared" > "$WORK/shared-was" || return 1
+    [ "$(grep -v '^#' "$WORK/shared-was" | head -n 1)" != "$NEW_LOOK" ] || return 3
+    { grep '^#' "$WORK/shared-was"; echo "$NEW_LOOK"; } > "$WORK/shared-now" || return 1
+    put_in() { blob=$(git -C "$CHECKOUT" hash-object -w --no-filters --stdin < "$1") && GIT_INDEX_FILE=$index git -C "$CHECKOUT" update-index --add --cacheinfo "100644,$blob,$2" && note shared-files "$2" && note shared-sources "$2"; }
+    put_in "$WORK/shared-now" lib/dots/looks/shared || return 1
+    file=$(file_of_look "$NEW_LOOK") && bare_look "$file" > "$WORK/look-sent" || return 1
+    if git -C "$CHECKOUT" cat-file blob "$BASE:$source" > "$WORK/look-there" 2>/dev/null; then
+        [[ $file == "$SHARED_LOOKS"/* ]] || same_colours "$WORK/look-there" "$WORK/look-sent" || return 4
+    else put_in "$WORK/look-sent" "$source" || return 1; fi
+    commit_index "$index" "$1"
+}
+# After the look that was sent from here came back as the shared one, also when there is another by now
+follow_shared() {
+    local name own base kept
+    [ -f "$LOCAL/look" ] && [ ! -L "$LOCAL/look" ] && base=$(sed -n "s/^$SENT_LOOK \([0-9a-f]\{40,64\}\)\$/\1/p" "$LOCAL/look" | head -n 1) && [ -n "$base" ] || return 0
+    name=$(look_in_use) own=$LOCAL/looks/$name
+    is_look_name "$name" && [ -f "$SHARED_LOOKS/$name" ] || return 0
+    [ "$name" = "$(shared_look)" ] || git -C "$CHECKOUT" log --no-color --no-ext-diff --no-textconv --format= -p "$base..HEAD" -- lib/dots/looks/shared 2>/dev/null | grep -xF "+$name" > /dev/null || return 0
+    rm -f -- "${LOCAL:?}/look"
+    # Its copy here would hide what changes in the shared one later
+    [ -f "$own" ] && [ ! -L "$own" ] && same_colours "$own" "$SHARED_LOOKS/$name" || return 0
+    if grep '^#' "$own" | grep -qvE '^# (From |sum=|Change what you like, save, and close|to dim, surface and base are)'; then
+        # With remarks of the owner's, which nobody else has
+        kept=$STATE/look-$name.before
+        (umask 077 && mkdir -p "$STATE") && cp -- "$own" "$kept" || return 0
+        echo "The look $name is one of the shared looks now. Yours, with your remarks in it: $(tilde "$kept")"
+    fi
+    rm -f -- "${own:?}"
+}
 say_when() { # the pieces that are on
     local piece name when to now='' later='' on=" $* "
     while IFS='|' read -r _ piece name when to; do
@@ -208,6 +282,7 @@ LOOK_FAILS=no
 # Quiet when nothing changed.
 fill_look() {
     local file outside
+    follow_shared
     fill_templates || return 1
     [ $LOOK_FAILS = no ] || printf '%s!%s The look %s of this machine cannot be used, so it has the shared one. To pick another: dots theme\n' "$WARN" "$PLAIN" "$(clean "$(look_in_use)")"
     mkdir -p "$LOOK_DIR" || return 1
@@ -311,6 +386,7 @@ add_look() { # its name, or none for the list, and the pieces that are on
     say_hard "$name"
     use_look "$name" "$@"
     printf '  To take it out again, pick another look, and then: rm ~/.config/dotfiles/local/looks/%s\n' "$name"
+    offer_to_all "$name"
 }
 say_hard() { [ ! -s "$WORK/look-hard" ] || printf '%s!%s Some colours of %s are hard to read on its background: %s\n' "$WARN" "$PLAIN" "$1" "$(tr '\n' ' ' < "$WORK/look-hard")"; }
 # Every one of the collection, as the list looks. The folder with more colours comes first.
@@ -394,5 +470,6 @@ own_look() { # its name, and the pieces that are on
     say_hard "$name"
     use_look "$name" "$@"
     printf '  To change it again: dots theme --own %s\n' "$name"
+    offer_to_all "$name"
 }
 keep_draft() { printf 'Stopped. The look is as it was. What you wrote is kept, and this opens it again: dots theme --own %s\n' "$name"; }

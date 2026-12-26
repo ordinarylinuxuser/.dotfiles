@@ -60,6 +60,19 @@ Acceptance:
 - Another machine with its own local value for the same setting keeps that value.
 - With no network, or no sign-in to GitHub, the change stays safe here and I am told how to finish. Risk: high (irreversible)
 
+### DOT-22. Change a shared setting from anywhere
+
+As the owner, I want one command that finds a shared setting, opens it, and asks where my change goes, so that I need not know where the file is or how it gets to my other machines.
+
+Acceptance:
+
+- It shows the shared files that are in place here as a tree by piece, with what is in each and whether I changed it, and finds them by typing.
+- It opens one file, or all of a folder or a piece at once.
+- Once I close the editor, it says whether each program still starts with what I changed, before that can go anywhere.
+- I say once where what I changed goes: to all my machines, only to this one, or nowhere yet. I can also edit it again, or undo it.
+- A change for all machines goes the way of DOT-03, so nothing leaves before I saw it. Risk: high (privacy)
+- A change for this machine only moves to its local settings, and the shared file goes back only once that worked.
+
 ### DOT-04. Stop private details before they are public
 
 As the owner, I want to be stopped before a private detail is committed, so that the public repo stays safe.
@@ -182,8 +195,10 @@ As the owner, I want one theme for all my terminal tools, so that they read as o
 Acceptance:
 
 - One choice sets the colours of the terminal, tmux, the editor, the file manager, and the pickers.
+- I say for each choice whether it is for this machine or for all of them. A machine that picked its own keeps it.
 - Text size, transparency, and blur can differ on a machine without changing the theme.
 - The prompt or the status bar shows which machine I am on when I am connected over SSH.
+- The ends of the pills in the bar are round, slanted, or square, as I set for all machines or for one.
 - With transparency off, text in each tool has a contrast of at least 4.5 to 1 with its background.
 - When a tool writes its own default files again, as after an update, the chosen theme is still in use and the repo has nothing to commit.
 

@@ -178,6 +178,8 @@ take_in() {
     fi
     if [ -n "$merged" ] && [ "$(git -C "$CHECKOUT" rev-parse HEAD)" = "$newest" ] && [ ! -e "$STATE/unfinished-setup" ]; then
         printf '%s✓%s This machine has it too, so nothing is left to do here. Your other machines get it with dots update.\n' "$GOOD" "$PLAIN"
+        # Where a file of the owner's went
+        sed -n '/^The look /p' "$WORK/followed" | readable
     elif [ -z "$merged" ]; then
         echo "This machine could not get it from GitHub just now. To do that: dots update"
     elif [ -s "$WORK/followed" ] && ! grep -q '^dots: there is more ' "$WORK/followed"; then

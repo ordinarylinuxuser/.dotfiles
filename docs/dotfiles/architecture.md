@@ -85,6 +85,11 @@ Everything that belongs to one machine is in `~/.config/dotfiles/local/`. The sh
 | Programs with no include, such as MangoHud and superfile | A template reads named values from `values.toml` in the same folder (CH-14) | Only the values the template names |
 | A whole shared file this machine does without | Its path in `leave-out` | None |
 
+- **`dots edit`** shows the shared files as a tree by piece, and opens one, or all of a folder or a piece at once. Afterwards it tries the programs, as `dots local` does, and asks once where the changes go.
+  - All machines: the way of `dots share`, with only the files that changed.
+  - Only this one: the new lines go in the local file that wins over it, and the shared file goes back once they are there. A line of a TOML file goes in its table. A line that was taken out has no such place, so then this is not offered.
+  - The list is not searched by fzf but by `dots`, since a file has to stay under its folders.
+  - The lock files of add-ons open only by themselves, since `dots addons` writes them.
 - **`dots local`** opens one of these files in the owner's editor. A new one shows examples while it is open, as lines that `dots` takes out again. Afterwards the program starts once with it in a throwaway copy of the home folder, and what does not work can be edited again, undone, or kept.
 - **One leader on every machine**, Alt-z, and Alt-` does the same. `~/.config/tmux/leader.conf` looks at the pane each time it is pressed.
   - In a pane connected to a server it goes to the tmux there. Pressed twice, it changes sides for that pane, and the bar shows which one is on.
@@ -135,6 +140,7 @@ Every command that changes the home folder goes through the same six steps, in t
 | `dots check` | Whether the machine is in order, each problem with its next step (D-DOT-033) | CH-07 |
 | `dots share` | From a changed file to a pull request | CH-08 |
 | `dots adopt` | Brings in a machine on the old layout: links become real files first, then each difference is kept, shared, or dropped | CH-09 |
+| `dots edit` | Opens shared files, tries the programs, and asks where the changes go (DOT-22) | After CH-13 |
 | `dots list` | Every piece, with its state here and what is chosen for it, then config here that no piece has (D-DOT-039) | CH-10 |
 | `dots add` | From config on this machine to a new piece, the way of `dots share` | CH-10 |
 | `dots addons` | The add-ons with their state, and raising the ones ticked | CH-11 |
@@ -250,6 +256,8 @@ Making a change touches neither the home folder nor the files of the clone, and 
   - Without those files each program starts with colours of its own.
 - **The pick of a machine** is in `~/.config/dotfiles/local/look`. Text size, transparency, and blur are other settings, and stay as they are.
 - **More looks.** `dots theme --add` takes one from the collection of Tinted Theming, with git, as `dots` fetches add-ons. It has 16 or 24 colours, and those between are mixed from them. Only names and colours are read from it, and nothing of it runs. `dots theme --update` brings newer versions, and leaves one that the owner changed.
+- **For all machines.** After a pick `dots theme` asks whether the others get it too, and then sends the name in `shared`, and the look itself when only this machine has it. A look with colours that are hard to read is not offered.
+  - Once it comes back as the shared one, the pick here goes, and so does a copy that is the same, so that this machine follows the shared one again.
 - **A look of one's own** is a copy that opens in the editor. It is a draft until it is whole, and the draft stays when that is stopped.
 - **Contrast.** The shared looks have at least 4.5 to 1 for every colour that text has, and a test holds them to it. For any other look, `dots` names the colours that are hard to read.
 - **What follows at once** is what reads the colours as it runs: Alacritty, tmux, and the lists of fzf. Konsole, the editor, and the file manager read them when they start. All that has the 16 colours of the terminal, such as the prompt, `ls`, and `bat`, follows the terminal.

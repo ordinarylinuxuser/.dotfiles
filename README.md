@@ -76,4 +76,6 @@ dots addons --add https://github.com/who/name
 
 `bin/dots status` lists what differs from the shared setup, and `bin/dots diff` shows the changes. Neither changes a file. It needs chezmoi: `sudo pacman -S chezmoi`.
 
+`dots edit` shows the shared settings as a tree, opens a file or a whole folder, and asks whether the change is for all your machines or only this one.
+
 `dots local` opens the settings for one machine only, or makes them: `dots local tmux`, for example. It shows what can go in each file, and tries the program with it when you close it. They are in `~/.config/dotfiles/local/`, which git never sees. The new layout in `home/` reads them. The table in [the architecture](docs/dotfiles/architecture.md#local-settings) says which file is for which program.

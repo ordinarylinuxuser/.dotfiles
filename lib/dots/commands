@@ -27,6 +27,13 @@ more|Files you changed, your settings in ~/.config/dotfiles/local, the saved
 more|copies, and the programs all stay.
 
 group|Make it yours
+command|edit|[name]|files|Change a shared setting
+more|It opens one file, or all of a folder or piece at once, and tries the
+more|programs with them afterwards. Then you say where the change goes: to all
+more|your machines, only to this one, or nowhere yet.
+example|dots edit|All shared files as a tree, to search by typing
+example|dots edit tmux|Those with that name, or of that piece
+example|dots edit ~/.config/tmux|All in that folder
 command|local|[name]|locals|Settings for this machine only
 more|They go in ~/.config/dotfiles/local and win over the shared ones. It says
 more|what goes in each file, opens it, and tries the program with it
@@ -35,7 +42,8 @@ example|dots local|All of them, and which have something in them
 example|dots local tmux|Open that of tmux, or make it
 command|theme|[name]|looks|Pick the look of all terminal tools
 more|One look has the colours of the terminal, tmux, the editor, the file
-more|manager, and the lists. What you pick is for this machine only.
+more|manager, and the lists. What you pick is for this machine. Then it asks
+more|whether your other machines get it too.
 option|--add|[name]||Add a look from the collection
 option|--update|||Update the looks you added
 option|--own|<name>|own-looks|Make your own look, or change it

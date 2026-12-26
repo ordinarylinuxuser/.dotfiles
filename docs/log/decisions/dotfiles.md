@@ -4,6 +4,8 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-059 | 2026-12-27 | A look can be sent to all machines from dots theme, only when its colours are easy to read | One look everywhere was a line in the repo that had to be edited by hand. | active |
+| D-DOT-058 | 2026-12-27 | dots edit opens shared files where they are, tries the programs, and asks once whether the changes are for all machines, this one, or later | A change starts where the file is used. The owner need not know its path or how it gets to the others. | active |
 | D-DOT-057 | 2026-12-27 | The session list is our own, drawn by fzf, with sesh for what is set up and for folders | sesh's own list cannot rename or make a session, and does not show its keys. | active |
 | D-DOT-056 | 2026-12-27 | One leader, Alt-z, on every machine. Over SSH it goes to the server, and pressed twice it changes sides for that pane. Replaces another key over SSH. | Several servers share one setup, and a key for each cannot be remembered. Ctrl-Space and Ctrl-A are used by programs. | active |
 | D-DOT-055 | 2026-12-26 | dots help has a line for each command and option, in groups, and dots help <command> has the rest with examples. Tab in zsh offers the same | Options stood inside the descriptions, where the owner did not find them. One list in the code feeds all three | active |
