@@ -12,14 +12,14 @@ local function stay_plain(why)
     vim.notify("The add-ons could not be downloaded, so this is Neovim without them.\nStart it again once there is a network.\n" .. why, vim.log.levels.WARN)
   end)
 end
--- Not in the repo that this editor was started from, as git does for a commit message, and with
+-- Not in the repo that this editor was started from or in, whose settings can be a stranger's, and with
 -- nothing that goes on in the background. Gives whether it worked, and what it said.
 ---@param limit integer? the seconds it may take, or nil for as long as it needs
 ---@return boolean, string
 local function git(limit, ...)
   -- timeout ends what git started too
   local command = limit and { "timeout", "--kill-after=1", tostring(limit) } or {}
-  local said = vim.fn.system(vim.list_extend(command, { "env", "-u", "GIT_DIR", "-u", "GIT_WORK_TREE", "-u", "GIT_INDEX_FILE", "git", "-c", "maintenance.auto=false", "-c", "gc.auto=0", ... }))
+  local said = vim.fn.system(vim.list_extend(command, { "env", "-u", "GIT_DIR", "-u", "GIT_WORK_TREE", "-u", "GIT_INDEX_FILE", "git", "-C", "/", "-c", "maintenance.auto=false", "-c", "gc.auto=0", ... }))
   if limit and vim.v.shell_error == 124 then
     return false, "The network was too slow. dots apply gets them without a limit."
   end
@@ -75,7 +75,7 @@ vim.opt.rtp:prepend(lazypath)
 
 require("lazy").setup({
   spec = {
-    { "LazyVim/LazyVim", import = "lazyvim.plugins", opts = { colorscheme = "catppuccin-mocha", news = { lazyvim = false, neovim = false } } },
+    { "LazyVim/LazyVim", import = "lazyvim.plugins", opts = { colorscheme = require("config.look").name, news = { lazyvim = false, neovim = false } } },
     { import = "plugins" },
   },
   lockfile = copy,

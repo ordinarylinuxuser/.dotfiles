@@ -56,6 +56,8 @@ Alt-/ opens a list of every key and short command in the shell, tmux, the editor
 
 ## Raise the add-ons
 
+One look gives the terminal, tmux, the editor, the file manager, and the lists the same colours. `dots theme` shows the looks there are, each drawn beside the list, and puts the one you pick in use on this machine. `dots theme --add` brings more from a collection of several hundred, and `dots theme --own evening` opens a copy of the one in use, to change any colour of it.
+
 `dots addons` lists the add-ons of the shell, tmux, and the editor: which have a newer version, and which nobody looks after any more. You tick the ones to raise and try them on this machine. `dots share` then sends the new versions to your other machines, and `dots addons --back` takes the shared ones again. Nothing updates itself.
 
 A new one for tmux or the shell goes in by its address, at its newest version of that day:

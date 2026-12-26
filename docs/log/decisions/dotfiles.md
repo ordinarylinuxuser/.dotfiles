@@ -4,6 +4,9 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-054 | 2026-12-26 | The setup draws the bar of tmux itself, as pills, with the machine over SSH and a laptop's battery. The rose-pine add-on goes | It follows the look, and shows the first key, copying, a large pane, and news. The prompt shows git, and load costs a program every few seconds | active |
+| D-DOT-053 | 2026-12-26 | Every terminal tool has one look: Catppuccin Mocha on the dark background that Alacritty had. A look is one file of colours, which dots fills into templates | Mocha's own background is too light for the owner. One file is one place to change, and nothing filled in gets to git | active |
+| D-DOT-052 | 2026-12-26 | dots theme picks the look of a machine, adds more from the collection of Tinted Theming, and opens a copy to change | The look can change by a command, and new ones come without work in the repo. The collection is colours only, so nothing of it runs | active |
 | D-DOT-051 | 2026-12-26 | The lists of dots and the list of Tab have icons, from two files of icons in the repo | The owner finds a line faster by its icon. A sign for on, a warning, or a problem stays a sign | active |
 | D-DOT-050 | 2026-12-26 | Over the editor or the file manager, Enter in the list of keys presses the picked key there, but none that ends, closes, or changes something | A key can be used straight from the list, and nothing can be lost by a wrong pick | active |
 | D-DOT-049 | 2026-12-26 | Leaving the file manager with Q puts the shell in that folder, and q leaves it where it was | That is what its own list of keys says Q does, and until now it did nothing | active |

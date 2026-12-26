@@ -124,15 +124,11 @@ files = [".config/alacritty"]
 try = 'alacritty migrate --dry-run --silent'
 local = ["alacritty.toml"]
 programs = { alacritty = "alacritty" }
-advised = "improve"
-chosen = "improve"
-change = "It takes the colours of the one theme"
-gain = "The same colours as tmux and the editor"
-cost = "The colours change a little"
-keys = "None"
+advised = "keep"
+chosen = "keep"
 
 [piece.konsole]
-about = "Konsole and Yakuake: the font"
+about = "Konsole and Yakuake: font and colours"
 suits = ["desktop", "laptop", "vm"]
 screen = true
 found = "konsole"
@@ -140,12 +136,8 @@ files = [".local/share/konsole/Shared.profile"]
 programs = { konsole = "konsole" }
 better_with = { yakuake = "yakuake" }
 restart = "Once on each machine, and then start both again: for f in konsolerc yakuakerc; do kwriteconfig6 --file $f --group 'Desktop Entry' --key DefaultProfile Shared.profile; done"
-advised = "improve"
-chosen = "improve"
-change = "It takes the colours of the one theme"
-gain = "The drop-down terminal looks like the others"
-cost = "The colours change a little"
-keys = "None"
+advised = "keep"
+chosen = "keep"
 
 [piece.editor]
 about = "Neovim, on LazyVim"
@@ -210,12 +202,8 @@ files = [".config/superfile", ".config/zsh/pieces/superfile.zsh"]
 programs = { spf = "superfile" }
 better_with = { bat = "bat" }
 restart = "Open a new terminal window"
-advised = "improve"
-chosen = "improve"
-change = "Only its settings stay here, with a theme it brings itself"
-gain = "23 files fewer, and no more changes by the program"
-cost = "The colours change slightly"
-keys = "None"
+advised = "keep"
+chosen = "keep"
 
 [piece.git]
 about = "git: aliases, and how it pulls"

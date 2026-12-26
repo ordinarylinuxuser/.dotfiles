@@ -4,7 +4,7 @@
 8bde4f312a0c66d7779dc7a8982f135a8d123ec90129a0d36d2c722f31a9c29d	.zshrc	reads the local settings, finds the files that moved, starts tmux earlier, and has a safe key for the file manager
 fff7ae426512112c996868242d74a72db3a0917b7b55cb9efacbbc30d018987e	.config/tmux/tmux.conf	reads the local settings, and has the keys, clipboard, and sessions of CH-02
 2a50a3ada8b0bfda6027c42bd6855202c5d420ab220fd8857add155b0c3de88c	.config/sesh/sesh.toml	reads the local settings, sets up sesh's own picker, and the session of one machine moved there
-3574af2663b508cf85f8533aabd142da16fe246089f5c5cf55269a7fdcfece87	.config/alacritty/alacritty.toml	is now shared.toml, so that the local settings can win
+3574af2663b508cf85f8533aabd142da16fe246089f5c5cf55269a7fdcfece87	.config/alacritty/alacritty.toml	is now shared.toml, so that the local settings can win, and its colours are a look (D-DOT-053)
 abeecd10f9dce81f75c74a3c481163c639478ab9cc16487670cc33d916707d2c	.config/MangoHud/MangoHud.conf	keeps its logs in the home folder of whoever uses it
 5662d4a93b5267cd44ef2931e8f6b04b3199ebc6c65604d8ee97972074eb3b0c	.config/easyeffects/db/deepfilternetrc	is left out: the app writes these itself. CH-14 brings the preset alone
 6cd89d5002e0d5c2b4d4306208c250e54515aa0246c50395fa8ecc16c9b67929	.config/easyeffects/db/easyeffectsrc	is left out: the app writes these itself. CH-14 brings the preset alone
@@ -21,27 +21,27 @@ cf7037b0be2e8c5baa8e13d2e0eeb90a5352d19ad65bd0caf19e699aad1c2757	.helm.completio
 28471d2a7cad2202c34ebee7515ab34eea1b9db97c2a2a8560c0cff7104c0e42	.hist.conf.zsh	now ~/.config/zsh/pieces/history.zsh, and its Ctrl-R keys are in fzf-keys.zsh
 33966dd1bed63d9de36fc80c15786c093837f8ca0bb701739a520337a1ca5e88	.config/tmux/sesh-list.sh	is replaced by sesh's own picker (D-ST-005)
 689a1badfe56724de4a75d511181cc431a58123ab0bafd27c690fa5d7cbd9a3c	.bash_profile	loads nvm only when it is there, and drops Fedora (D-DOT-015)
-1a36615179760c9849407e2abe5ffdb181868c38a8241b37f9907a2d2efd4ee4	.config/superfile/theme/0x96f.toml	has the field that superfile 1.6 adds to each theme by itself
-2b782987636939f49fce474e6e94befb413fe735162edf8ac0958d307bb9d0ee	.config/superfile/theme/ayu-dark.toml	has the field that superfile 1.6 adds to each theme by itself
-180f8efac29a411c99705abdad51ecf1b34c1b58ef43d58969ee9cc077309fdc	.config/superfile/theme/blood.toml	has the field that superfile 1.6 adds to each theme by itself
-1cd83a5add8899b46e98018bae662b5e488a0f851da3909d0d3183ca7801f934	.config/superfile/theme/catppuccin-frappe.toml	has the field that superfile 1.6 adds to each theme by itself
-d32cb30791e2ccd5108d4a779a0085af4227e90cc419e868e19f768760e96c6e	.config/superfile/theme/catppuccin-latte.toml	has the field that superfile 1.6 adds to each theme by itself
-9f68327d11e558407ccfe7a85539592b246f07907e62d964f5591bb96002d2cc	.config/superfile/theme/catppuccin-macchiato.toml	has the field that superfile 1.6 adds to each theme by itself
-dec29cd0d78cc67b91ca20aca794d689e9b698fdd494485e1b5a5846a893eeb1	.config/superfile/theme/catppuccin-mocha.toml	has the field that superfile 1.6 adds to each theme by itself
-9e253cbaa97734b94c9060f2cba21b03a5a8e88c0f93ca9e60874cbfec3d2846	.config/superfile/theme/dracula.toml	has the field that superfile 1.6 adds to each theme by itself
-74380d9ce8f5f923dddc25c027cb331fd54ee5361266deddc68a09faec15f322	.config/superfile/theme/everforest-dark-hard.toml	has the field that superfile 1.6 adds to each theme by itself
-89c3e32be8ff35a7747f1cbf37cd0bf75bf369c19f9b310780d13d031c0ae3f1	.config/superfile/theme/everforest-dark-medium.toml	has the field that superfile 1.6 adds to each theme by itself
-53ac30bff9a3663eccc918814f32e622afbac327e3e0ffe6d4b86eb9abdb454f	.config/superfile/theme/gruvbox-dark-hard.toml	has the field that superfile 1.6 adds to each theme by itself
-8a9e8fdc1a7a2798be5341b3f3ccc41f152bc7d8683b439efd46798944415d60	.config/superfile/theme/gruvbox.toml	has the field that superfile 1.6 adds to each theme by itself
-cace392ce405d82b4e492f54f6c308f33e4be69a9679765b167de44dce73ccaa	.config/superfile/theme/hacks.toml	has the field that superfile 1.6 adds to each theme by itself
-96902ad2f26ff38bb854160aec76bfa065303326a5ffde4636b8dfb988ab0410	.config/superfile/theme/kaolin.toml	has the field that superfile 1.6 adds to each theme by itself
-b93a970e87ec7daced5c3e7af7829af4c7a8ff0f8d571ab2431ba019c0c6522e	.config/superfile/theme/monokai.toml	has the field that superfile 1.6 adds to each theme by itself
-2f55c9db68471d24098a147cc6095023848b35a10fca91c3bb84428bc51ddcfa	.config/superfile/theme/nord.toml	has the field that superfile 1.6 adds to each theme by itself
-555a02c28d2d96fad2e8abe28c376d22c1981330b77c50ef8e1554b6ccf12e23	.config/superfile/theme/onedark.toml	has the field that superfile 1.6 adds to each theme by itself
-1667f3ec6548c4f065152ad3da65b0aabba83e9ab7fcb601ce8d1c6156201c9b	.config/superfile/theme/poimandres.toml	has the field that superfile 1.6 adds to each theme by itself
-d0ee1b387db2edea52a01ac047c4bc2a9c213d03bbcf9e8e005f600c030ed66f	.config/superfile/theme/rose-pine.toml	has the field that superfile 1.6 adds to each theme by itself
-d429c4e502a372d184eb6e6d879ac5e4e46443fcb0d5832ad7d8f27df37bbf42	.config/superfile/theme/sugarplum.toml	has the field that superfile 1.6 adds to each theme by itself
-bd5f976572ed310bc671eee48c9845f9dbf6647c8921291e7f5281ae62cf03fc	.config/superfile/theme/tokyonight.toml	has the field that superfile 1.6 adds to each theme by itself
+1a36615179760c9849407e2abe5ffdb181868c38a8241b37f9907a2d2efd4ee4	.config/superfile/theme/0x96f.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+2b782987636939f49fce474e6e94befb413fe735162edf8ac0958d307bb9d0ee	.config/superfile/theme/ayu-dark.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+180f8efac29a411c99705abdad51ecf1b34c1b58ef43d58969ee9cc077309fdc	.config/superfile/theme/blood.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+1cd83a5add8899b46e98018bae662b5e488a0f851da3909d0d3183ca7801f934	.config/superfile/theme/catppuccin-frappe.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+d32cb30791e2ccd5108d4a779a0085af4227e90cc419e868e19f768760e96c6e	.config/superfile/theme/catppuccin-latte.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+9f68327d11e558407ccfe7a85539592b246f07907e62d964f5591bb96002d2cc	.config/superfile/theme/catppuccin-macchiato.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+dec29cd0d78cc67b91ca20aca794d689e9b698fdd494485e1b5a5846a893eeb1	.config/superfile/theme/catppuccin-mocha.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+9e253cbaa97734b94c9060f2cba21b03a5a8e88c0f93ca9e60874cbfec3d2846	.config/superfile/theme/dracula.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+74380d9ce8f5f923dddc25c027cb331fd54ee5361266deddc68a09faec15f322	.config/superfile/theme/everforest-dark-hard.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+89c3e32be8ff35a7747f1cbf37cd0bf75bf369c19f9b310780d13d031c0ae3f1	.config/superfile/theme/everforest-dark-medium.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+53ac30bff9a3663eccc918814f32e622afbac327e3e0ffe6d4b86eb9abdb454f	.config/superfile/theme/gruvbox-dark-hard.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+8a9e8fdc1a7a2798be5341b3f3ccc41f152bc7d8683b439efd46798944415d60	.config/superfile/theme/gruvbox.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+cace392ce405d82b4e492f54f6c308f33e4be69a9679765b167de44dce73ccaa	.config/superfile/theme/hacks.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+96902ad2f26ff38bb854160aec76bfa065303326a5ffde4636b8dfb988ab0410	.config/superfile/theme/kaolin.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+b93a970e87ec7daced5c3e7af7829af4c7a8ff0f8d571ab2431ba019c0c6522e	.config/superfile/theme/monokai.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+2f55c9db68471d24098a147cc6095023848b35a10fca91c3bb84428bc51ddcfa	.config/superfile/theme/nord.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+555a02c28d2d96fad2e8abe28c376d22c1981330b77c50ef8e1554b6ccf12e23	.config/superfile/theme/onedark.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+1667f3ec6548c4f065152ad3da65b0aabba83e9ab7fcb601ce8d1c6156201c9b	.config/superfile/theme/poimandres.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+d0ee1b387db2edea52a01ac047c4bc2a9c213d03bbcf9e8e005f600c030ed66f	.config/superfile/theme/rose-pine.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+d429c4e502a372d184eb6e6d879ac5e4e46443fcb0d5832ad7d8f27df37bbf42	.config/superfile/theme/sugarplum.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+bd5f976572ed310bc671eee48c9845f9dbf6647c8921291e7f5281ae62cf03fc	.config/superfile/theme/tokyonight.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
 254e19666b5c94f6a428348db11101ad16a6135be7b7ae3eb542aa9f932f37fb	.config/nvim/README.md	is replaced, since the editor starts over (D-DOT-044)
 5323b6869de58a5e8a647a498b1d5950cfbf41878648e7984a382cacf746f020	.config/nvim/init.lua	is replaced, since the editor starts over (D-DOT-044)
 d726ad05885f5f953c2628dbe5aa75977879a9b419636d6fe502d21550da4200	.config/nvim/lazy-lock.json	is replaced, since the editor starts over (D-DOT-044)
@@ -72,3 +72,5 @@ a52754c3c044a7865d855778bd68c58f9287fccc7e4bad418e0949562c822def	.config/nvim/lu
 d1022f5d3a5c10211289ee689b0cd39c46f1cb514c003d2b5116a6fe69880400	.config/nvim/lua/plugins/transparent.lua	is replaced, since the editor starts over (D-DOT-044)
 ff4c6a5bf6c30f98106142a541e2952b9a581d1d2b591ab3874f760d339aa14b	.config/nvim/lua/plugins/vim-commentary.lua	is replaced, since the editor starts over (D-DOT-044)
 ad97b0d530e347f561590ad4574e13694d4006f8d5f75e634026d84e2bb8d3d2	.config/nvim/lua/plugins/which-key.lua	is replaced, since the editor starts over (D-DOT-044)
+11202a18fd32c68f2d9ea9493dd1e846274fc496693e79cb895d99a4e0944118	.config/superfile/theme/catppuccin.toml	is left out: dots writes one theme, in the colours of the look (D-DOT-053)
+56770ceabce52e0e62f27a83021342708d7d2734dc09a825cc6f9b742f02d81a	.config/superfile/config.toml	names the theme that dots writes (D-DOT-053)

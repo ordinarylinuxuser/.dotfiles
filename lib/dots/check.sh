@@ -52,6 +52,7 @@ check() {
             check_programs
             check_addons
             check_desktop_keys
+            check_look
             check_configs
         fi
     fi
@@ -247,6 +248,17 @@ in_a_copy() { # how many seconds it may take, then the command
     return $code
 }
 
+# Whether the look of this machine can be used, and every program has it
+check_look() {
+    without_the_look "${PIECES_ON[@]}" > "$WORK/look-missing" || no_room
+    if [ $LOOK_FAILS = yes ]; then
+        trouble warning Look "$(clean "$(look_in_use)") cannot be used, so this machine has the shared one"
+        some look-wrong "$dots theme"
+    elif [ -s "$WORK/look-missing" ]; then
+        trouble warning Look "not everything has $(look_in_use) yet"
+        some look-missing "$dots theme $(look_in_use)"
+    else fine Look "$(look_in_use)"; fi
+}
 # Whether each program starts with the config that is here, and how fast a shell is
 check_configs() {
     local name command code tried='' best=''

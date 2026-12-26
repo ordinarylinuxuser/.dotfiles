@@ -333,7 +333,7 @@ bring_back() {
         [ "$now" != differs ] || note settled "$path"
     done < "$WORK/saved"
     [ -s "$WORK/take" ] || { echo "Nothing to bring back, so nothing was changed."; return 0; }
-    note_looks
+    note_fingerprints
     typed_yes "$(count take) to bring back." say_back say_every_back || { echo "Stopped. Nothing was changed."; return 1; }
     echo
     still_as_shown
@@ -366,7 +366,7 @@ put_back() { # the saved one, and its path
     WHY="${2##*/}.dots-part or ${2##*/}.dots-old is in the way, beside it"
     [ ! -e "$part" ] && [ ! -L "$part" ] && [ ! -e "$old" ] && [ ! -L "$old" ] || return 1
     WHY="it could not be written, and what was there is as it was"
-    printf '%s\n%s\n' "$2" "${LOOKS[$2]}" > "$STATE/restoring" || return 1
+    printf '%s\n%s\n' "$2" "${FINGERPRINTS[$2]}" > "$STATE/restoring" || return 1
     if ! cp -a -- "$1" "$part" 2>/dev/null; then take_away "$part"; return 1; fi
     if ! is_as_shown "$2"; then WHY="it changed just now, and is as it was"; take_away "$part"; return 1; fi
     if { [ ! -d "$part" ] || [ -L "$part" ]; } && { [ ! -d "$to" ] || [ -L "$to" ]; }; then
@@ -380,7 +380,7 @@ put_back() { # the saved one, and its path
             return 1
         fi
         if [ -e "$old" ] || [ -L "$old" ]; then
-            if [ "$(looks "$old")" = "${LOOKS[$2]}" ]; then
+            if [ "$(fingerprint "$old")" = "${FINGERPRINTS[$2]}" ]; then
                 # From here on a stopped run only has to go on deleting
                 echo saved >> "$STATE/restoring"
                 take_old_away "$old"
@@ -413,7 +413,7 @@ settle_stopped_restore() {
         take_away "$to.dots-part"
         if [ -e "$to.dots-old" ] || [ -L "$to.dots-old" ]; then
             if [ ! -e "$to" ] && [ ! -L "$to" ]; then mv -T -- "$to.dots-old" "$to"
-            elif [ "$checked" = saved ] || [ "$(looks "$to.dots-old")" = "$was" ]; then take_old_away "$to.dots-old"
+            elif [ "$checked" = saved ] || [ "$(fingerprint "$to.dots-old")" = "$was" ]; then take_old_away "$to.dots-old"
             else keep_aside "$to.dots-old" "$to"; fi
         fi
     fi

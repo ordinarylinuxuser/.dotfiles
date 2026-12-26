@@ -12,6 +12,12 @@ ASKED=' ' ASKED_NOW=' '
 
 # One line for each piece, from the files in home/.chezmoidata, read by chezmoi
 load_pieces() { read_pieces || fail "the list of pieces cannot be read; nothing was changed"; }
+# Those that are on here, as the list on, for a command that needs a machine that is set up
+read_on() {
+    [ -n "$(saved_pieces)" ] || fail "no pieces were chosen on this machine yet. Run dots first"
+    load_pieces
+    pieces_on > "$WORK/on" || fail "chezmoi cannot read the choice of pieces"
+}
 read_pieces() {
     local name about suits screen found always files needs was_in restart restart_off
     PIECES=()

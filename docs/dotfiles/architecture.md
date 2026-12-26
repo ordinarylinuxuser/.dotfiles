@@ -220,6 +220,21 @@ Making a change touches neither the home folder nor the files of the clone, and 
   - The file manager cannot be asked. It draws a cursor while a name or a word is typed, and then nothing is pressed.
 - **Alt-/** opens it over any program in tmux. At the prompt of the shell, Enter types a picked command, never runs it, and leaves a half-typed one alone.
 
+## The look
+
+- **A look is a file of 26 colours**, in `lib/dots/looks`. `shared` in there names the one of every machine that picked none.
+- **Templates.** `lib/dots/look` has one for each program. `dots` fills them with the look in use, on each run and on `dots theme`, into `~/.local/share/dotfiles/look`, where the settings of the programs read them. The file manager and Konsole look for theirs in a folder of their own.
+  - What is filled is never in git, so a look that changes, or a program that writes its own themes, leaves nothing to commit.
+  - They are filled before the settings that read them are written, since Alacritty reads those at once.
+  - Without those files each program starts with colours of its own.
+- **The pick of a machine** is in `~/.config/dotfiles/local/look`. Text size, transparency, and blur are other settings, and stay as they are.
+- **More looks.** `dots theme --add` takes one from the collection of Tinted Theming, with git, as `dots` fetches add-ons. It has 16 or 24 colours, and those between are mixed from them. Only names and colours are read from it, and nothing of it runs. `dots theme --update` brings newer versions, and leaves one that the owner changed.
+- **A look of one's own** is a copy that opens in the editor. It is a draft until it is whole, and the draft stays when that is stopped.
+- **Contrast.** The shared looks have at least 4.5 to 1 for every colour that text has, and a test holds them to it. For any other look, `dots` names the colours that are hard to read.
+- **What follows at once** is what reads the colours as it runs: Alacritty, tmux, and the lists of fzf. Konsole, the editor, and the file manager read them when they start. All that has the 16 colours of the terminal, such as the prompt, `ls`, and `bat`, follows the terminal.
+- **The bar of tmux** is in `~/.config/tmux/bar.conf`. It has the session, the windows, the folder, the time, and on a laptop the battery. Over SSH it has the name of the machine too, and so has the prompt outside tmux. That is kept for each terminal, since two can look at one session.
+  - The console without a desktop has eight colours, so there the bar takes those of the console.
+
 ## Icons
 
 - **One list for dots**, `lib/dots/icons`: for each piece, check, local file, and place, and for the words that say what a key does.
@@ -257,5 +272,4 @@ What this design leaves open, and the chunk that settles it.
 | Open | Chunk |
 | --- | --- |
 | Work set aside in the checkout | CH-09 |
-| Where the one theme choice lives | CH-13 |
 | How a helper says what it needs | CH-14 |

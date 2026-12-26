@@ -27,7 +27,7 @@ remove_setup() {
     # Nothing is wanted any more, so all that is on record is left over
     empty managed differing add update take leave tidy same settled
     plan_removals
-    note_looks
+    note_fingerprints
     list_fetched
     typed_yes "$(count remove) to remove." say_removal say_every_file || { echo "Stopped. Nothing was changed."; return 1; }
     printf '\n%sSaving them, then removing...%s\n\n' "$FAINT" "$PLAIN"
@@ -61,6 +61,7 @@ remove_setup() {
     cp -- "$WORK/remove-all" "$WORK/remove" || no_room
     forget_choices
     remove_addons
+    remove_look
     rm -rf -- "${RECORD:?}" "${STATE:?}/kept-for-jobs" "${STATE:?}/merging" "${STATE:?}/shell-starts"
     note_end remove setup restore
     rmdir --ignore-fail-on-non-empty -- "$STATE" 2>/dev/null

@@ -17,4 +17,5 @@ end
 
 -- LazyVim keeps notes of its own, which are of this machine only
 vim.g.lazyvim_json = vim.fn.stdpath("state") .. "/lazyvim.json"
+require("config.git").watch_nothing()
 require("config.lazy")

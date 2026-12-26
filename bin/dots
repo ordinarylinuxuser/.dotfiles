@@ -82,6 +82,10 @@ Usage: dots [command]
                 what goes in each file, and tries the program with it afterwards
   keys          Every key and short command of the shell, tmux, the editor, and the file manager,
                 to search by what it does. Alt-/ opens it too
+  theme [name]  The look of the terminal, tmux, the editor, the file manager, and the lists: pick
+                one for this machine. More from a collection of several hundred: dots theme --add,
+                and their newer versions: dots theme --update. One of your own, which starts as
+                the one in use: dots theme --own <name>
   addons        The add-ons of the shell, tmux, and the editor: which have a newer version, and
                 which nobody looks after. Raises those you tick, on this machine. To go back to
                 the shared versions: dots addons --back
@@ -100,6 +104,8 @@ TEXT
 
 # An option of tar set by somebody could leave files out of a backup
 unset TAR_OPTIONS
+# And git could be told of another repo than the one that each part names
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
 # shellcheck source=lib/dots/terminal.sh
 source "$REPO/lib/dots/terminal.sh" || cannot_start
 # shellcheck source=lib/dots/work-lists.sh
@@ -148,6 +154,8 @@ source "$REPO/lib/dots/new-addon.sh" || cannot_start
 source "$REPO/lib/dots/local-files.sh" || cannot_start
 # shellcheck source=lib/dots/keys.sh
 source "$REPO/lib/dots/keys.sh" || cannot_start
+# shellcheck source=lib/dots/look.sh
+source "$REPO/lib/dots/look.sh" || cannot_start
 # shellcheck source=lib/dots/check.sh
 source "$REPO/lib/dots/check.sh" || cannot_start
 # shellcheck source=lib/dots/change.sh
@@ -187,6 +195,7 @@ case ${1:-menu} in
     list) shift; catalogue "$@" ;;
     add) shift; add_piece "$@" ;;
     addons) shift; addons "$@" ;;
+    theme) shift; theme "$@" ;;
     keys)
         # The other forms are for the key Alt-/, at the prompt and over a program in tmux
         case ${2:-},$# in ,1) show_keys ;; --pick,3) show_keys "$3" ;; --over,2) show_keys '' yes ;; *) usage >&2; fail "dots keys takes no more words" ;; esac

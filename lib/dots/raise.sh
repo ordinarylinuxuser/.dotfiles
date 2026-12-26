@@ -7,9 +7,8 @@
 addons() {
     local -a on=()
     case ${1:-},$# in ,0 | --back,1 | --add,2) ;; *) usage >&2; exit 1 ;; esac
-    [ -n "$(saved_pieces)" ] || fail "no pieces were chosen on this machine yet. Run dots first"
-    load_pieces
-    pieces_on > "$WORK/on" && mapfile -t on < "$WORK/on" || fail "chezmoi cannot read the choice of pieces"
+    read_on
+    mapfile -t on < "$WORK/on"
     if [ "${1:-}" = --back ]; then addons_back "${on[@]}"; return; fi
     if [ "${1:-}" = --add ]; then add_addon "$2" "${on[@]}"; return; fi
     read_addons "${on[@]}"
@@ -50,7 +49,7 @@ ask_projects() {
     # Without GitHub's own answer, git still says what is newest
     while IFS='|' read -r group addon url _; do
         [ "$group" != nvim ] && [ -z "${new_of[$group/$addon]-}" ] || continue
-        newest=$(over_https timeout --foreground 15 git ls-remote -- "$url" HEAD 2>/dev/null) && [[ ${newest%%[[:space:]]*} =~ ^[0-9a-f]{40}$ ]] && new_of[$group/$addon]=${newest%%[[:space:]]*}
+        newest=$(newest_commit "$url") && new_of[$group/$addon]=$newest
     done < "$WORK/addons"
     empty raise
     while IFS='|' read -r group addon url commit state; do
@@ -267,7 +266,7 @@ addons_back() { # the pieces
         note take "$lock"
     done < "$WORK/addon-locks"
     [ -s "$WORK/take" ] || { echo "Each lock file is the shared one already."; fetch_addons "$@"; return 0; }
-    note_looks
+    note_fingerprints
     typed_yes "The add-ons go back to the shared versions." say_addons_back say_addons_back || { echo "Stopped. Nothing was changed."; return 1; }
     still_as_shown
     (umask 077 && mkdir -p "$STATE" "$BACKUPS") && back_up || fail "could not save your lock files in $BACKUPS, so nothing was changed"

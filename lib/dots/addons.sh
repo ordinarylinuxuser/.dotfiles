@@ -154,6 +154,15 @@ over_https() {
     env GIT_CONFIG_COUNT=$number "${set[@]}" GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true GIT_SSH_COMMAND='ssh -oBatchMode=yes' "$@"
 }
 
+# The newest commit of a project. Not from the folder that dots was started in: git would read the
+# settings of a repo there, which can be a stranger's, and they can name a program for an address.
+newest_commit() { # its address
+    local said
+    said=$(over_https timeout --foreground 15 git -C / ls-remote -- "$1" HEAD 2>/dev/null) || return 1
+    said=${said%%[[:space:]]*}
+    [[ $said =~ ^[0-9a-f]{40}$ ]] && printf '%s' "$said"
+}
+
 # Into a new folder, or nothing is left of it. Without its files when it is only looked at, since
 # a filter that the owner set for git would run on them.
 fetch_commit() { # the folder, the address, the commit, and look for only that
@@ -185,6 +194,8 @@ fetch_editor() {
 }
 run_editor() { stoppable editor_without_a_window "$@"; } # the most seconds it may take, and what it is given
 editor_without_a_window() {
+    # Not in the folder that dots was started in, as with git. This runs beside dots, which stays there.
+    cd / || return 0
     over_https timeout --kill-after=5 "$1" nvim --headless "${@:2}" < /dev/null > "$WORK/editor-said" 2> "$WORK/editor-errors" || true
 }
 

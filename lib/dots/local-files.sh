@@ -10,9 +10,7 @@ HINTS=${BASH_SOURCE[0]%/*}/local
 
 local_files() { # which one, or none for the list
     local file='' piece number answer
-    [ -n "$(saved_pieces)" ] || fail "no pieces were chosen on this machine yet. Run dots first"
-    load_pieces
-    pieces_on > "$WORK/on" || fail "chezmoi cannot read the choice of pieces"
+    read_on
     list_local
     if [ -n "${1:-}" ]; then
         file=$(find_local "$1") || fail "there are no settings of this machine for '$1'. The list of them: dots local"
@@ -84,11 +82,10 @@ local_preview() { # the file
 }
 
 edit_local() { # the file, and its piece
-    local path=$LOCAL/$1 before=$WORK/local-before mark='#|' editor=${EDITOR:-} answer code began
+    local path=$LOCAL/$1 before=$WORK/local-before mark='#|' editor=${EDITOR:-} answer code
     local -a end=()
     [[ $1 != *.lua ]] || mark='--|'
-    for answer in nvim vim vi nano; do [ -z "$editor" ] && command -v $answer >/dev/null && editor=$answer; done
-    command -v "${editor%% *}" >/dev/null || fail "the editor ${editor:-that EDITOR names} is not here. To take another one: EDITOR=nano dots local $1"
+    choose_editor "dots local $1"
     (umask 077 && mkdir -p "$LOCAL") || fail "cannot make ~/.config/dotfiles/local"
     [ ! -e "$path" ] || cp -p -- "$path" "$before" || fail "~/.config/dotfiles/local/$1 cannot be read"
     { tail -n +3 "$HINTS/$1"; echo "Lines like these go when you close this file. Write below them."; } | sed "s/^/$mark /" > "$WORK/hints" || no_room
@@ -99,15 +96,8 @@ edit_local() { # the file, and its piece
             # Below what it says, in an editor that knows how
             case $editor in vi | vim | nvim | */vi | */vim | */nvim) end=(+) ;; esac
         fi
-        cp -- "$path" "$WORK/local-open" || no_room
-        code=0 began=$SECONDS
-        # shellcheck disable=SC2086 # it can be a command with options
-        $editor "${end[@]}" "$path" < /dev/tty > /dev/tty || code=$?
-        # One with a window of its own can be back at once, and the file is still open there
-        if [ $code = 0 ] && [ $((SECONDS - began)) -lt 2 ] && cmp -s "$WORK/local-open" "$path" && ! in_the_terminal "$editor"; then
-            printf 'Press Enter once you have closed the file in %s: ' "${editor%% *}" > /dev/tty
-            read_answer || true
-        fi
+        code=0
+        edit_file "$editor" "${end[@]}" "$path" || code=$?
         take_hints_out "$path" || fail "there was no room to take the examples out again. What you wrote is in ~/.config/dotfiles/local/$1, below them"
         if [ ! -s "$path" ] && [ ! -s "$before" ]; then
             # An empty one that was there stays, since a program can need it
@@ -140,6 +130,25 @@ edit_local() { # the file, and its piece
         return 0
     done
 }
+# Into editor, unless EDITOR names one
+choose_editor() { # the command that wants it
+    local name
+    for name in nvim vim vi nano; do [ -z "$editor" ] && command -v $name >/dev/null && editor=$name; done
+    command -v "${editor%% *}" >/dev/null || fail "the editor ${editor:-that EDITOR names} is not here. To take another one: EDITOR=nano $1"
+}
+# Until the file is closed again
+edit_file() { # the editor, options for it, and the file
+    local editor=$1 file=${*: -1} code=0 began=$SECONDS answer
+    cp -- "$file" "$WORK/as-opened" || no_room
+    # shellcheck disable=SC2086 # it can be a command with options
+    $editor "${@:2}" < /dev/tty > /dev/tty || code=$?
+    # One with a window of its own can be back at once, and the file is still open there
+    if [ $code = 0 ] && [ $((SECONDS - began)) -lt 2 ] && cmp -s "$WORK/as-opened" "$file" && ! in_the_terminal "$editor"; then
+        printf 'Press Enter once you have closed the file in %s: ' "${editor%% *}" > /dev/tty
+        read_answer || true
+    fi
+    return $code
+}
 in_the_terminal() { case ${1%% *} in vi | vim | nvim | nano | micro | hx | helix | emacs | */vi | */vim | */nvim | */nano) return 0 ;; *) return 1 ;; esac; }
 # Fails with 1 when it is kept as it is, and with 2 when it is undone. Else it is edited again.
 ask_to_keep() { # the file. Reads path and before
@@ -159,12 +168,6 @@ ask_to_keep() { # the file. Reads path and before
             *) echo "Kept as it is. To open it again: dots local $1"; return 1 ;;
         esac
     done
-}
-# In one move, so that a disk that is full leaves the file as it is. A link stays a link.
-write_whole() { # from which file, and to which
-    local file
-    file=$(readlink -f -- "$2") || return 1
-    cp -p -- "$file" "$file.part" && cat -- "$1" > "$file.part" && mv -- "$file.part" "$file" || { rm -f -- "${file:?}.part"; return 1; }
 }
 # Only the very lines that dots writes in a new file, also those of a run that was killed
 take_hints_out() { # the file

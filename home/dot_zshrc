@@ -10,6 +10,8 @@
 [[ -r ~/.config/zsh/pieces/session.sh ]] && source ~/.config/zsh/pieces/session.sh
 [[ -n $EDITOR ]] || export EDITOR=vim
 [[ -n $LANG ]] || export LANG=en_US.UTF-8
+# bat takes the colours of the terminal, like the rest, unless you gave it settings of your own
+[[ -n $BAT_THEME || -e ${BAT_CONFIG_PATH:-~/.config/bat/config} ]] || export BAT_THEME=ansi
 export MANPATH="/usr/local/man:$MANPATH"
 
 setopt globdots
@@ -34,8 +36,19 @@ bindkey -e
 if [[ -n $ZSH && -r $ZSH/oh-my-zsh.sh ]]; then
   source $ZSH/oh-my-zsh.sh
   # The prompt asks git about each folder, and the settings of a folder that somebody else made can
-  # name a program for that
-  __git_prompt_git() { GIT_OPTIONAL_LOCKS=0 command git -c core.fsmonitor=false "$@" }
+  # name programs for that: one that watches the files, and those that each file goes through
+  __git_prompt_git() {
+    local -x GIT_OPTIONAL_LOCKS=0 GIT_CONFIG_COUNT=${GIT_CONFIG_COUNT:-0}
+    local scope name
+    if [[ $1 == status ]]; then
+      while IFS= read -rd '' scope && IFS= read -rd '' name; do
+        [[ $scope == (local|worktree) ]] || continue
+        local -x "GIT_CONFIG_KEY_$GIT_CONFIG_COUNT=$name" "GIT_CONFIG_VALUE_$GIT_CONFIG_COUNT=${${(M)name:#*.required}:+false}"
+        (( GIT_CONFIG_COUNT++ ))
+      done < <(command git config -z --show-scope --name-only --get-regexp '^filter\..*\.(clean|smudge|process|required)$' 2>/dev/null)
+    fi
+    command git -c core.fsmonitor=false "$@"
+  }
   for addon in $after_addons; do
     for folder in $dots_addons/$addon ~/.oh-my-zsh/custom/plugins/$addon; do
       [[ -r $folder/$addon.plugin.zsh ]] && source $folder/$addon.plugin.zsh && break
@@ -51,6 +64,8 @@ else
   bindkey '^[[F' end-of-line '^[OF' end-of-line '^[[4~' end-of-line
   bindkey '^[[3~' delete-char '^[[1;5C' forward-word '^[[1;5D' backward-word
 fi
+# The machine by its name, when it is not the one in front of you. In tmux the bar says it.
+[[ -z $SSH_CONNECTION || -n $TMUX || $PROMPT == *%m* ]] || PROMPT="%B%F{yellow}%m%f%b $PROMPT"
 autoload -Uz bashcompinit && bashcompinit
 
 # Everything that adds keys, aliases, or completions, now that completion is there

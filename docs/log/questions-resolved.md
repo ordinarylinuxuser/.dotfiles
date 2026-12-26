@@ -37,3 +37,6 @@ Questions from [open-questions.md](open-questions.md) that are settled, oldest f
 | Q-035 | Does the shell follow the file manager to its folder? | owner | owner | DOT-11 | 2026-12-26 | 2026-12-26 | D-DOT-049 |
 | Q-036 | What does Enter do over the editor and the file manager? | owner | owner | DOT-11 | 2026-12-26 | 2026-12-26 | D-DOT-050 |
 | Q-037 | Where do icons help? | owner | owner | DOT-11 | 2026-12-26 | 2026-12-26 | D-DOT-051 |
+| Q-038 | May the look be changed, and how? | owner | owner | DOT-12 | 2026-12-26 | 2026-12-26 | D-DOT-052 |
+| Q-002 | Which one theme do the terminal tools share: Catppuccin, Rose Pine, or Alacritty's own colours? | owner | developer | DOT-12 | 2026-12-25 | 2026-12-26 | D-DOT-053 |
+| Q-039 | What is in the bar of tmux, and who draws it? | owner | owner | DOT-12 | 2026-12-26 | 2026-12-26 | D-DOT-054 |

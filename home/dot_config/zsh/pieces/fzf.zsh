@@ -1,6 +1,11 @@
 # FZF settings
 export FZF_BASE="$HOME/.fzf"
 
+# Its colours, from the look of this machine: dots theme
+[[ -r ~/.local/share/dotfiles/look/fzf ]] && export FZF_DEFAULT_OPTS_FILE=~/.local/share/dotfiles/look/fzf
+# fzf stops when that is gone, and a shell inside another one inherits it
+[[ -z $FZF_DEFAULT_OPTS_FILE || -r $FZF_DEFAULT_OPTS_FILE ]] || unset FZF_DEFAULT_OPTS_FILE
+
 export FZF_DEFAULT_COMMAND="fd --hidden --exclude='.snapshots' --exclude='.git' --exclude='node_modules' --exclude='.gradle' --exclude='.settings' --color=always"
 
 export FZF_DEFAULT_OPTS="
@@ -20,12 +25,7 @@ export FZF_DEFAULT_OPTS="
 	fi
 	'
 --bind 'focus:transform-preview-label:[[ -n {} ]] && printf \" Previewing [%s] \" {}'
---bind 'ctrl-r:change-list-label( Reloading the list )+reload(sleep 2; git ls-files)'
---color 'border:#aaaaaa,label:#cccccc'
---color 'preview-border:#9999cc,preview-label:#ccccff'
---color 'list-border:#669966,list-label:#99cc99'
---color 'input-border:#996666,input-label:#ffcccc'
---color 'header-border:#6699cc,header-label:#99ccff'"
+--bind 'ctrl-r:change-list-label( Reloading the list )+reload(sleep 2; git -c core.fsmonitor=false ls-files)'"
 
 export FZF_CTRL_T_COMMAND=$FZF_DEFAULT_COMMAND
 

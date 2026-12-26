@@ -27,3 +27,11 @@ count() {
     local lines
     mapfile -t lines < "$WORK/$1" && echo "${#lines[@]}"
 }
+
+# In one move, so that a program never reads half of it, and a disk that is full leaves the file as it
+# is. A link stays a link, a file keeps its mode, and a new one is for the owner alone.
+write_whole() { # from which file, and to which
+    local file
+    file=$(readlink -f -- "$2") || return 1
+    { [ ! -e "$file" ] || cp -p -- "$file" "$file.part"; } && (umask 077 && cat -- "$1" > "$file.part") && mv -T -- "$file.part" "$file" || { rm -f -- "${file:?}.part"; return 1; }
+}

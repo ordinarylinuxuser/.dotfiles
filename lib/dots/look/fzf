@@ -1,0 +1,1 @@
+--color=fg:{text},bg:-1,hl:{red},fg+:{text}:bold,bg+:{surface0},hl+:{red}:bold,gutter:-1,pointer:{mauve},marker:{green},prompt:{mauve},query:{text},info:{overlay2},spinner:{rosewater},header:{overlay2},label:{subtext1},border:{surface2},list-border:{mauve},input-border:{surface2},preview-border:{surface2},header-border:{surface2},scrollbar:{surface2},separator:{surface2}

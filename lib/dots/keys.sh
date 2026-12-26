@@ -59,7 +59,7 @@ show_keys() { # the file, or none, and yes when it opens over a program
     [ -z "${1:-}" ] || enter='type the command, or close'
     [ -z "$OVER" ] || enter="press it in the $([ "$OVER" = files ] && echo 'file manager' || echo editor), or close"
     # Unlike the other lists, this one is there to type in
-    number=$(DOTS_OVER=$OVER list_with_fzf keys "${header[@]}" "${below[@]}" --input-label ' What do you want to do? ' --prompt '> ' --info inline-right --exact --tiebreak index --bind 'ctrl-u:unix-line-discard' \
+    number=$(DOTS_OVER=$OVER list_with_fzf keys "${header[@]}" "${below[@]}" --input-label ' What do you want to do? ' --prompt '> ' --info inline-right --exact --tiebreak index \
         --footer " Type a word or two   ${TURN}Enter$PLAIN $enter" --preview 'bash "$DOTS_LIST" key-preview {1}' < "$WORK/key-rows") || return 0
     [ -n "${1:-}$OVER" ] || return 0
     IFS=$'\x1f' read -r place key what _ does _ _ _ press < <(sed -n "${number%%$'\t'*}{s/\t/\x1f/g; p}" "$WORK/all-keys")

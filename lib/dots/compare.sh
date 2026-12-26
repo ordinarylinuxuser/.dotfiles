@@ -150,8 +150,10 @@ show_kind() {
 # a setting is left out, since it may be an old value.
 show_local() {
     local file title="Kept on this machine on purpose, in ~/.config/dotfiles/local:"
+    local -a looks
     [ -d "$LOCAL" ] || return 0
-    find -L "$LOCAL" -type f -size +0 | sort > "$WORK/local" || echo "Not every file in ~/.config/dotfiles/local can be read."
+    # The looks are data, and there can be many, so they are only counted
+    find -L "$LOCAL" -path "$LOCAL/looks" -prune -o -type f -size +0 -print | sort > "$WORK/local" || echo "Not every file in ~/.config/dotfiles/local can be read."
     while IFS= read -r file; do
         [ -z "$title" ] || echo "$title"
         title=
@@ -161,6 +163,12 @@ show_local() {
                 grep -vE '=|^ *(export|set|setw|alias|bind|local|source) ' | tr -d '\000-\010\013-\037\177'
         fi
     done < "$WORK/local"
+    looks=("$LOCAL"/looks/*)
+    if [ -f "${looks[0]}" ]; then
+        [ -z "$title" ] || echo "$title"
+        title=
+        printf '  looks/\n      %s. To see them: dots theme\n' "$(plural ${#looks[@]} look)"
+    fi
     [ -n "$title" ] || echo
 }
 
