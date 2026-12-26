@@ -28,6 +28,7 @@ remove_setup() {
     empty managed differing add update take leave tidy same settled
     plan_removals
     note_looks
+    list_fetched
     typed_yes "$(count remove) to remove." say_removal say_every_file || { echo "Stopped. Nothing was changed."; return 1; }
     printf '\n%sSaving them, then removing...%s\n\n' "$FAINT" "$PLAIN"
     (umask 077 && mkdir -p "$STATE" "$BACKUPS") || fail "cannot make the folders dots needs, so nothing was changed"
@@ -59,6 +60,7 @@ remove_setup() {
     fi
     cp -- "$WORK/remove-all" "$WORK/remove" || no_room
     forget_choices
+    remove_addons
     rm -rf -- "${RECORD:?}" "${STATE:?}/kept-for-jobs" "${STATE:?}/shell-starts"
     note_end remove setup restore
     rmdir --ignore-fail-on-non-empty -- "$STATE" 2>/dev/null
@@ -95,6 +97,8 @@ say_removal() {
     say_part "$TURN●" kept "kept, because you changed them" names
     say_part "$TURN●" closed "kept, since they cannot be read" names
     say_part "$TURN●" used "kept, since a job here uses them" names
+    say_part "$GOES✗" addons-go "add-ons of the shell and tmux to remove, which are not saved"
+    say_part "$TURN●" addons-kept "add-ons kept, because you changed something in there" names
     say_closed_jobs
     printf '  Your local settings, your saved copies, and the programs stay.\n  The files are saved first, in %s\n\n' "${BACKUPS/#"$HOME"/\~}"
 }

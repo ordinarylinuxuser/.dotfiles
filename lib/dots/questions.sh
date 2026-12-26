@@ -42,6 +42,7 @@ ask_to_go_ahead() {
     total=$(($(count add) + $(count update) + $(count take) + $(count remove) + $(count tidy)))
     case $total in
         0) if [ -s "$WORK/changing-scripts" ] || [ -s "$WORK/going-scripts" ]; then question="Only scripts in the clone change."
+            elif [ -s "$WORK/addons-off" ]; then question="$(plural "$(count addons-off)" add-on) to fetch."
             elif [ -n "$NEWEST" ]; then question="No file here changes, only the setup itself."; else question="Only the choice of pieces changes."; fi ;;
         1) question="1 file to change." ;;
         *) question="$total files to change." ;;
@@ -57,6 +58,7 @@ say_every_file() {
     [ ! -f "$WORK/changing-scripts" ] || say_list "Will change in the clone:" "$WORK/changing-scripts"
     say_list "Will be gone from the clone:" "$WORK/going-scripts"
     say_list "Stays as it is:" "$WORK/leave"
+    say_list "Add-ons to fetch, each at its version:" "$WORK/addons-off"
 }
 
 # What the yes is for. The files that are the owner's now are named, as far as they fit.
@@ -79,6 +81,8 @@ say_check() {
     say_part "$GOES✗" going-scripts "not in the new version, and no job here was found that uses it" names
     say_closed_jobs
     say_part "$TURN●" old-left "old, and left where they are" names
+    [ ! -s "$WORK/addons-off" ] || printf '  %s⇣%s %s to fetch from the web, each at the version of the shared setup\n\n' "$TURN" "$PLAIN" "$(plural "$(count addons-off)" add-on)"
+    ! grep -q '^nvim|.*|\(missing\|other\)$' "$WORK/addons" || printf '    With those of the editor comes what it needs to show colours, which is built here\n\n'
     [ ! -s "$WORK/unanswered" ] || printf '  %s?%s %s of these had no answer\n\n' "$WARN" "$PLAIN" "$(count unanswered)"
     ! pretty || say_list "Old files that stay, since they may still be read:" "$WORK/old-read"
     [ ! -s "$WORK/take" ] && [ ! -s "$WORK/remove" ] && [ ! -s "$WORK/tidy" ] && [ ! -s "$WORK/update" ] || printf '  What is there now is saved first, in %s\n\n' "${BACKUPS/#"$HOME"/\~}"

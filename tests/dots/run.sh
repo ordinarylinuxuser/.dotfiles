@@ -19,10 +19,10 @@ git ls-files -z --cached --others --exclude-standard | while IFS= read -rd '' fi
 done | tar -c --null -T - | tar -x -C "$TMP/new"
 git archive "$OLD" | tar -x -C "$TMP/old" || { echo "FAIL $OLD, the version machines in use are on, is not in this clone"; exit 1; }
 
-# The add-ons of the editor and the shell, when this computer has them
-plugins=()
-[ -d ~/.local/share/nvim/lazy ] && plugins+=(--ro-bind ~/.local/share/nvim /plugins)
-[ -d ~/.oh-my-zsh/custom/plugins/fzf-tab ] && plugins+=(--ro-bind ~/.oh-my-zsh /oh-my-zsh)
+# The add-ons at the versions in the repo, once tests/dots/get-add-ons has fetched them
+plugins=() add_ons=$(git rev-parse --path-format=absolute --git-common-dir)/../.cache/test-add-ons
+if cat home/dot_config/*/addons.lock home/dot_config/nvim/lazy-lock.json | cmp -s - "$add_ons/locks"; then plugins=(--ro-bind "$add_ons" /add-ons)
+else echo "The add-ons for the tests are not here, or of other versions than the repo. To get them: tests/dots/get-add-ons"; fi
 
 run_case() {
     timeout 100 bwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib /lib64 \
@@ -52,7 +52,7 @@ for name in "${cases[@]}"; do
         0) passed=$((passed + 1)) ;;
         77) skipped=$((skipped + 1)); echo "SKIP $name: $(tail -n 1 "$TMP/out/$name")" ;;
         124) failed=$((failed + 1)); echo "FAIL $name: it took too long" ;;
-        *) failed=$((failed + 1)); echo "FAIL $name"; { grep -m 1 '^NOT MET' "$TMP/out/$name"; tail -n ${DOTS_TAIL:-15} "$TMP/out/$name"; } | sed 's/^/     /' ;;
+        *) failed=$((failed + 1)); echo "FAIL $name"; { grep -m 1 '^NOT MET' "$TMP/out/$name"; tail -n "${DOTS_TAIL:-15}" "$TMP/out/$name"; } | sed 's/^/     /' ;;
     esac
 done
 echo "$passed passed, $failed failed, $skipped skipped"

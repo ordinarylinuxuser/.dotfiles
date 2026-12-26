@@ -3,11 +3,9 @@
 # When an old file changes, look at its copy again, then write the new checksum here.
 8bde4f312a0c66d7779dc7a8982f135a8d123ec90129a0d36d2c722f31a9c29d	.zshrc	reads the local settings, finds the files that moved, starts tmux earlier, and has a safe key for the file manager
 fff7ae426512112c996868242d74a72db3a0917b7b55cb9efacbbc30d018987e	.config/tmux/tmux.conf	reads the local settings, and has the keys, clipboard, and sessions of CH-02
-5323b6869de58a5e8a647a498b1d5950cfbf41878648e7984a382cacf746f020	.config/nvim/init.lua	reads the local settings
 2a50a3ada8b0bfda6027c42bd6855202c5d420ab220fd8857add155b0c3de88c	.config/sesh/sesh.toml	reads the local settings, sets up sesh's own picker, and the session of one machine moved there
 3574af2663b508cf85f8533aabd142da16fe246089f5c5cf55269a7fdcfece87	.config/alacritty/alacritty.toml	is now shared.toml, so that the local settings can win
 abeecd10f9dce81f75c74a3c481163c639478ab9cc16487670cc33d916707d2c	.config/MangoHud/MangoHud.conf	keeps its logs in the home folder of whoever uses it
-d726ad05885f5f953c2628dbe5aa75977879a9b419636d6fe502d21550da4200	.config/nvim/lazy-lock.json	pins the versions this config works with
 5662d4a93b5267cd44ef2931e8f6b04b3199ebc6c65604d8ee97972074eb3b0c	.config/easyeffects/db/deepfilternetrc	is left out: the app writes these itself. CH-14 brings the preset alone
 6cd89d5002e0d5c2b4d4306208c250e54515aa0246c50395fa8ecc16c9b67929	.config/easyeffects/db/easyeffectsrc	is left out: the app writes these itself. CH-14 brings the preset alone
 d46bd52f579a6b7782af6845a54fe4d17f5569a82b9a80a6653151b5d187d318	.config/easyeffects/db/equalizerrc	is left out: the app writes these itself. CH-14 brings the preset alone
@@ -44,3 +42,33 @@ b93a970e87ec7daced5c3e7af7829af4c7a8ff0f8d571ab2431ba019c0c6522e	.config/superfi
 d0ee1b387db2edea52a01ac047c4bc2a9c213d03bbcf9e8e005f600c030ed66f	.config/superfile/theme/rose-pine.toml	has the field that superfile 1.6 adds to each theme by itself
 d429c4e502a372d184eb6e6d879ac5e4e46443fcb0d5832ad7d8f27df37bbf42	.config/superfile/theme/sugarplum.toml	has the field that superfile 1.6 adds to each theme by itself
 bd5f976572ed310bc671eee48c9845f9dbf6647c8921291e7f5281ae62cf03fc	.config/superfile/theme/tokyonight.toml	has the field that superfile 1.6 adds to each theme by itself
+254e19666b5c94f6a428348db11101ad16a6135be7b7ae3eb542aa9f932f37fb	.config/nvim/README.md	is replaced, since the editor starts over (D-DOT-044)
+5323b6869de58a5e8a647a498b1d5950cfbf41878648e7984a382cacf746f020	.config/nvim/init.lua	is replaced, since the editor starts over (D-DOT-044)
+d726ad05885f5f953c2628dbe5aa75977879a9b419636d6fe502d21550da4200	.config/nvim/lazy-lock.json	is replaced, since the editor starts over (D-DOT-044)
+974804249184b803b9a1a4f71d48caeaff4ddac16ab48524bfe030b65abf6b5a	.config/nvim/lua/core/init.lua	is replaced, since the editor starts over (D-DOT-044)
+6f9319df04e957307eab218e27625e58d75bf44a6ca1e109f96c046bb5aa3ed0	.config/nvim/lua/core/keymaps.lua	is replaced, since the editor starts over (D-DOT-044)
+83c77c00736cdc7f0b4078fd117e3b2fd07dc3c9050f5d0db4141a34e606b1fd	.config/nvim/lua/core/options.lua	is replaced, since the editor starts over (D-DOT-044)
+010a45dd11c6382144369fa48dc3c42751bf8b07fce5962210be3eefbf8d3325	.config/nvim/lua/lazyloader/init.lua	is replaced, since the editor starts over (D-DOT-044)
+da8d14491752842cdfcc976498249feaabcbba7bff1d606c2142abc596abd358	.config/nvim/lua/plugins/catppuccin.lua	is replaced, since the editor starts over (D-DOT-044)
+b37e4554ec3fd36d9ab1d009395b348aa28ca168accd703d94da9a0c81423a08	.config/nvim/lua/plugins/fzf_lua.lua	is replaced, since the editor starts over (D-DOT-044)
+0a44fee817107ce86a44948642095b613bd47284c41c07b1dd6155ccad11073f	.config/nvim/lua/plugins/glow.lua	is replaced, since the editor starts over (D-DOT-044)
+3a8363696f2d3fbcabc68a91bc4bd8a0626b602bb288bc21dc69a98cecd66111	.config/nvim/lua/plugins/indent-blankline.lua	is replaced, since the editor starts over (D-DOT-044)
+ca381bbd85ff1ba6bb2505f2740c23e640749ca778ba96cda174f23b8e537857	.config/nvim/lua/plugins/init.lua	is replaced, since the editor starts over (D-DOT-044)
+9b44d5b5cb70396e3007dc445e5371867002742ee515ada5324ec8e5a65633e4	.config/nvim/lua/plugins/lazygit.lua	is replaced, since the editor starts over (D-DOT-044)
+1388bd5e2ca90a4ddfbf3a1ae8a8cf711ba6f236c8414b20d364d4d522e64145	.config/nvim/lua/plugins/leap.lua	is replaced, since the editor starts over (D-DOT-044)
+53168b384ee36df50c352f92ade54f16187d7f320d17f8b988870ee218b02184	.config/nvim/lua/plugins/lsp.lua	is replaced, since the editor starts over (D-DOT-044)
+d52759b4fe022b0ac69f89095c36375255cfd068bc564b04ff48bce58e81d9e9	.config/nvim/lua/plugins/lualine.lua	is replaced, since the editor starts over (D-DOT-044)
+67fd6de947238a38a92d3ed14e4d0bc2570b26afebcad867dfa964daa3690291	.config/nvim/lua/plugins/markdown-toc.lua	is replaced, since the editor starts over (D-DOT-044)
+d9d0d3a55f8c17cdb5cb0a06cd6487527ef3d8aea10b1691e05f7fc6a7c2006e	.config/nvim/lua/plugins/mini-icons.lua	is replaced, since the editor starts over (D-DOT-044)
+54318b9616bd4e0366e60126a2bcb9aebde6321ead2157e6820e24c70c2e0a93	.config/nvim/lua/plugins/noice.lua	is replaced, since the editor starts over (D-DOT-044)
+cef6d0badd946c2351bbc62c595e822dca37509a8d7328f93cbd159183a374bd	.config/nvim/lua/plugins/nvim-bufferline.lua	is replaced, since the editor starts over (D-DOT-044)
+be40881c94c5db35dc7d8fbdcc09be59634e2241735f3d38668fc369f62a69be	.config/nvim/lua/plugins/nvim-colorizer.lua	is replaced, since the editor starts over (D-DOT-044)
+aa18f3dacc2f423dd7f659fecef37fe711d1853b29fab61b28e6f5477494c092	.config/nvim/lua/plugins/nvim-tree.lua	is replaced, since the editor starts over (D-DOT-044)
+a52754c3c044a7865d855778bd68c58f9287fccc7e4bad418e0949562c822def	.config/nvim/lua/plugins/nvim-treesitter-text-objects.lua	is replaced, since the editor starts over (D-DOT-044)
+88ac9986f676ca289461bdd56617dcc76acbe47adbf264ae4ac7d9ec64c7d5a7	.config/nvim/lua/plugins/nvim-treesitter.lua	is replaced, since the editor starts over (D-DOT-044)
+2a8fa000b2b3a16df36c34422bc023e0cba0e6316d0f88fdc221e22d4215ba63	.config/nvim/lua/plugins/nvim-web-devicons.lua	is replaced, since the editor starts over (D-DOT-044)
+31193b05a809493beaf2b672cfbfe008542795399bd4f383c101ddff370606ef	.config/nvim/lua/plugins/render-markdown.lua	is replaced, since the editor starts over (D-DOT-044)
+91ccc539d931511ff7cc189e0a8a12497b511a173531f003b53270695ee49f32	.config/nvim/lua/plugins/suda-vim.lua	is replaced, since the editor starts over (D-DOT-044)
+d1022f5d3a5c10211289ee689b0cd39c46f1cb514c003d2b5116a6fe69880400	.config/nvim/lua/plugins/transparent.lua	is replaced, since the editor starts over (D-DOT-044)
+ff4c6a5bf6c30f98106142a541e2952b9a581d1d2b591ab3874f760d339aa14b	.config/nvim/lua/plugins/vim-commentary.lua	is replaced, since the editor starts over (D-DOT-044)
+ad97b0d530e347f561590ad4574e13694d4006f8d5f75e634026d84e2bb8d3d2	.config/nvim/lua/plugins/which-key.lua	is replaced, since the editor starts over (D-DOT-044)

@@ -6,7 +6,7 @@ case_set_up_a_server() {
     says "$out" 'This looks like a server without a screen'; says "$out" '(suits it)'; says_not "$out" terminal; says_not "$out" kde-password; says_not "$out" gaming
     says "$out" 'Could not reach the shared setup'; [ ! -e ~/.config ] || die "something changed before the yes: $(find ~ -newer /tmp/fake -not -path '*/.dotfiles/*')"
     press w '' Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'
-    grep -q theme ~/.config/nvim/lua/plugins/catppuccin.lua && [ -f ~/.zshrc ] && [ -x ~/.config/tmux/end-idle-sessions.sh ] && [ -f "$LOCAL/sesh.toml" ] || die "not everything arrived"
+    grep -q catppuccin ~/.config/nvim/lua/plugins/look.lua && [ -f ~/.zshrc ] && [ -x ~/.config/tmux/end-idle-sessions.sh ] && [ -f "$LOCAL/sesh.toml" ] || die "not everything arrived"
     [ ! -e ~/.config/alacritty ] && [ ! -e ~/.config/environment.d/ssh_askpass.conf ] || die "a desktop piece arrived"
     # The first run's record is what later tells an update from a change made here
     echo '# newer' >> $WORK/home/dot_zshrc; mv /tmp/away $UP; commit two; git -C "$DOTFILES" pull -q; says "$(dots status)" $'Waiting from an update:\n  .zshrc'; quietly >/dev/null || die "the update did not arrive by itself"

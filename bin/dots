@@ -31,6 +31,7 @@ clean_up() {
     # When it is stopped halfway
     local check
     for check in "${CHECKS[@]}"; do pkill -TERM -P "$check"; done 2>/dev/null
+    ! declare -F stop_fetches >/dev/null || stop_fetches
     # A saved folder can hold one that is write-protected, and nothing of it may stay behind
     rm -rf -- "${WORK:?}" 2>/dev/null || { chmod -R u+rwX -- "$WORK"; rm -rf -- "${WORK:?}"; }
 }
@@ -71,6 +72,9 @@ Usage: dots [command]
                 machine that is in no piece, by name
   add <path>    Make a piece of config that is on this machine: say what it is, see all of it,
                 and it goes the way of dots share
+  addons        The add-ons of the shell, tmux, and the editor: which have a newer version, and
+                which nobody looks after. Raises those you tick, on this machine. To go back to
+                the shared versions: dots addons --back
   check         Whether this machine is in order, each problem with its next step. It fails when
                 something is broken, so that a script can ask
   status        What differs on this machine, and whether it is behind
@@ -122,6 +126,10 @@ source "$REPO/lib/dots/send.sh" || cannot_start
 source "$REPO/lib/dots/add.sh" || cannot_start
 # shellcheck source=lib/dots/catalogue.sh
 source "$REPO/lib/dots/catalogue.sh" || cannot_start
+# shellcheck source=lib/dots/addons.sh
+source "$REPO/lib/dots/addons.sh" || cannot_start
+# shellcheck source=lib/dots/raise.sh
+source "$REPO/lib/dots/raise.sh" || cannot_start
 # shellcheck source=lib/dots/check.sh
 source "$REPO/lib/dots/check.sh" || cannot_start
 # shellcheck source=lib/dots/change.sh
@@ -159,6 +167,7 @@ case ${1:-menu} in
     share) shift; share "$@" ;;
     list) shift; catalogue "$@" ;;
     add) shift; add_piece "$@" ;;
+    addons) shift; addons "$@" ;;
     check) [ $# = 1 ] || { usage >&2; fail "dots check takes no more words"; }; check && say_checked ;;
     status) status ;;
     diff) shift; diffs "$@" ;;

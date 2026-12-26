@@ -21,6 +21,7 @@
 #              folder with no network, for dots check. One that is fine ends with 0 and says
 #              nothing. With 77, add-ons are not here yet: its last two lines say how to
 #              get them, in words and as a command
+# addons       the file in the home folder that has the version of each of its add-ons
 # local        the files in ~/.config/dotfiles/local that it reads
 # advised      what the audit suggests for it: keep, improve, redo, replace, or drop
 # chosen       the same words, as the owner decided. Unless it is keep, these four say more:
@@ -54,9 +55,8 @@ chosen = "keep"
 [piece.shell-addons]
 about = "oh-my-zsh: prompt and suggestions"
 suits = ["desktop", "laptop", "vm", "server"]
-files = [".config/zsh/pieces/addons.zsh"]
-programs = { "~/.oh-my-zsh/oh-my-zsh.sh" = "oh-my-zsh (https://ohmyz.sh)" }
-better_with = { "~/.oh-my-zsh/custom/plugins/fzf-tab" = "fzf-tab (https://github.com/Aloxaf/fzf-tab)", "~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting" = "zsh-syntax-highlighting (https://github.com/zsh-users/zsh-syntax-highlighting)", "~/.oh-my-zsh/custom/plugins/zsh-autosuggestions" = "zsh-autosuggestions (https://github.com/zsh-users/zsh-autosuggestions)" }
+files = [".config/zsh/pieces/addons.zsh", ".config/zsh/addons.lock"]
+addons = ".config/zsh/addons.lock"
 needs_piece = "shell"
 was_in = "shell"
 restart = "Open a new terminal window"
@@ -107,17 +107,14 @@ chosen = "keep"
 about = "tmux and the session list"
 suits = ["desktop", "laptop", "vm", "server"]
 files = [".config/tmux", ".config/sesh", ".config/dotfiles/local/sesh.toml", ".config/zsh/pieces/tmux.zsh"]
-try = '''said=$(tmux -L dots-check -f /dev/null new-session -d \; source-file ~/.config/tmux/tmux.conf 2>&1 | grep -v 'plugins/tpm/tpm'); [ -z "$said" ] || { echo "$said"; exit 1; }; sesh list -c > /dev/null || exit 1; [ -x ~/.tmux/plugins/tpm/tpm ] || { echo "Get tpm, and then press the prefix key and Shift-I in tmux"; echo "git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm"; exit 77; }'''
+try = '''said=$(tmux -L dots-check -f /dev/null new-session -d \; source-file ~/.config/tmux/tmux.conf 2>&1); [ -z "$said" ] || { echo "$said"; exit 1; }; sesh list -c > /dev/null || exit 1'''
 local = ["tmux.conf", "sesh.toml"]
+addons = ".config/tmux/addons.lock"
 programs = { tmux = "tmux >= 3.2", sesh = "sesh-bin (AUR)" }
 restart = "In a tmux that runs already: tmux source-file ~/.config/tmux/tmux.conf"
 restart_off = "A tmux that runs already keeps the old settings until it ends"
 advised = "improve"
-chosen = "improve"
-change = "The add-on that reloads by itself goes"
-gain = "One add-on fewer, which did nothing here"
-cost = "None"
-keys = "None. The prefix and R still reloads"
+chosen = "keep"
 
 [piece.terminal]
 about = "The Alacritty terminal"
@@ -151,20 +148,60 @@ cost = "The colours change a little"
 keys = "None"
 
 [piece.editor]
-about = "Neovim and its add-ons"
+about = "Neovim, on LazyVim"
 suits = ["desktop", "laptop", "vm", "server"]
-files = [".config/nvim", ".config/environment.d/10-editor.conf"]
-try = '''[ -d ~/.local/share/nvim/lazy/lazy.nvim ] && said=$(nvim --headless +qa 2>&1) && [[ $said != *"is not installed"* ]] || { echo "Start it once, and it gets them"; echo nvim; exit 77; }; [ -z "$said" ] || { echo "$said"; exit 1; }'''
-local = ["nvim.lua"]
-programs = { nvim = "neovim >= 0.10", rg = "ripgrep", cc = "gcc", tree-sitter = "tree-sitter-cli" }
-better_with = { lazygit = "lazygit" }
+files = [".config/nvim/init.lua", ".config/nvim/lazy-lock.json", ".config/nvim/lua/config", ".config/nvim/lua/plugins", ".config/environment.d/10-editor.conf"]
+try = '''for name in $(sed -nE 's/^ *"([^"]+)": *\{.*/\1/p' ~/.config/nvim/lazy-lock.json); do [ -d ~/.local/share/nvim/lazy/"$name" ] || { echo "dots fetches them"; echo "dots apply"; exit 77; }; done; said=$(nvim --headless +qa 2>&1) && [ -z "$said" ] || { echo "${said:-nvim ends with an error}"; exit 1; }'''
+local = ["nvim.lua", "nvim-early.lua"]
+addons = ".config/nvim/lazy-lock.json"
+programs = { nvim = "neovim >= 0.12", rg = "ripgrep", fd = "fd" }
+better_with = { lazygit = "lazygit", cc = "gcc", tree-sitter = "tree-sitter-cli" }
 restart = "Start Neovim again"
 advised = "improve"
-chosen = "redo"
-change = "It starts over, on a base that others look after"
-gain = "What is broken now works, with less to look after"
-cost = "Learning what is new"
-keys = "Some. Yours are kept where they can be, and you see the list first"
+chosen = "keep"
+
+[piece.csharp]
+about = "Help with C# in the editor"
+suits = ["desktop", "laptop", "vm"]
+found = "dotnet"
+files = [".config/nvim/lua/languages/csharp.lua"]
+programs = { dotnet = "dotnet-sdk", "roslyn-language-server,~/.dotnet/tools/roslyn-language-server" = "roslyn-language-server (dotnet tool install -g roslyn-language-server --prerelease)" }
+needs_piece = "editor"
+restart = "Start Neovim again"
+advised = "keep"
+chosen = "keep"
+
+[piece.rust]
+about = "Help with Rust in the editor"
+suits = ["desktop", "laptop", "vm"]
+found = "cargo"
+files = [".config/nvim/lua/languages/rust.lua"]
+programs = { rust-analyzer = "rust-analyzer" }
+needs_piece = "editor"
+restart = "Start Neovim again. It starts only when you turn it on there: Space c l"
+advised = "keep"
+chosen = "keep"
+
+[piece.typescript]
+about = "Help with TypeScript in the editor"
+suits = ["desktop", "laptop", "vm"]
+found = "node,/usr/share/nvm/init-nvm.sh,$NVM_DIR/nvm.sh,~/.config/nvm/nvm.sh,~/.nvm/nvm.sh"
+files = [".config/nvim/lua/languages/typescript.lua"]
+programs = { typescript-language-server = "typescript-language-server" }
+needs_piece = "editor"
+restart = "Start Neovim again"
+advised = "keep"
+chosen = "keep"
+
+[piece.config-help]
+about = "Help with shell, YAML, and JSON"
+suits = ["desktop", "laptop", "vm"]
+files = [".config/nvim/lua/languages/shell.lua", ".config/nvim/lua/languages/yaml.lua", ".config/nvim/lua/languages/json.lua"]
+programs = { bash-language-server = "bash-language-server", yaml-language-server = "yaml-language-server", "vscode-json-language-server,vscode-json-languageserver" = "vscode-json-languageserver" }
+needs_piece = "editor"
+restart = "Start Neovim again"
+advised = "keep"
+chosen = "keep"
 
 [piece.files]
 about = "The superfile file manager"

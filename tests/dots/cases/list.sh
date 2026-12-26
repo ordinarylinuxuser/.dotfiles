@@ -23,7 +23,7 @@ case_the_list_after_an_update() {
     new_machine server; choose '"info", "files"'; quietly >/dev/null; echo '// newer' >> $WORK/home/dot_config/fastfetch/config.jsonc; commit newer; git -C "$DOTFILES" pull -q; choose '"info"'; in_list 130 34 apply; until_shows w '~ update .config/fastfetch/config.jsonc '; until_shows w '+1 -0'; until_shows w '✗ gone   .config/superfile/ '; until_shows w '24 files'; says "$(screen w)" 'Nothing to decide'
     go_to '.config/fastfetch'; until_shows w '+ // newer'; press w Enter; answer w 'Go ahead?' y; until_shows w 'ended with 0'; grep -q newer ~/.config/fastfetch/config.jsonc && [ ! -e ~/.config/superfile ] || die "not updated"
 }
-case_no_piece_is_ticked() { new_machine server; in_list 80 24; until_shows w '✓ info'; key a '12 on'; press w a; sleep 0.6; press w Enter; until_shows w 'ended with'; says "$(said w)" 'no piece was chosen'; [ ! -e ~/.config/dotfiles/chezmoi.toml ] || die "a choice was saved"; }
+case_no_piece_is_ticked() { new_machine server; in_list 80 40; until_shows w '✓ info'; key a '16 on'; press w a; sleep 0.6; press w Enter; until_shows w 'ended with'; says "$(said w)" 'no piece was chosen'; [ ! -e ~/.config/dotfiles/chezmoi.toml ] || die "a choice was saved"; }
 case_answers_are_for_what_is_shown() { # ERR-025: a and m with a filter on, and the way out of a search
     new_machine server; write ~/.zshrc mine; write ~/.bash_profile mine; mkdir -p ~/.config/tmux; echo mine > ~/.config/tmux/tmux.conf; choose '"shell", "sessions"'; in_list 130 34 apply; until_shows w '3 to decide'
     press w /; until_shows w 'Type a name'; types w tmux; until_shows w '>  ? decide .config/tmux/tmux.conf'; until_true '[[ $(screen w) != *".zshrc "* ]]'; press w Enter; until_shows w 'Only tmux shown'; key a '1 shared'; until_shows w '2 to decide'
@@ -53,8 +53,8 @@ case_an_edit_while_the_list_is_open() {
     old_files; write ~/.zshrc mine; in_list 130 34 apply; until_shows w '3 to decide'; key a 'all decided'; echo more >> ~/.zshrc; press w Enter; until_shows w 'ended with 1'; says "$(said w)" '.zshrc changed in the meantime'; [ "$(cat ~/.zshrc)" = $'mine\nmore' ] && [ -f ~/.aliases.zsh ] || die "it went on"
 }
 case_only_the_choice_changes() {
-    new_machine server; choose '"info", "files"'; quietly >/dev/null; choose '"files", "info"'; in_list 100 24; until_shows w '✓ info'; press w Enter; until_shows w 'ended with 0'; says "$(said w)" 'Nothing had to change'; says "$(cat ~/.config/dotfiles/chezmoi.toml)" 'pieces = ["files", "info"]'
-    choose '"info"'; again; in_list 100 24; until_shows w '✓ info'; go_to 'files '; key Space '✓ files'; press w Enter; answer w 'Only the choice of pieces changes. Go ahead?' y; says "$(said w)" 'Pieces on  files'; until_shows w 'ended with 0'; says "$(grep '^pieces' ~/.config/dotfiles/chezmoi.toml)" '"files"'
+    new_machine server; choose '"info", "files"'; quietly >/dev/null; choose '"files", "info"'; in_list 100 40; until_shows w '✓ info'; press w Enter; until_shows w 'ended with 0'; says "$(said w)" 'Nothing had to change'; says "$(cat ~/.config/dotfiles/chezmoi.toml)" 'pieces = ["files", "info"]'
+    choose '"info"'; again; in_list 100 40; until_shows w '✓ info'; go_to 'files '; key Space '✓ files'; press w Enter; answer w 'Only the choice of pieces changes. Go ahead?' y; says "$(said w)" 'Pieces on  files'; until_shows w 'ended with 0'; says "$(grep '^pieces' ~/.config/dotfiles/chezmoi.toml)" '"files"'
 }
 case_names_cannot_draw() { # in the summary, just before the yes
     old_files; mkdir ~/.zsh; echo 'source ~/.aliases.zsh' > ~/.zsh/$'evil\e]0;PWNED\a\e[2J.zsh'; in_list 100 24 apply; until_shows w '● stays'; press w Enter; until_shows w 'Go ahead?'; says "$(screen w)" 'named in ~/.zsh/evil?]0;PWNED??[2J.zsh'; says_not "$(driver display -p -t w '#{pane_title}')" PWNED; answer w 'Go ahead?' l; until_true '[[ $(said w) == *"Will be added:"* ]]'; says_not "$(said w)" '[1m'

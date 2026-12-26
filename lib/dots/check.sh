@@ -22,7 +22,6 @@ some() { # a list, a step for them all: up to five, and how many more
     [ $number -le 5 ] || detail "and $((number - 5)) more"
     [ -z "${2:-}" ] || detail '' "$2"
 }
-plural() { if [ "$1" = 1 ]; then echo "$1 $2"; else echo "$1 ${3:-$2s}"; fi; }
 
 check() {
     local dots chosen
@@ -47,6 +46,7 @@ check() {
         # On the old layout, nothing of this would lead anywhere yet
         if check_files; then
             check_programs
+            check_addons
             check_configs
         fi
     fi
@@ -181,6 +181,23 @@ check_programs() {
     [ ! -s "$WORK/private-missing" ] || { trouble warning Private "values that are still needed"; some private-missing; }
 }
 
+check_addons() { # each kind of trouble is told, not only the first
+    read_addons "${PIECES_ON[@]}"
+    if [ -s "$WORK/addons-off" ]; then
+        trouble warning Add-ons "$(plural "$(count addons-off)" 'is' 'are') not here at the version of the setup"
+        some addons-off "$dots apply"
+    fi
+    if [ -s "$WORK/addons-bad" ]; then
+        trouble warning Add-ons "$(plural "$(count addons-bad)" line) in a lock file that name no add-on, so they were left out"
+        some addons-bad "$dots restore"
+    fi
+    if [ -s "$WORK/addons-yours" ]; then
+        trouble warning Add-ons "$(plural "$(count addons-yours)" 'stays' 'stay') at another version, since you changed something in there"
+        some addons-yours "delete the folder, and then: $dots apply"
+    fi
+    [ -s "$WORK/addons-off" ] || [ -s "$WORK/addons-bad" ] || [ -s "$WORK/addons-yours" ] || [ ! -s "$WORK/addons" ] || fine Add-ons "each has the version of the setup"
+}
+
 # Runs a command in a throwaway copy of the home folder: what it writes goes to memory and is gone
 # after it, and all else can only be read. It has no network, its own processes, which end with
 # it, and a /tmp and a /run of its own, so that it reaches no service of the live session.
@@ -204,7 +221,7 @@ in_a_copy() { # how many seconds it may take, then the command
         # another place. What has no copy can only be read.
         whole=yes
         cover "$HOME" || whole=no
-        for folder in .config .local .local/share .local/state .cache .oh-my-zsh .tmux .nvm; do
+        for folder in .config .local .local/share .local/state .cache .nvm; do
             real=$(readlink -f "$HOME/$folder") && [ -d "$real" ] || continue
             [ $whole = yes ] && [[ $real/ == "$HOME"/* ]] || cover "$real"
         done
@@ -269,7 +286,6 @@ try_shell() {
     local code=0
     # shellcheck disable=SC2016 # for the shell inside
     in_a_copy 40 bash -c '
-        [ ! -d ~/.oh-my-zsh ] || { mkdir -p ~/.oh-my-zsh/cache; echo "LAST_EPOCH=$((EPOCHSECONDS / 86400))" > ~/.oh-my-zsh/cache/.zsh-update; } 2>/dev/null
         export TMUX=none
         failed=0
         for number in 1 2 3 4 5; do

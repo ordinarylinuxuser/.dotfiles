@@ -33,6 +33,11 @@ bindkey -e
 # The add-ons start completion themselves
 if [[ -n $ZSH && -r $ZSH/oh-my-zsh.sh ]]; then
   source $ZSH/oh-my-zsh.sh
+  for piece in $after_addons; do
+    for piece in $dots_addons/$piece ~/.oh-my-zsh/custom/plugins/$piece; do
+      [[ -r $piece/${piece:t}.plugin.zsh ]] && source $piece/${piece:t}.plugin.zsh && break
+    done
+  done
 else
   # -i leaves out folders that others can write to, and does not stop to ask
   autoload -Uz compinit && compinit -i

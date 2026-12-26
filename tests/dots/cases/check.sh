@@ -2,7 +2,7 @@
 # shellcheck shell=bash
 
 healthy() { # a machine that is set up, with the pieces named, and what they need
-    local on='"shell", "sessions", "info", "node"'; new_machine server; shell_add_ons; choose "${1:-$on}"; most_programs spf az; export PATH=/tmp/fake:/most; quietly >/dev/null 2>&1 || die "not set up"; write ~/.nvm/nvm.sh 'nvm() { :; }'; write ~/.tmux/plugins/tpm/tpm '#!/bin/sh'; chmod +x ~/.tmux/plugins/tpm/tpm
+    local on='"shell", "sessions", "info", "node"'; new_machine server; shell_add_ons; choose "${1:-$on}"; most_programs spf az; export PATH=/tmp/fake:/most; quietly >/dev/null 2>&1 || die "not set up"; write ~/.nvm/nvm.sh 'nvm() { :; }'
 }
 case_check_a_healthy_machine() { # one line each, a pass, and nothing is changed
     healthy; before=$(picture | grep -v FETCH_HEAD); out=$(dots check) || die "it fails: $out"; [ "$before" = "$(picture | grep -v FETCH_HEAD)" ] || die "it changed something: $(diff <(echo "$before") <(picture | grep -v FETCH_HEAD))"
@@ -29,7 +29,7 @@ case_check_at_the_end_of_a_run() { # one line when all is well, and what is wron
     healthy '"info", "shell"'; rm ~/.zshrc; export LIST_ENV='DOTS_PLAIN=yes DOTS_CHECK=yes PATH=/most'; open_dots w 150 50 apply; answer w 'q stop' t; answer w 'Go ahead?' y; until_shows w 'ended with 0'; says "$(said w)" 'Checked: all is well'; again; write "$LOCAL/zsh.zsh" 'fi ('; open_dots w 150 50 apply; until_shows w 'ended with 0'; says "$(said w)" 'shell does not start'; says_not "$(said w)" '✓ Jobs'; rm "$LOCAL/zsh.zsh"; mv $UP $UP.off; again; open_dots w 150 50 apply; until_shows w 'ended with 0'; says "$(said w)" 'could not be checked'; says_not "$(said w)" 'git cannot read'
 }
 case_check_add_ons_that_are_not_there() { # a warning with the way to get them, and a broken config is still seen
-    healthy; rm -r ~/.tmux; out=$(dots check) || die "it fails: $out"; says "$out" 'sessions has not all its add-ons yet'; [[ $out == *'→ git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm'$'\n'* ]] || die "not a command: $out"; echo 'sett x' >> ~/.config/tmux/tmux.conf; out=$(dots check) && die "it passes"; says "$out" 'a command that is not there'
+    healthy; export DOTS_ADDONS=yes; out=$(dots check) || die "it fails: $out"; says "$out" 'are not here at the version'; says "$out" 'tmux-yank, for sessions'; says_not "$out" oh-my-zsh; says "$out" 'dots apply'; echo 'sett x' >> ~/.config/tmux/tmux.conf; out=$(dots check) && die "it passes"; says "$out" 'a command that is not there'
 }
 # A job in each usual form: those that are fine, and those that are not
 case_check_jobs() {

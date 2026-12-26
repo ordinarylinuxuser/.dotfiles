@@ -1,0 +1,17 @@
+#!/bin/bash
+# Fetches the add-ons at the versions in the repo into .cache/test-add-ons, for the cases that start
+# a real shell, tmux, or editor. It is the only part of the tests that uses the network, and runs
+# by hand, after a version was raised.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+command -v bwrap >/dev/null || { echo "bwrap is missing; docs/workflow/tools.md says how to install it"; exit 1; }
+into=$(git rev-parse --path-format=absolute --git-common-dir)/../.cache/test-add-ons; into=$(readlink -m "$into"); mkdir -p "$into"
+bwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib /lib64 --ro-bind /etc /etc --proc /proc --dev /dev --tmpfs /tmp --tmpfs /home --dir /home/t --bind "$into" /home/t/.local/share --ro-bind "$PWD" /repo \
+    --unshare-pid --unshare-ipc --die-with-parent --clearenv --setenv HOME /home/t --setenv PATH /usr/bin --setenv LANG C.UTF-8 --setenv TERM xterm-256color bash -euo pipefail -c '
+    cp -r /repo /tmp/clone; rm -f /tmp/clone/.git; cd /tmp/clone && git init -q . && git add -A home bin lib .chezmoiroot && git -c user.name=x -c user.email=x@example.com commit -qm x && git branch -qM master && git remote add origin /tmp/clone
+    mkdir -p ~/.config/dotfiles; printf "[data]\npieces = [\"shell\", \"shell-addons\", \"search\", \"sessions\", \"editor\", \"csharp\", \"rust\", \"typescript\", \"config-help\"]\n" > ~/.config/dotfiles/chezmoi.toml
+    /tmp/clone/bin/dots apply --unattended > /tmp/said 2>&1 || { cat /tmp/said; exit 1; }
+    grep -i "fetch" /tmp/said || true; rm -rf ~/.local/share/dotfiles/backups; du -sh ~/.local/share | cut -f1
+    said=$(/tmp/clone/bin/dots status); if grep -A 50 "^Add-ons" <<< "$said"; then exit 1; fi'
+# What they are the versions of, which run.sh compares
+cat home/dot_config/*/addons.lock home/dot_config/nvim/lazy-lock.json > "$into/locks"

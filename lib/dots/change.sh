@@ -463,7 +463,7 @@ keep_git_settings() {
 # that fails for another reason leads to the question and never past it.
 nothing_to_write() { [ ! -s "$WORK/add" ] && [ ! -s "$WORK/update" ] && [ ! -s "$WORK/remove" ] && [ ! -s "$WORK/take" ] && [ ! -s "$WORK/tidy" ]; }
 nothing_to_do() {
-    nothing_to_write && [ -s "$1" ] && [ -z "$NEWEST" ] && [ -z "$TURNED_ON" ] && [ -z "$TURNED_OFF" ]
+    nothing_to_write && [ ! -s "$WORK/addons-off" ] && [ -s "$1" ] && [ -z "$NEWEST" ] && [ -z "$TURNED_ON" ] && [ -z "$TURNED_OFF" ]
 }
 
 # All six steps, for the pieces named. ready_to_change has done the first two.
@@ -496,6 +496,7 @@ put_in_place() {
         ask_about_each && offer_to_tidy || { echo "Stopped. Nothing was changed."; return 1; }
     fi
     note_looks
+    read_addons "$@"
     ! nothing_to_do "$saved_config" || nothing=yes
     if [ "$UNATTENDED" = no ] && [ $nothing = no ]; then
         ask_to_go_ahead || { echo "Stopped. Nothing was changed."; return 1; }
@@ -550,6 +551,7 @@ put_in_place() {
     show_restarts
     # Last, since Ctrl-C at its question ends the run. First things first when a step failed.
     if [ $failed = 0 ]; then note_end setup remove; else DOTS_INSTALL=no; fi
+    [ $failed != 0 ] || fetch_addons "$@"
     guard_the_clone || true
     if not_guarded; then printf 'Private details would not be stopped here: %s.\n  %s\n\n' "$REASON" "$STEP"; fi
     # The files are new, so what failed before is no reason for a plain shell

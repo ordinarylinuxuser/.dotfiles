@@ -11,6 +11,8 @@ tree_trouble() { # on, the piece it stands under, and what it lacks
     trouble=
     [ "$1" = yes ] || return 0
     if [ -n "$2" ] && [ "${is_on[$2]}" != yes ]; then trouble="needs $2"; else trouble=$3; fi
+    # Many of them do not fit beside a piece, and what it lacks is named where there is room
+    [[ $trouble != *,*,* ]] || { trouble=${trouble//[!,]/}; trouble="lacks $((${#trouble} + 1)) programs"; }
 }
 
 # Each piece as a row. For fzf the name comes first, and for the plain menu its number.

@@ -30,3 +30,6 @@ case_sharing_is_quick() { # 500 files that differ, one of them in 200 places
 case_the_catalogue_is_quick() { # with 1000 names in ~/.config
     new_machine server; choose '"info"'; quietly >/dev/null 2>&1; mkdir -p ~/.config; for n in $(seq 1000); do : > ~/.config/app$n; done; start=$(date +%s%N); dots list > /tmp/out; took=$((($(date +%s%N) - start) / 1000000)); echo "the catalogue took $took ms"; grep -q '100[0-9] more' /tmp/out || die "$(tail -n 5 /tmp/out)"; [ $took -lt 2000 ] || die "the catalogue took $took ms"
 }
+case_status_is_quick_with_the_add_ons() { # PERF-039: all of them, each looked at
+    set_up; real_add_ons nvim; real_add_ons zsh; real_add_ons tmux; export DOTS_ADDONS=yes; choose '"shell", "shell-addons", "sessions", "editor"'; seq -f 'package-%.0f 1.0-1' 2000 > /tmp/packages; echo 'tmux 3.8-1' >> /tmp/packages; fake pacman 'cat /tmp/packages'; quick "every add-on is here"; grep -q Add-ons /tmp/out && die "$(cat /tmp/out)"; return 0
+}
