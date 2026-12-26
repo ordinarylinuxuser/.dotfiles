@@ -252,10 +252,11 @@ restore() {
     local -a names=()
     STEPS=('Saved files' Check)
     if [ "${1:-}" = --from ]; then
-        [ -n "${2:-}" ] || fail "--from needs the name of a copy"
+        [ -n "${2:-}" ] || misused "--from needs the name of a copy"
         from=$(basename "$2" .tar)
         shift 2
     fi
+    [[ ${1:-} != -* ]] || misused "dots restore does not take: $1"
     ! can_ask || lock_home
     ! can_ask || settle_stopped_restore
     for name in "$@"; do

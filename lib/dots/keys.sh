@@ -350,8 +350,8 @@ keys_of_commands() {
         [ -z "$name" ] || printf 'command\tgit %s\tRuns %s\tyes\t%s\n' "$name" "${aliases[$name]}" "${aliases[$name]}"
     done < <(printf '%s\n' "${!aliases[@]}" | sort)
     # What dots says of itself
-    awk '/^  [a-z]/ { if (name) print out(); name = $1; rest = substr($0, 17) ; next } /^                / { rest = rest " " substr($0, 17); next } /^[^ ]/ { if (name) print out(); name = "" }
-        function out() { sub(/[.:] .*/, "", rest); return "command\tdots " name "\t" rest "\tyes\tdots " name }' < <(usage)
+    awk -F '|' '$1 == "command" && $2 != "" { name = "dots " $2; print "command\t" name "\t" $5 "\tyes\t" name ($3 == "" ? "" : " " $3) }
+        $1 == "option" { print "command\t" name " " $2 "\t" $5 "\tyes\t" name " " $2 ($3 == "" ? "" : " " $3) }' "${KEY_WORDS%/*}/commands"
 }
 # The key that all those of tmux begin with, as the files say it, for dots check, which starts none
 prefix_in_files() {

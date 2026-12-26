@@ -113,8 +113,8 @@ share() {
     local answer code=0
     STEPS=(Changes Check) MERGES=unknown
     case ${1:-} in
-        --send) [ $# = 2 ] || { usage >&2; exit 1; } ;;
-        -*) usage >&2; exit 1 ;;
+        --send) [ $# = 2 ] || misused "--send needs the name of one branch" ;;
+        -*) misused "dots share does not take: $1" ;;
     esac
     ready_to_share
     if [ "${1:-}" = --send ]; then send "$2"; return; fi

@@ -9,7 +9,7 @@ MOST_FILES=60 MOST_BYTES=1000000
 add_piece() { # a file or folder, from the home folder, from here, or in full
     local path answer
     STEPS=("What it is" Check) MERGES=unknown
-    [ $# = 1 ] && [[ $1 != -* ]] || { usage >&2; exit 1; }
+    [ $# = 1 ] && [[ $1 != -* ]] || misused "dots add takes one file or folder"
     ready_to_share
     load_pieces
     find_never || fail "the list of what is never shared cannot be read"
