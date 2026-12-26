@@ -30,20 +30,20 @@ if [[ -r ~/.config/zsh/pieces/fzf-tab.zsh ]]; then
 fi
 # Those that were added since: each other name in the lock file
 if [[ -r ~/.config/zsh/addons.lock ]]; then
-  for piece in ${(f)"$(<~/.config/zsh/addons.lock)"}; do
-    piece=${piece%%[[:space:]]*}
-    case $piece in
+  for addon in ${(f)"$(<~/.config/zsh/addons.lock)"}; do
+    addon=${addon%%[[:space:]]*}
+    case $addon in
       ''|*[^A-Za-z0-9._-]*|oh-my-zsh|fzf-tab|zsh-syntax-highlighting|zsh-autosuggestions) ;;
       *)
-        after_addons+=($piece)
+        after_addons+=($addon)
         # What it can complete, which oh-my-zsh looks for before any of these loads
-        for folder in $dots_addons/$piece{,/src,/completions}(N/); do
+        for folder in $dots_addons/$addon{,/src,/completions}(N/); do
           completions=($folder/_*(N))
           (( ! $#completions )) || fpath+=($folder)
         done
         ;;
     esac
   done
-  unset folder completions
+  unset addon folder completions
 fi
 after_addons+=(zsh-syntax-highlighting zsh-autosuggestions)

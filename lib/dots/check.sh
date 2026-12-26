@@ -47,6 +47,7 @@ check() {
         if check_files; then
             check_programs
             check_addons
+            check_desktop_keys
             check_configs
         fi
     fi
@@ -181,6 +182,16 @@ check_programs() {
     [ ! -s "$WORK/private-missing" ] || { trouble warning Private "values that are still needed"; some private-missing; }
 }
 
+# Whether the desktop takes the key that all those of tmux begin with
+check_desktop_keys() {
+    local prefix taken
+    [[ " ${PIECES_ON[*]} " == *" sessions "* ]] || return 0
+    prefix=$(prefix_in_files)
+    taken=$(desktop_keys | awk -F '\t' -v key="${prefix,,}" '$1 == key { print $2; exit }')
+    [ -n "$taken" ] || return 0
+    trouble warning Keys "the desktop takes $prefix, which every key of tmux begins with"
+    detail "It is the shortcut for: $taken" "System Settings, Shortcuts: search for that name, and take the key away"
+}
 check_addons() { # each kind of trouble is told, not only the first
     read_addons "${PIECES_ON[@]}"
     if [ -s "$WORK/addons-off" ]; then

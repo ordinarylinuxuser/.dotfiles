@@ -1,0 +1,192 @@
+# Words for keys that have none of their own, or poor ones. A tab stands between the parts of a line:
+# what it is about, what to look for, and the words. "-" for words takes the key out of the list, since
+# nobody presses it by choice.
+#
+# shell      an action of zsh, by its name
+# files      an action of superfile, by its name in hotkeys.toml
+# tmux       a part of the command behind a key. The longest one that fits counts
+# tmux-note  words that tmux has itself, and better ones
+# taken      a place and a key that the setup took, and what the key did before. The shell and tmux
+#            are asked for theirs, so this is only for the editor
+shell	accept-and-hold	Run the line, and keep it to run again
+shell	accept-line	-
+shell	accept-line-and-down-history	Run the line, and show the one after it in the history
+shell	backward-char	One letter back
+shell	backward-delete-char	-
+shell	backward-kill-word	Delete the word before
+shell	backward-word	One word back
+shell	beginning-of-buffer-or-history	The first line of the history
+shell	beginning-of-line	To the start of the line
+shell	bracketed-paste	-
+shell	capitalize-word	Capital letter for this word
+shell	clear-screen	Clear the screen
+shell	copy-prev-shell-word	Type the argument before once more
+shell	copy-prev-word	Type the word before once more
+shell	copy-region-as-kill	Copy what is marked
+shell	delete-char	Delete this letter
+shell	delete-char-or-list	Delete this letter, show what fits, or leave an empty shell
+shell	digit-argument	-
+shell	down-case-word	Small letters for this word
+shell	down-line-or-beginning-search	Next in the history that starts with what is typed
+shell	down-line-or-history	Next line of the history
+shell	edit-command-line	Edit the line in the editor
+shell	end-of-buffer-or-history	The newest line of the history
+shell	end-of-line	To the end of the line
+shell	exchange-point-and-mark	Jump between here and the mark
+shell	execute-last-named-cmd	-
+shell	execute-named-cmd	Run an action of the shell by its name
+shell	expand-history	Put in what !! and the like stand for
+shell	expand-word	Put in what * and the like stand for
+shell	find-a-key	Find a key by what it does
+shell	forward-char	One letter on, or take the suggestion at the end
+shell	forward-word	One word on, or take one word of the suggestion
+shell	expand-or-complete	Complete what is typed
+shell	fzf-cd-widget	Pick a folder below this one, and go there
+shell	fzf-file-widget	Pick files, and type their names
+shell	fzf-history-widget	Search the history, and type what you pick
+shell	fzf-tab-complete	Complete, with a list to search in
+shell	fzf-tab-debug	-
+shell	get-line	Bring back a line that was put aside
+shell	history-incremental-search-backward	Search back in the history, letter by letter
+shell	history-incremental-search-forward	Search on in the history, letter by letter
+shell	history-search-backward	Earlier line that starts with the same word
+shell	history-search-forward	Later line that starts with the same word
+shell	infer-next-history	The line that followed this one the last time
+shell	insert-last-word	Type the last word of the line before
+shell	kill-buffer	Delete all lines typed here
+shell	kill-line	Delete to the end of the line
+shell	kill-region	Cut what is marked
+shell	kill-whole-line	Delete the whole line
+shell	kill-word	Delete the word after
+shell	list-choices	Show what fits here
+shell	list-expand	Show what * and the like stand for
+shell	magic-space	-
+shell	neg-argument	-
+shell	open-file-manager	Open the file manager
+shell	overwrite-mode	Type over what is there, on or off
+shell	push-line	Put this line aside, and get it back after the next command
+shell	quote-line	Put the line in quotes
+shell	quote-region	Put what is marked in quotes
+shell	quoted-insert	Type the next key as it is
+shell	run-help	Help for the command typed here
+shell	send-break	Drop this line
+shell	set-mark-command	Set a mark here
+shell	spell-word	Mend the spelling of this word
+shell	transpose-chars	Swap the two letters
+shell	transpose-words	Swap the two words
+shell	undo	Undo the last change to the line
+shell	up-case-word	Capitals for this word
+shell	up-line-or-beginning-search	Earlier in the history that starts with what is typed
+shell	up-line-or-history	Earlier line of the history
+shell	vi-cmd-mode	Keys of vi, until i is pressed
+shell	vi-find-next-char	To the next letter you press
+shell	vi-goto-column	To the column of the number pressed before
+shell	vi-join	Join with the next line
+shell	vi-match-bracket	To the bracket that belongs to this one
+shell	what-cursor-position	Which letter this is, by number
+shell	where-is	Which key does an action
+shell	which-command	Which program this word runs
+shell	yank	Put back what was cut last
+shell	yank-pop	After that: what was cut before it
+files	confirm	Open it, or go into the folder
+files	quit	Leave
+files	cd_quit	Leave, and stay in this folder
+files	list_up	Up
+files	list_down	Down
+files	page_up	One page up
+files	page_down	One page down
+files	close_file_panel	Close this panel
+files	create_new_file_panel	New panel
+files	split_file_panel	New panel at this folder
+files	next_file_panel	Next panel
+files	previous_file_panel	Panel before
+files	toggle_file_preview_panel	Preview, on or off
+files	open_sort_options_menu	How to sort
+files	toggle_reverse_sort	Sort the other way round
+files	focus_on_process_bar	To the list of what is being copied
+files	focus_on_sidebar	To the side bar
+files	focus_on_metadata	To the details of the file
+files	file_panel_item_create	New file, or a folder with / at its end
+files	file_panel_item_rename	Rename
+files	copy_items	Copy
+files	paste_items	Paste
+files	cut_items	Cut
+files	delete_items	Move to the bin
+files	permanently_delete_items	Delete for good
+files	extract_file	Unpack an archive
+files	compress_file	Pack into an archive
+files	open_file_with_editor	Open in the editor
+files	open_current_directory_with_editor	Open this folder in the editor
+files	pinned_directory	Pin this folder, or take the pin off
+files	toggle_dot_file	Hidden files, on or off
+files	change_panel_mode	Select several, on or off
+files	open_help_menu	All keys of the file manager
+files	open_command_line	Run a command here
+files	open_spf_prompt	Run a command of the file manager
+files	open_zoxide	Jump to a folder you use often
+files	copy_path	Copy the path of this file
+files	copy_present_working_directory	Copy the path of this folder
+files	toggle_footer	The part below, on or off
+files	confirm_typing	-
+files	cancel_typing	-
+files	parent_directory	Up to the folder above
+files	search_bar	Search in this folder
+files	file_panel_select_mode_items_select_down	Select, and go down
+files	file_panel_select_mode_items_select_up	Select, and go up
+files	file_panel_select_all_items	Select all
+tmux	tmux-resurrect/scripts/restore.sh	Bring back the sessions that were saved
+tmux	tmux-resurrect/scripts/save.sh	Save all sessions
+tmux	tmux-yank/scripts/copy_line.sh	Copy the line typed at the prompt
+tmux	tmux-yank/scripts/copy_pane_pwd.sh	Copy the path of this folder
+shell	self-insert-unmeta	-
+shell	reverse-menu-complete	Back in the list of what fits
+tmux	"send-keys M-/"	Find a key by what it does
+tmux	tmux paste-buffer	Copy what is marked, and type it at the prompt
+tmux	copy-pipe-and-cancel "tr -d	Copy what is marked, as one line
+tmux	begin-selection	Start marking
+tmux	rectangle-toggle	Mark a block, or lines again
+tmux	copy-selection-and-cancel	Copy what is marked, and go back
+tmux	copy-pipe-and-cancel	Copy what is marked, and go back
+tmux	send-keys -X cancel	Stop copying
+tmux	select-line	Mark this line
+tmux	clear-selection	Take the mark off
+tmux	search-forward-incremental	Search down
+tmux	search-backward-incremental	Search up
+tmux	command-prompt -T search -p "(search down)"	Search down
+tmux	command-prompt -T search -p "(search up)"	Search up
+tmux	search-again	Next match
+tmux	search-reverse	Match before
+tmux	history-top	To the very top
+tmux	history-bottom	To the very bottom
+tmux	halfpage-up	Half a page up
+tmux	halfpage-down	Half a page down
+tmux	page-up	One page up
+tmux	page-down	One page down
+tmux	next-prompt	To the next prompt
+tmux	previous-prompt	To the prompt before
+tmux-note	Kill current window	Close this window
+tmux-note	Break pane to a new window	Move this pane to a window of its own
+tmux-note	Enter copy mode	Copy from the screen, or look further back
+tmux-note	Enter copy mode and scroll up	Look one page further back
+tmux-note	Paste the most recent paste buffer	Paste what was copied last
+tmux-note	Choose a paste buffer from a list	Paste something that was copied before
+tmux-note	Zoom the active pane	This pane as large as the window, and back
+tmux	resize-pane -D --	This pane lower by one line
+tmux	resize-pane -D 1	This pane lower by one line
+tmux	resize-pane -R --	This pane wider by one column
+tmux	{ resize-pane -U -- }	This pane higher by one line
+tmux	{ resize-pane -L -- }	This pane narrower by one column
+tmux	suspend-client	Put tmux itself aside, as Ctrl-Z does
+tmux	refresh-client -U	Look at what is above, in a window larger than the screen
+tmux	refresh-client -D	Look at what is below, in a window larger than the screen
+tmux	refresh-client -L	Look at what is left, in a window larger than the screen
+tmux	refresh-client -R	Look at what is right, in a window larger than the screen
+tmux	source-file	Read the settings of tmux again
+tmux	next-window	Next window
+tmux	previous-window	Window before
+tmux	last-window	Back to the window before
+taken	editor s	Change one letter, which c l does too
+taken	editor S	Change the whole line, which c c does too
+taken	editor K (selection)	Help for the word, which K without a selection does
+taken	editor J (selection)	Join the lines, which J without a selection does
+taken	editor Ctrl-L	Draw the screen again, which it still does

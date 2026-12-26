@@ -13,8 +13,9 @@ return {
     opts = function(_, opts)
       -- Says that leap waits for a letter
       local active = false
+      local group = vim.api.nvim_create_augroup("dots_leap", { clear = true })
       for event, state in pairs({ LeapEnter = true, LeapLeave = false }) do
-        vim.api.nvim_create_autocmd("User", { pattern = event, callback = function() active = state require("lualine").refresh() vim.cmd.redrawstatus() end })
+        vim.api.nvim_create_autocmd("User", { group = group, pattern = event, callback = function() active = state require("lualine").refresh() vim.cmd.redrawstatus() end })
       end
       table.insert(opts.sections.lualine_a, 1, { function() return "LEAP" end, icon = icon("f0349"), cond = function() return active end, color = { fg = "#ffffff", bg = "#000000", gui = "bold" } })
       opts.sections.lualine_a[2] = { "mode", icon = vim.trim(icon("e6ae")) }

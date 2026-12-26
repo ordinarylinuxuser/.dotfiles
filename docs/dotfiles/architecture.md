@@ -205,6 +205,16 @@ Making a change touches neither the home folder nor the files of the clone, and 
 - **Node's version manager** loads on first use, which leaves a new shell at about 60 ms in place of 210. Node itself is on the path from the start, since the git hooks need it (D-DOT-019).
   - The default is read from nvm's own alias files, in `pieces/node.sh`, which zsh and bash both read.
 
+## The list of keys
+
+- **Each program is asked itself** when `dots keys` or Alt-/ opens the list, so the keys of this machine are in it too. That takes under a second, and nothing is kept.
+  - The shell says its keys and short commands. A tmux that runs says its own, and else one starts for a moment with the same settings.
+  - The editor starts without a window. The file manager's keys are read from its file.
+- **Words.** A key of tmux or the editor has them where it is set, and a short command behind a `#` on its line. For what comes with a program, they are in `lib/dots/keys/words`. A test fails when one of ours has none.
+- **One way to write a key.** Each program has its own, such as `C-b`, `ctrl+b`, and `<C-B>`, and the list has Ctrl-B for all of them.
+- **What a key did before** shows below the list, so a key that the setup gave something else is named. What KDE takes before the terminal sees it is marked, with how to free it, and `dots check` warns when that is tmux's first key.
+- **Alt-/** opens it over any program in tmux. At the prompt of the shell, Enter types a picked command, never runs it, and leaves a half-typed one alone.
+
 ## The editor
 
 - **LazyVim** is the base (D-DOT-044), with the owner's keys, look, and habits in `lua/config` and `lua/plugins`. Where a key clashes, the owner's wins.
@@ -236,6 +246,5 @@ What this design leaves open, and the chunk that settles it.
 | Open | Chunk |
 | --- | --- |
 | Work set aside in the checkout | CH-09 |
-| Where `dots keys` gets its list, and how a clash is found | CH-12 |
 | Where the one theme choice lives | CH-13 |
 | How a helper says what it needs | CH-14 |

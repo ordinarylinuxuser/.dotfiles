@@ -15,6 +15,7 @@ What the person waits for, and the most it may take on the computer the product 
 | `dots restore` shows its list, or its question | 8 s, with 300 saved copies | `case_restore_many_copies` in `tests/dots/cases/restore.sh` |
 | `dots share` shows the parts, network aside | 6 s, with 500 files that differ | `case_sharing_is_quick` in `tests/dots/cases/quick.sh` |
 | The editor shows a file | 200 ms, and 100 ms without a language of its own | By hand, in tmux, with `nvim --startuptime` |
+| The list of keys shows | 2 s, with every tool and its add-ons | `case_the_keys_are_quick` in `tests/dots/cases/quick.sh` |
 | `dots list` answers | 2 s, with 1,000 names in `~/.config` | `case_the_catalogue_is_quick` in `tests/dots/cases/quick.sh` |
 | What was there before is looked up at the end of a run | 5 s, with 100 saved copies | `case_the_way_back_is_quick` in `tests/dots/cases/pieces.sh` |
 
@@ -28,6 +29,7 @@ Each kind of data that grows with use, how much a typical person has, and the mo
 | Parts of one changed file, in `dots share` | 1 to 5 | 200 |
 | Names in `~` and `~/.config` | About 150 | 1,000 |
 | Add-ons of the shell, tmux, and the editor, each looked at by `dots status` and `dots check` | 42 | 100 |
+| Shortcut files of KDE's programs, read by `dots keys` and `dots check` | About 10 | 100 |
 | Files of one new piece, in `dots add` | 1 to 5 | 60, and 1 MB |
 | Installed packages, listed once by `dots status` and `dots` | 1,500 | 2,000 |
 | Dated backups of replaced files | A few a month, about 100 KB each | Hundreds, and one can hold a whole folder; none is deleted by itself |
@@ -48,6 +50,7 @@ Each path that runs often, on a lot of data, or while the person waits. Files ar
 | `dots update`, `dots remove` | `lib/dots/**` | When the owner asks | As `dots apply`, and the jobs | The list of `dots` shows | `PERF-LOOP` |
 | `dots share` | `lib/dots/share.sh`, `tools/private-check` | When the owner shares a change | Every managed file once, and the parts of those that differ | `dots share` shows the parts | `PERF-LOOP` |
 | `dots list` | `lib/dots/catalogue.sh` | When the owner asks | Each piece, and each name in the home folder | `dots list` answers | `PERF-LOOP` |
+| `dots keys` | `lib/dots/keys.sh`, `lib/dots/keys/**` | Many times a day | About 700 keys, from five programs | The list of keys shows | `PERF-LOOP` |
 | `dots add` | `lib/dots/add.sh` | When the owner adds a piece | The files of one new piece | None set | `PERF-LOOP` |
 | `dots addons` | `lib/dots/raise.sh`, `lib/dots/addons.sh`, `lib/dots/behind.lua` | When the owner asks | Each add-on, and its project on the network | None set | `PERF-LOOP` |
 | The editor opens a file | `home/dot_config/nvim/**` | Many times a day | The add-ons, and the program of the file's language | The editor shows a file | `PERF-START` |

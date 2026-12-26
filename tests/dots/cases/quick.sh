@@ -33,3 +33,4 @@ case_the_catalogue_is_quick() { # with 1000 names in ~/.config
 case_status_is_quick_with_the_add_ons() { # PERF-039: all of them, each looked at
     set_up; real_add_ons nvim; real_add_ons zsh; real_add_ons tmux; export DOTS_ADDONS=yes; choose '"shell", "shell-addons", "sessions", "editor"'; seq -f 'package-%.0f 1.0-1' 2000 > /tmp/packages; echo 'tmux 3.8-1' >> /tmp/packages; fake pacman 'cat /tmp/packages'; quick "every add-on is here"; grep -q Add-ons /tmp/out && die "$(cat /tmp/out)"; return 0
 }
+case_the_keys_are_quick() { all_tools; start=$(date +%s%N); dots keys </dev/null > /tmp/out; took=$((($(date +%s%N) - start) / 1000000)); echo "the keys took $took ms" | tee /dev/stderr; [ "$(wc -l < /tmp/out)" -gt 500 ] || die "too few keys"; [ $took -lt 2000 ] || die "the keys took $took ms"; }
