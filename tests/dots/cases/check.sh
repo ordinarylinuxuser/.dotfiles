@@ -41,6 +41,29 @@ case_check_jobs() {
     try "ExecStart=$clone/scripts/gone.sh" '1 cannot do its work' 'mkdir "$units/default.target.wants"; ln -s ../j.service "$units/default.target.wants/"'; try 'A=1' 'systemctl --user edit k.service' 'write "$units/k.service.d/override.conf" "ExecStart=$clone/scripts/gone.sh"'
     rm -rf "${units:?}"; mkdir -p /tmp/system/etc/cron.daily; ln -s "$DOTFILES/scripts/gone.sh" /tmp/system/etc/cron.daily/backup; out=$(dots check); says "$out" 'backup is a link to'; says "$out" 'sudo rm /tmp/system/etc/cron.daily/backup'
 }
+# A job whose script is gone does no harm while nothing starts it. What would start it is asked of systemd,
+# which the fake plays with a file for each unit, and looked for in the files.
+case_check_jobs_switched_off() {
+    ready_machine server '"info"'; units=$HOME/.config/systemd/user; aside=$HOME/.config/systemd/switched-off; export DOTS_TEST_SYSTEM=/tmp/system; system=/tmp/system/etc
+    fake systemctl 'for unit; do :; done; cat "/tmp/units/$unit" 2>/dev/null'; gone='ExecStart=%h/.dotfiles/scripts/gone.sh'
+    is() { write "/tmp/units/$1" "Names=$1" LoadState=loaded "ActiveState=$2" "UnitFileState=$3" "${@:4}"; } # how systemd has a unit
+    begin() { rm -rf "$units" "$aside" /tmp/units $system; write "$units/j.service" "$gone"; is j.service inactive static; }
+    off() { eval "$1"; out=$(dots check) || die "'$1' fails: $out"; says "$out" '! Jobs        1 is switched off, and its script is gone'; says "$out" 'j.service names ~/.dotfiles/scripts/gone.sh, which is not there'; says "$out" '1 warning'; says_not "$out" 'edit --full'; }
+    on() { begin; eval "$1"; out=$(dots check) && die "'$1' passes: $out"; says "$out" '✗ Jobs        1 cannot do its work'; says "$out" 'systemctl --user edit --full j.service'; says_not "$out" 'switched off'; }
+    # Off, also with what would start it. The step moves all of its files, keeps what was moved before, and settles it.
+    begin; off :; begin; off 'is j.service failed disabled'
+    begin; off 'write "$units/j.timer" "[Timer]"; write "$units/late.timer" "Unit=j.service"; write "$units/j.timer.d/x.conf" "[Timer]"; write "$units/k.timer" "Unit=k.service"; is j.timer inactive disabled; is late.timer inactive disabled; write "$aside/j.timer" before'
+    step=$(grep -o 'mkdir -p .*' <<< "$out"); bash -c "$step" || die "'$step' fails"; [ "$(ls "$units")" = k.timer ] || die "left or taken: $(ls "$units")"; [ "$(find "$aside" -type f | wc -l)" = 5 ] || die "lost: $(find "$aside")"; out=$(dots check); says "$out" '✓ Jobs'; says "$out" 'All is well'
+    begin; off 'write "$units/k.service" "After=j.service"'; begin; off 'rm "$units/j.service"; write "$units/j.service.d/override.conf" "$gone"'; says "$out" 'switched-off ~/.config/systemd/user/j.service.d'
+    # On: it, its timer, or something else that starts it
+    on 'is j.service inactive enabled'; on 'is j.service active static'; on 'is j.service activating static'; on 'is j.service inactive static BusName=org.x'
+    on 'write "$units/j.timer" "[Timer]"; is j.timer active enabled'; on 'write "$units/j.timer" "[Timer]"; is j.timer inactive enabled'; on 'write "$units/j.timer" "[Timer]"; is j.timer active disabled'; on 'write "$units/late.path" "Unit=j.service"; is late.path active enabled'
+    on 'is j.service inactive static TriggeredBy=far.socket; is far.socket active enabled'; on 'is j.service inactive static "WantedBy=a.service b.target"; is a.service inactive static; is b.target active static'
+    on 'write "$units/k.service" "OnFailure=j.service"; is k.service inactive enabled'; on 'write "$units/k.service" "Wants=j.service"; is k.service inactive static; write "$units/k.timer" "[Timer]"; is k.timer active enabled'
+    on 'mkdir "$units/x.target.wants"; ln -s ../j.service "$units/x.target.wants/"'; on 'write $system/cron.d/x "* * * * * me systemctl --user start j"'
+    # It cannot be told
+    on 'rm -r /tmp/units'; on 'write /tmp/units/j.service LoadState=not-found ActiveState=inactive UnitFileState='; on 'write "$units/j.timer" "[Timer]"'; on 'fake systemctl "echo no bus >&2; exit 1"'
+}
 case_check_shows_nothing_private() { # what stands beside a mistake
     healthy '"shell", "sessions", "editor"'; for row in 'zsh.zsh=export PASS=ab&hunter2' 'zsh.zsh=curl https://me:hunter2@host/x?y=1' 'tmux.conf=hunter2 x' 'zsh.zsh=export P=ab)hunter2' 'zsh-early.zsh=hunter2 --x' 'zsh.zsh=source ~/hunter2' 'zsh.zsh=setopt hunter2' 'zsh.zsh=printf "token hunter2 "; exit 3' 'zsh.zsh=print -n "for hunter2: "; sleep 99'; do rm -f "$LOCAL/zsh.zsh" "$LOCAL/zsh-early.zsh" "$LOCAL/tmux.conf"; write "$LOCAL/${row%%=*}" "${row#*=}"; out=$(dots check 2>&1) && die "it passes: $row"; says_not "$out" hunter2; says "$out" "~/.config/dotfiles/local/${row%%=*}"; done; rm -f "$LOCAL/zsh.zsh"; cp ~/.bashrc /tmp/rc 2>/dev/null; echo 'if [ hunter2' > ~/.bashrc; out=$(dots check) && die "a broken bashrc passes"; says "$out" '~/.bashrc, line'; says_not "$out" hunter2; rm ~/.bashrc # gitleaks:allow
     rm -f "$LOCAL/zsh.zsh" "$LOCAL/zsh-early.zsh" "$LOCAL/tmux.conf"; write "$LOCAL/zsh.zsh" 'echo "http://localhost:8080: up"; echo "Backup error at 12:00: none"'; write ~/.bashrc "bind '\"\e[A\": history-search-backward'"; out=$(dots check) || die "a word at the start is no mistake: $out"

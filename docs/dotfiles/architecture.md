@@ -154,6 +154,7 @@ Every command that changes the home folder goes through the same six steps, in t
 - **The check starts each program for real**, with the command `try` of its piece. It does so in a copy of the home folder that is only in memory, with no network and processes of its own.
   - Of what a program says, only the place in a file and the kind of mistake are shown, since its words can hold a private setting.
   - A job counts when it names a script of the clone or of `~/scripts`, or goes to such a folder first.
+  - A job of the user whose script is gone is switched off when it is not enabled and does not run, and the same holds for all that would start it, such as its timer. systemd is asked, and the files of the other jobs are read. When either cannot tell, the job counts as on.
 - **Which chezmoi options.** Writing without questions needs `--less-interactive`, `--error-on-conflict`, and `--keep-going` together. Without the first, chezmoi replaces files it never wrote and says nothing.
 - **A link to a folder** in the way, such as a linked `~/.config`, is treated as the folder it leads to and never replaced.
 - **What was put here** is chezmoi's own record, with a checksum for each file. The script keeps no second copy.
