@@ -6,19 +6,19 @@ The order every area's stories are built in, chunk by chunk. How it is made, and
 
 | Area | Stories | Frames | Architecture | Build |
 | --- | --- | --- | --- | --- |
-| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | In progress 2026-12-27: CH-14, app settings built, next the helpers |
+| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | In progress 2026-12-27: CH-14 built, waits for a try on the desktop, next CH-15 |
 
 ## Chunks
 
 ### In progress
 
-| Chunk | Title | Who | Stories | Area | What it builds | Waits on | Likely new libraries | Status |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| CH-14 | Helpers and app settings | developer | DOT-15, DOT-16 | dotfiles | A list that runs the helper scripts, and app presets that travel without app clutter | CH-09, CH-10 | None | In progress |
+None.
 
 ### Waiting
 
-None.
+| Chunk | Title | Who | Stories | Area | What it builds | Waits on | Likely new libraries | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| CH-14 | Helpers and app settings | developer | DOT-15, DOT-16 | dotfiles | A list that runs the helper scripts, and app presets that travel without app clutter | CH-09, CH-10 | None | Waiting |
 
 ### Not started
 

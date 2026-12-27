@@ -35,7 +35,7 @@ Done: `dots adopt`, every machine moved over with it, and the old files gone.
 - **The microphone** has a piece of its own, `audio`, with the preset alone. The app writes its other files itself.
 - **`values.toml` is not built.** Nobody has needed a value of one machine for MangoHud or superfile, and `leave-out` covers a whole file.
 - **Helpers kept** by the owner: the VMs, HDR, networks, and firewall ports. The list of PCI groups stays with them.
-- **Needs the owner.** Resolve, HDR, and the VMs are only on the desktop, so those are tried there by hand.
+- **Left to try on the desktop,** since tests only have stand-ins: the preset in EasyEffects, a render in Resolve with 4:2:2 and markers, and HDR, a VM, a network, and a port from `dots run`.
 
 ### CH-15
 

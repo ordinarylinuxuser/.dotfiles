@@ -1,35 +1,57 @@
-#!/usr/bin/env bash
+#!/bin/bash
+# about: Turn HDR of a monitor on or off, under KDE
+# needs: kscreen-doctor=kscreen
+#
+# toggle-hdr.sh [monitor] [on|off]
+#
+# Without a monitor you pick from those that are connected and have HDR. Without on or off it changes to
+# the other one.
+# shellcheck source=scripts/helper-base.sh
+source "$(dirname "$(readlink -f "$0")")/helper-base.sh" || exit 1
+case ${1-} in -h | --help) explain; exit 0 ;; -*) stop "unknown option: $1" ;; esac
+[ $# -le 2 ] || stop "it takes a monitor, and on or off"
+monitor=${1-} want=${2-}
+case $monitor in on | off) [ -z "$want" ] || stop "first the monitor, then on or off"; want=$monitor monitor='' ;; esac
+case $want in '' | on | off) ;; *) stop "on or off, and not: $want" ;; esac
+need kscreen-doctor=kscreen
 
-# Usage: ./toggle-hdr.sh [OUTPUT-NAME]
-# Example: ./toggle-hdr.sh DP-1
+# Each connected monitor with what it says of HDR: enabled, disabled, or incapable
+monitors() {
+    local said
+    said=$(LC_ALL=C kscreen-doctor -o 2> /dev/null) || return 1
+    sed 's/\x1b\[[0-9;]*m//g' <<< "$said" | awk '
+        function tell() { if (name != "" && connected) print name "\t" (hdr == "" ? "incapable" : hdr) }
+        /^Output:/ { tell(); name = $3; connected = 0; hdr = "" }
+        $1 == "connected" { connected = 1 }
+        $1 == "HDR:" { hdr = $2 }
+        END { tell() }'
+}
+all=$(monitors) || stop "KDE does not say which monitors there are. This works only in its session"
+[ -n "$all" ] || stop "no monitor is connected"
+hdr_of() { awk -F '\t' -v name="$1" '$1 == name { print $2 }' <<< "$all"; }
 
-# Get kscreen-doctor output and strip all invisible ANSI color codes
-KSCREEN_OUT=$(kscreen-doctor -o | sed 's/\x1b\[[0-9;]*m//g')
-
-# Check if an output argument was provided
-if [ -z "$1" ]; then
-    echo "Error: Please specify a monitor output."
-    echo "Available connected outputs:"
-    # Now that colors are stripped, the awk command will work perfectly
-    echo "$KSCREEN_OUT" | awk '/^Output:/{out=$3} /connected/{print out}'
-    exit 1
+if [ -z "$monitor" ]; then
+    rows=$(awk -F '\t' '$2 != "incapable" { print $1 "\t" $1 ", HDR is " ($2 == "enabled" ? "on" : "off") }' <<< "$all")
+    [ -n "$rows" ] || stop "none of the connected monitors has HDR: $(cut -f 1 <<< "$all" | paste -sd ' ')"
+    monitor=$(pick "Which monitor?" <<< "$rows") || exit 1
 fi
-
-OUTPUT="$1"
-
-# Extract HDR status from the clean output
-HDR_STATUS=$(echo "$KSCREEN_OUT" | grep -i "$OUTPUT" -A 20 | grep -i "HDR:" | head -n 1 | awk '{print $2}')
-
-# Toggle logic
-if [[ "${HDR_STATUS,,}" == "enabled" ]]; then
-    echo "HDR is ENABLED on $OUTPUT. Disabling..."
-    kscreen-doctor output."$OUTPUT".hdr.disable output."$OUTPUT".wcg.disable
-    
-elif [[ "${HDR_STATUS,,}" == "disabled" ]]; then
-    echo "HDR is DISABLED on $OUTPUT. Enabling..."
-    kscreen-doctor output."$OUTPUT".hdr.enable output."$OUTPUT".wcg.enable
-else
-    echo "Could not determine HDR status for '$OUTPUT'."
-    echo "Ensure you typed the output name correctly (e.g., DP-1 or HDMI-A-2)."
-    exit 1
+is=$(hdr_of "$monitor")
+case $is in
+    '') stop "no monitor '$monitor' is connected. There are: $(cut -f 1 <<< "$all" | paste -sd ' ')" ;;
+    incapable) stop "$monitor has no HDR" ;;
+    enabled) is=on ;;
+    *) is=off ;;
+esac
+[ -n "$want" ] || { [ "$is" = on ] && want=off || want=on; }
+if [ "$is" != "$want" ]; then
+    [ "$want" = on ] && to=enable || to=disable
+    kscreen-doctor "output.$monitor.hdr.$to" "output.$monitor.wcg.$to" > /dev/null || stop "KDE could not change $monitor"
+    # What it says now, and not what was asked of it. It can take a moment.
+    for _ in 1 2 3 4 5; do
+        all=$(monitors) || stop "KDE does not say how $monitor is now"
+        [ "$(hdr_of "$monitor")" != "${to}d" ] || break
+        sleep 0.5
+    done
+    [ "$(hdr_of "$monitor")" = "${to}d" ] || stop "HDR of $monitor is still $is"
 fi
+echo "HDR of $monitor is $want."

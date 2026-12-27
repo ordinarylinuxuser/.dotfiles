@@ -57,6 +57,10 @@ Private details are stopped on the way, and at each commit in the clone: keys, t
 
 Alt-/ opens a list of every key and short command in the shell, tmux, the editor, and the file manager. Type what you want to do, such as `split` or `folder`. At the prompt, Enter types a picked command for you, without running it. Over the editor or the file manager, their keys come first and Enter presses the picked one. `dots keys` opens the same list.
 
+## Run a helper
+
+`dots run` lists the helper scripts, with what each does and what is missing for one that cannot work here: connecting to a VM, HDR, a network connection, or a port of the firewall. Enter runs one, and it lets you pick the monitor, the connection, the VM, or the port. `dots run hdr` starts one by a part of its name, and `dots run hdr --help` says what it takes.
+
 ## Raise the add-ons
 
 One look gives the terminal, tmux, the editor, the file manager, and the lists the same colours. `dots theme` shows the looks there are, each drawn beside the list, and puts the one you pick in use on this machine. `dots theme --add` brings more from a collection of several hundred, and `dots theme --own evening` opens a copy of the one in use, to change any colour of it.

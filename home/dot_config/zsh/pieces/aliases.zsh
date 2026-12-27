@@ -8,8 +8,11 @@ if command -v eza &>/dev/null; then
 else
   alias ll="ls -la" # All files, with their details
 fi
-alias vm="~/scripts/connect_vm.sh" # Connect to a VM
-alias work-vm="~/scripts/work-vm.sh" # Connect to the VM for work
+# These come with the piece helpers
+if [[ -x ~/scripts/connect_vm.sh ]]; then
+  alias vm="~/scripts/connect_vm.sh" # Connect to a VM
+  alias work-vm="~/scripts/work-vm.sh" # Connect to the VM for work
+fi
 alias lzg="lazygit" # git, in lazygit
 alias lzs="lazyssh" # Pick a server for SSH, in lazyssh
 alias lzd="lazydocker" # Containers, in lazydocker

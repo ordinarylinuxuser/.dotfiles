@@ -6,7 +6,7 @@
 #   more     a line that only dots help <command> shows. An empty one parts two paragraphs
 #   example  what to type, and what that does
 #   setting  one that goes before a command, and what it does
-# What Tab offers is commands, looks, own-looks, locals, pieces, files, paths, copies, or branches.
+# What Tab offers is commands, looks, own-looks, locals, pieces, helpers, files, paths, copies, or branches.
 # Each line of dots help is at most 80 letters wide.
 command||||Choose the pieces, and put them in place
 more|It shows the pieces as a list to tick, then each file that would change,
@@ -89,6 +89,12 @@ group|Look things up
 command|keys|||Find a key or a command by what it does
 more|All those of the shell, tmux, the editor, and the file manager. Alt-/
 more|opens it too, at the prompt and over a program in tmux.
+command|run|[helper]|helpers|Run a helper script
+more|Without a name it lists them, with what each does and whether it can work
+more|here. A part of a name is enough. What stands after it goes to the helper.
+example|dots run|Pick one from the list
+example|dots run hdr|Turn HDR of a monitor on or off
+example|dots run port --help|What this one takes
 command|list|[piece]|pieces|Every piece, and config that is in none
 example|dots list editor|What one piece brings, needs, and does
 command|status|||What differs on this machine

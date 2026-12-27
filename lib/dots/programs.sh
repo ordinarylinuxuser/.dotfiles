@@ -55,6 +55,9 @@ load_programs() {
     done < "$WORK/all-programs"
 }
 
+# Whether a file of ~/.dotfiles-private gives this name a value, which is not read
+has_private() { grep -qE "^[[:space:]]*(export[[:space:]]+)?$2=[\"']?[^\"'[:space:]]" "$HOME/.dotfiles-private/$1" 2>/dev/null; }
+
 # The private values a piece reads and this machine has not, by name. A value is never read into
 # dots, let alone shown.
 private_missing() { # the pieces
@@ -67,7 +70,7 @@ private_missing() { # the pieces
             continue
         fi
         for value in $values; do
-            grep -qE "^[[:space:]]*(export[[:space:]]+)?$value=[\"']?[^\"'[:space:]]" "$HOME/.dotfiles-private/$file" 2>/dev/null || lacks+="${lacks:+, }$value"
+            has_private "$file" "$value" || lacks+="${lacks:+, }$value"
         done
         [ -z "$lacks" ] || echo "$name, in ~/.dotfiles-private/$file: $lacks" || return 1
     done < "$WORK/private"

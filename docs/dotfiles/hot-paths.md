@@ -60,6 +60,7 @@ Each path that runs often, on a lot of data, or while the person waits. Files ar
 | `dots theme` | `lib/dots/look.sh`, `lib/dots/look/**`, `lib/dots/looks/**` | When the owner asks, and its preview at each move | Each look here, or each of the collection | The list of `dots theme --add` shows | `PERF-LOOP` |
 | The bar of tmux | `home/dot_config/tmux/bar.conf`, `home/dot_config/tmux/executable_battery.sh` | Every 30 seconds for each terminal, and up to once a second while something changes | The script of tmux-continuum, about 20 ms, and on a laptop the battery | None set | `PERF-LOOP` |
 | `dots add` | `lib/dots/add.sh` | When the owner adds a piece | The files of one new piece | None set | `PERF-LOOP` |
+| `dots run` | `lib/dots/helpers.sh`, `scripts/*.sh` | By hand, now and then | Each helper, about ten at most | None set | `PERF-LOOP` |
 | `dots adopt` | `lib/dots/adopt.sh` | Once on each machine of the old layout | Each link into the old clone, and each file that git knows there | None set | `PERF-LOOP` |
 | `dots addons` | `lib/dots/raise.sh`, `lib/dots/addons.sh`, `lib/dots/behind.lua` | When the owner asks | Each add-on, and its project on the network | None set | `PERF-LOOP` |
 | The editor opens a file | `home/dot_config/nvim/**` | Many times a day | The add-ons, and the program of the file's language | The editor shows a file | `PERF-START` |

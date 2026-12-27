@@ -115,6 +115,8 @@ source "$REPO/lib/dots/local-files.sh" || cannot_start
 source "$REPO/lib/dots/edit.sh" || cannot_start
 # shellcheck source=lib/dots/keys.sh
 source "$REPO/lib/dots/keys.sh" || cannot_start
+# shellcheck source=lib/dots/helpers.sh
+source "$REPO/lib/dots/helpers.sh" || cannot_start
 # shellcheck source=lib/dots/look.sh
 source "$REPO/lib/dots/look.sh" || cannot_start
 # shellcheck source=lib/dots/check.sh
@@ -169,6 +171,7 @@ case ${1:-menu} in
         # The other forms are for the key Alt-/, at the prompt and over a program in tmux
         case ${2:-},$# in ,1) show_keys ;; --pick,3) show_keys "$3" ;; --over,2) show_keys '' yes ;; *) misused "dots keys takes no more words" ;; esac
         ;;
+    run) shift; run_helper "$@" ;;
     edit) [ $# -le 2 ] || misused "dots edit takes one name"; edit_shared "${2:-}" ;;
     local) [ $# -le 2 ] || misused "dots local takes one name"; local_files "${2:-}" ;;
     check) [ $# = 1 ] || misused "dots check takes no more words"; check && say_checked ;;

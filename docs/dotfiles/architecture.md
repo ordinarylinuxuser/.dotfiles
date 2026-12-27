@@ -143,7 +143,8 @@ Every command that changes the home folder goes through the same six steps, in t
 | `dots list` | Every piece, with its state here and what is chosen for it, then config here that no piece has (D-DOT-039) | CH-10 |
 | `dots add` | From config on this machine to a new piece, the way of `dots share` | CH-10 |
 | `dots addons` | The add-ons with their state, and raising the ones ticked | CH-11 |
-| `dots keys`, `dots run` | The shortcuts, and the helper scripts | CH-12, CH-14 |
+| `dots keys` | Every shortcut, to search by what it does | CH-12 |
+| `dots run` | The helper scripts, and why one cannot work here | CH-14 |
 
 - **The new version runs the update.** `dots update` unpacks it beside the clone and starts it from there, so its own rules read its own files. That is what lets a machine catch up over a change of the layout. The words `update --from <clone> <commit>` start it, so they can never change.
 - **The clone moves after the copy is saved** and before any file is written, out of reach of Ctrl-C. When git cannot finish, the clone goes back to how it was. When the power goes in between, the next run of `dots` names the command that sets it right.
@@ -296,6 +297,15 @@ Making a change touches neither the home folder nor the files of the clone, and 
   - Rust is off until it is turned on. Any program ends five minutes after its last file is closed.
 - **Without a compiler or a network** the editor still opens the file. Colours for more languages need a compiler, since they are built here.
 
+## Helper scripts
+
+The helpers are in `scripts/`, which `~/scripts` leads to, and `dots run` lists and starts them.
+
+- **Each one says of itself** what it does, which programs with their packages it needs, and which private values, in comments at its top. `dots run`, Tab, and `--help` read those, so there is no second list. `scripts/helper-base.sh` says how, and has what they share.
+- **One that cannot work here** comes last in the list, with the reason and the package.
+- **It is picked from what there is:** the monitors with HDR, the connections, the VMs, or the open ports. Without a terminal a helper names them and stops.
+- **After a change** it asks the system again, says what is so now, and fails when that is not what was wanted.
+
 ## What the stories need from outside
 
 Each outside thing, and the chunk whose stand-in lets a test reach it.
@@ -309,12 +319,5 @@ Each outside thing, and the chunk whose stand-in lets a test reach it.
 | The package manager | A fake that records what it was asked | CH-05 |
 | No network | The sandbox, which has none | CH-06 |
 | GitHub: a push, a pull request, a missing sign-in | A bare repo and a fake `gh` | CH-08 |
+| NetworkManager, KDE's monitors, firewalld, libvirt, FreeRDP, ffmpeg, and Resolve | Fakes that keep a state, in `tests/scripts.test.sh` | CH-14 |
 | The machines in use | Copies of their old layouts, then the owner on each machine | CH-09 |
-
-## Settled in a later chunk
-
-What this design leaves open, and the chunk that settles it.
-
-| Open | Chunk |
-| --- | --- |
-| How a helper says what it needs | CH-14 |

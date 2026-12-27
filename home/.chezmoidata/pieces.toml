@@ -225,7 +225,7 @@ chosen = "keep"
 about = "Helper scripts in ~/scripts"
 suits = ["desktop", "laptop", "server"]
 files = ["scripts"]
-private = { ".connect_vm.env" = "WIN11_VM_NAME WIN11_USER WIN11_PASS ARCH_VM_NAME ARCH_USER ARCH_PASS WORK_VM_HOST", ".ip.env" = "IP_WIN11_VM IP_ARCH_VM" }
+private = { ".connect_vm.env" = "WORK_VM_HOST" }
 advised = "improve"
 chosen = "improve"
 change = "One menu says what each script does, and starts it"
