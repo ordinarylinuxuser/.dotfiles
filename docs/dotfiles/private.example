@@ -2,16 +2,14 @@
 # the file in ~/.dotfiles-private/ that is named above them, and fill them in there. dots check
 # says which ones a machine still needs.
 
-# ~/.dotfiles-private/.connect_vm.env, for the helper scripts. Each VM that opens over RDP has a word
-# of its own in front, such as WIN11 or ARCH
-WIN11_VM_NAME=
-WIN11_USER=
-WIN11_PASS=
-ARCH_VM_NAME=
-ARCH_USER=
-ARCH_PASS=
+# ~/.dotfiles-private/.connect_vm.env, for the helper scripts
 WORK_VM_HOST=
 
-# ~/.dotfiles-private/.ip.env, for the helper scripts
-IP_WIN11_VM=
-IP_ARCH_VM=
+# Only for a VM of this machine that opens over RDP. dots check does not ask for them. Each has a word of
+# your own in front, here WIN11, which is then a short name for that VM:
+#   in ~/.dotfiles-private/.connect_vm.env
+#     WIN11_VM_NAME=
+#     WIN11_USER=
+#     WIN11_PASS=
+#   in ~/.dotfiles-private/.ip.env
+#     IP_WIN11_VM=
