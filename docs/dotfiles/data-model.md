@@ -54,4 +54,4 @@ What the setup keeps on each machine, and what removes it. There is no database:
 | Local settings and the script's config | Addresses, sign-in names, and the private repo's address | Readable by the owner only, outside the repo |
 | Private values themselves | Passwords and keys | Only in the private settings repo. The script checks for their names and never prints a value |
 
-- **Outside the repo** has to hold on the old layout too, where a whole folder can be a link into the checkout. The script refuses then, and `.gitignore` names these paths as a second guard.
+- **Outside the repo** has to hold on a machine of the old layout too, where a whole folder can be a link into its clone. The script refuses then, and `.gitignore` names these paths as a second guard.

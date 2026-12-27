@@ -35,10 +35,9 @@ flowchart LR
   - chezmoi reads files as they are there, committed or not. So `dots` refuses to change anything while the checkout is on another branch or has changes under `home/`, `bin/`, or `lib/`, and names them.
 - **The first command** on a new machine installs git, chezmoi, and fzf, clones the repo, and starts `dots`. It is one line in the README. The core piece then puts `dots` on the path.
   - fzf draws the menu and the list of files (D-ST-006). Without it, or with one that is too old, `dots` asks plain questions and says why.
-- **The old layout.** Files at the top of the repo stay as they are until CH-09.
-  - Each new path at the top of the repo is named in `.stow-local-ignore`, or today's sync would link it. This was tried with the real sync script: with those lines nothing in the home folder changed.
-  - The old files themselves are not changed for the new layout. A machine with its own edit to one could get conflict marks in a live file at its next sync.
-  - A test reports an old file that changed after its new copy was made, so neither falls behind unseen. `tests/dots/old-layout.txt` lists the copies that differ on purpose.
+- **The old layout** was the files at the top of the repo, which `stow` linked into the home folder. They went with CH-09, and the tag `old-layout` is the last version that has them.
+  - A clone that machines are linked to must not pull past that tag, or the links lead nowhere. `dots adopt` moves such a machine over from a fresh clone.
+  - A clone counts as one of the old layout when it has `sync-dotfiles.sh`, which only versions up to that tag have.
 
 ## Pieces
 
@@ -305,7 +304,7 @@ Each outside thing, and the chunk whose stand-in lets a test reach it.
 | Outside thing | Stand-in | Chunk |
 | --- | --- | --- |
 | The shared repo, and a newer version of it | A bare repo in the sandbox | CH-01 |
-| A machine on the old layout | A sandbox home linked by the real sync script | CH-01 |
+| A machine on the old layout | A sandbox home that `stow` linked to an old version | CH-01 |
 | A person answering at a terminal | A scripted terminal | CH-03 |
 | A fresh Arch install | A clean container | CH-03 |
 | The package manager | A fake that records what it was asked | CH-05 |

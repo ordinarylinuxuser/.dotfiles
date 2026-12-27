@@ -2,7 +2,6 @@
 
 # An editor's own file, for one computer
 *.code-workspace
-/.config/tmux/plugins
 
 # The workflow kit's working folders.
 node_modules/
@@ -14,7 +13,7 @@ node_modules/
 # Research notes: they describe the owner's machines, and this repo is public.
 /docs/research/
 
-# Settings of one machine. On the old layout a linked folder can put them in here.
+# Settings of one machine. They have no business in here, and are never committed by mistake.
 /.config/dotfiles/
 /.local/state/
 /.local/share/dotfiles/

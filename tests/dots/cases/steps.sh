@@ -77,7 +77,7 @@ case_refuses() {
     (flock 9; exec sleep 60) 9< ~ & sleep 0.3; refuses 'a second run' 'in another window'; kill $!; wait
     rm -r ~/.local/share/dotfiles; : > ~/.local/share/dotfiles; chmod 500 ~/.local/share; write ~/.zshrc mine; asks w apply; answer w 'q stop' t; answer w 'Go ahead?' y; until_shows w 'ended with 1'; [ "$(cat ~/.zshrc)" = mine ] || die "it replaced a file it could not save"
 }
-case_refuses_the_old_layout() { mkdir -p ~/.config ~/.local/share; old_machine; publish /new new; sync; machine server; choose '"shell"'; before=$(links; contents); out=$(quietly 2>&1) && die "it went on"; says "$out" 'old layout'; [ "$before" = "$(links; contents)" ] || die "it changed a linked machine"; }
+case_refuses_the_old_layout() { mkdir -p ~/.config ~/.local/share; old_machine; beside_it; machine server; choose '"shell"'; before=$(links; contents); out=$(quietly 2>&1) && die "it went on"; says "$out" 'old layout'; [ "$before" = "$(links; contents)" ] || die "it changed a linked machine"; }
 case_a_file_changes_while_asked() {
     new_machine server; write ~/.zshrc 'mine'; choose '"shell"'; asks w apply; answer w 'q stop' t; until_shows w 'Go ahead?'; echo 'saved by an app' >> ~/.zshrc; press w y Enter; until_shows w 'ended with 1'; says "$(screen w)" 'changed in the meantime'; grep -q 'saved by an app' ~/.zshrc || die "it was lost"
 }
@@ -186,7 +186,7 @@ PY
 }
 # One linked folder is enough to tell the old layout, also when all its files are the same
 case_refuses_one_linked_folder() {
-    mkdir -p ~/.config/environment.d ~/.local/share; old_machine; publish /new new; sync; machine server; choose '"info"'; [ -L ~/.config/fastfetch ] || die "the folder is not linked"; cp /new/home/dot_config/fastfetch/config.jsonc "$DOTFILES/.config/fastfetch/" ; out=$(quietly 2>&1) && die "it went on"; says "$out" 'old layout'
+    mkdir -p ~/.config/environment.d ~/.local/share; old_machine; beside_it; machine server; choose '"info"'; [ -L ~/.config/fastfetch ] || die "the folder is not linked"; cp /new/home/dot_config/fastfetch/config.jsonc "$OLD_CLONE/.config/fastfetch/" ; out=$(quietly 2>&1) && die "it went on"; says "$out" 'old layout'
 }
 
 # Found by a second attack: a drive in the way, odd configs, and links of pieces that are off
@@ -201,17 +201,18 @@ case_odd_configs() {
     put '[data] # mine' 'pieces = ["info"]' '[data.work]' 'pieces = ["mine", "other"]' 'x = 1'; turn_on_helpers; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(grep -v '^asked = ' $config)" = $'[data] # mine\npieces = ["helpers", "info"]\n[data.work]\npieces = ["mine", "other"]\nx = 1' ] || die "$(cat $config)"
     put '[data]' 'note = """' 'pieces = none of this' '"""' 'pieces = ["info"]'; before=$(cat $config); turn_on_helpers; until_shows w 'ended with 1'; [ "$before" = "$(cat $config)" ] || die "the owner's text was changed"
 }
+an_old_clone() { cp -r /old ~/old; git -C ~/old init -q; git -C ~/old add -A; git -C ~/old commit -qm old; }
 case_a_link_of_a_piece_that_is_off() {
-    new_machine server; choose '"info", "helpers"'; quietly >/dev/null || die "set-up failed"; rm -r ~/.config/fastfetch; ln -s "$DOTFILES/.config/fastfetch" ~/.config/fastfetch; choose '"helpers"'
-    out=$(quietly 2>&1) && die "it went on: $out"; says "$out" 'old layout'; [ -f "$DOTFILES/.config/fastfetch/config.jsonc" ] || die "a file in the checkout was removed"
+    new_machine server; choose '"info", "helpers"'; quietly >/dev/null || die "set-up failed"; rm -r ~/.config/fastfetch; an_old_clone; ln -s ~/old/.config/fastfetch ~/.config/fastfetch; choose '"helpers"'
+    out=$(quietly 2>&1) && die "it went on: $out"; says "$out" 'old layout'; [ -f ~/old/.config/fastfetch/config.jsonc ] || die "a file in the checkout was removed"
 }
 case_a_folder_becomes_a_file() {
     new_machine server; write $WORK/home/dot_config/fastfetch/th/in a; commit folder; git -C "$DOTFILES" pull -q; choose '"info"'; quietly >/dev/null; write ~/.config/fastfetch/th/own mine; rm -r $WORK/home/dot_config/fastfetch/th; write $WORK/home/dot_config/fastfetch/th b; commit file; git -C "$DOTFILES" pull -q
     asks w apply; answer w 'q stop' t; answer w 'Go ahead?' y; until_shows w 'ended with 0'; [ "$(cat ~/.config/fastfetch/th) $(saved .config/fastfetch/th/own)" = 'b mine' ] || die "not as it should be"
 }
 case_a_link_of_a_file_left_out() {
-    new_machine server; choose '"info", "helpers"'; quietly >/dev/null || die "set-up failed"; rm -r ~/.config/fastfetch; ln -s "$DOTFILES/.config/fastfetch" ~/.config/fastfetch; write "$LOCAL/leave-out" '.config/fastfetch/**'
-    out=$(quietly 2>&1) && die "it went on: $out"; says "$out" 'old layout'; [ -f "$DOTFILES/.config/fastfetch/config.jsonc" ] || die "a file in the checkout was removed"
+    new_machine server; choose '"info", "helpers"'; quietly >/dev/null || die "set-up failed"; rm -r ~/.config/fastfetch; an_old_clone; ln -s ~/old/.config/fastfetch ~/.config/fastfetch; write "$LOCAL/leave-out" '.config/fastfetch/**'
+    out=$(quietly 2>&1) && die "it went on: $out"; says "$out" 'old layout'; [ -f ~/old/.config/fastfetch/config.jsonc ] || die "a file in the checkout was removed"
 }
 case_a_folder_becomes_a_link() {
     new_machine server; write $WORK/home/dot_config/fastfetch/th/in a; commit folder; git -C "$DOTFILES" pull -q; choose '"info"'; quietly >/dev/null; rm -r $WORK/home/dot_config/fastfetch/th; write $WORK/shared-th/in a; write $WORK/home/dot_config/fastfetch/symlink_th.tmpl '{{ .chezmoi.workingTree }}/shared-th'; commit link; git -C "$DOTFILES" pull -q

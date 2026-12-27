@@ -37,14 +37,11 @@
         "**/*.lua"
       ],
       "python": [
-        ".local/share/DaVinciResolve/**/*.py",
         "home/dot_local/share/DaVinciResolve/**/*.py"
       ],
       "shell": [
         "**/*.sh",
         "**/*.zsh",
-        ".bash_profile",
-        ".zshrc",
         "bin/*",
         "tests/dots/get-add-ons",
         "tools/private-check",
@@ -56,10 +53,6 @@
     },
     "diffExclude": [
       "docs/**/*.md",
-      ".helm.completion.zsh",
-      ".az.completion.zsh",
-      ".dotnet.completion.zsh",
-      ".config/superfile/theme/**",
       "home/dot_config/superfile/theme/**",
       "home/dot_config/zsh/pieces/completion-az.zsh",
       "**/package-lock.json",

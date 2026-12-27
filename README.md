@@ -1,34 +1,10 @@
-# Dot files manged by GNU stow
+# Dotfiles
 
-- Setup the dotfiles directory
+One setup for the shell, tmux, the editor, the terminal, and more, on every machine. A machine gets only the pieces it asks for. chezmoi puts the files in place from `home/`, and the command `dots` does the rest.
 
-    ```sh
-    # setup your .dotfiles directory under the home directory
-    mkdir ~/.dotfiles
-    ```
+## Set up a machine
 
-- Use git to clone the repo under .dotfiles
-
-    ```sh
-    cd ~/.dotfiles
-    git clone https://github.com/ordinarylinuxuser/.dotfiles .git .
-    ```
-
-- Install GNU stow on arch
-
-    ```sh
-    sudo pacman -S stow
-    ```
-
-- initiate the stow (make sure you backup your files and there is no existing config files there.)
-
-    ```sh
-    stow .
-    ```
-
-## Set up a machine with the new layout
-
-For a machine that is linked with stow, see [Move a machine over from the old layout](#move-a-machine-over-from-the-old-layout). On a new Arch machine:
+On a new Arch machine:
 
 ```sh
 sudo pacman -S --needed git chezmoi fzf diffutils && git clone https://github.com/ordinarylinuxuser/.dotfiles ~/.dotfiles && ~/.dotfiles/bin/dots
@@ -36,9 +12,11 @@ sudo pacman -S --needed git chezmoi fzf diffutils && git clone https://github.co
 
 It suggests the pieces that suit the machine, shows every file it would add, replace, or remove, and asks about each of yours that is in the way. Nothing changes before you say yes, and what it replaces is saved in `~/.local/share/dotfiles/backups/`. At the end it offers to install the programs your pieces still need: `y` for those, `a` for the useful ones too, and Enter for nothing. Run `dots` again to change the choice. Until the first run is done, and when `~/.dotfiles` is there already, start it with `~/.dotfiles/bin/dots`.
 
+A machine that is linked with stow, as this repo once was, is [moved over](#move-a-machine-over-from-the-old-layout) first.
+
 ## Move a machine over from the old layout
 
-For a machine whose files are links that `stow` made. It needs `sudo pacman -S --needed git chezmoi fzf diffutils`, and then a fresh clone beside the old one:
+For a machine whose files are links that `stow` made. Do not pull in its old clone, since the files that the links lead to are gone from the newest version. The last one with them has the tag `old-layout`. The move needs `sudo pacman -S --needed git chezmoi fzf diffutils`, and then a fresh clone beside the old one:
 
 ```sh
 git clone https://github.com/ordinarylinuxuser/.dotfiles ~/.dotfiles-new && ~/.dotfiles-new/bin/dots adopt
@@ -103,4 +81,4 @@ dots addons --add https://github.com/who/name
 
 `dots edit` shows the shared settings as a tree, opens a file or a whole folder, and asks whether the change is for all your machines or only this one.
 
-`dots local` opens the settings for one machine only, or makes them: `dots local tmux`, for example. It shows what can go in each file, and tries the program with it when you close it. They are in `~/.config/dotfiles/local/`, which git never sees. The new layout in `home/` reads them. The table in [the architecture](docs/dotfiles/architecture.md#local-settings) says which file is for which program.
+`dots local` opens the settings for one machine only, or makes them: `dots local tmux`, for example. It shows what can go in each file, and tries the program with it when you close it. They are in `~/.config/dotfiles/local/`, which git never sees. The shared files read them. The table in [the architecture](docs/dotfiles/architecture.md#local-settings) says which file is for which program.

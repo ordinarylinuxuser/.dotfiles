@@ -94,7 +94,7 @@ case_check_states() {
     # Names that a shell would read in another way
     mkdir -p ~/.config/systemd/user; write '/tmp/unit' "ExecStart=$DOTFILES/scripts/gone.sh"; cp /tmp/unit ~/.config/systemd/user/'a\x2db.service'; ln -s "$DOTFILES/gone" ~/.config/'a → b'; out=$(dots check); says "$out" 'edit --full a\\x2db.service'; step=$(grep -o 'rm ~/.*' <<< "$out"); bash -c "$step"; [ ! -L ~/.config/'a → b' ] || die "'$step' does not take it away"
 }
-case_check_on_the_old_layout() { mkdir -p ~/.config ~/.local/share; old_machine; publish /new new; sync; for _ in 1 2; do out=$(dots check); says "$out" 'on the old layout'; says_not "$out" 'dots apply'; says_not "$out" 'no pieces were chosen'; choose '"shell", "info"'; done; }
+case_check_on_the_old_layout() { mkdir -p ~/.config ~/.local/share; old_machine; beside_it; for _ in 1 2; do out=$(dots check); says "$out" 'on the old layout'; says_not "$out" 'dots apply'; says_not "$out" 'no pieces were chosen'; choose '"shell", "info"'; done; }
 case_check_reaches_no_live_service() { # a socket of the session, and one of an agent
     healthy '"shell"'; mkdir -p /run/user/1000; python3 -c 'import socket,time; s=[socket.socket(socket.AF_UNIX) for _ in range(2)]; s[0].bind("/run/user/1000/bus"); s[1].bind("/drive.sock"); [x.listen() for x in s]; time.sleep(60)' & sleep 0.5; export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus SSH_AUTH_SOCK=/drive.sock
     write "$LOCAL/zsh.zsh" '[[ -z $DBUS_SESSION_BUS_ADDRESS$SSH_AUTH_SOCK && ! -e /run/user/1000/bus ]] || exit 3'; out=$(dots check) || die "it reaches one: $out"; kill %1
