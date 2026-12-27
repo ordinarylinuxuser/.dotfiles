@@ -13,7 +13,6 @@
 ## Other guides
 
 - [Git and SSH keys](guides/git-ssh-setup.md)
-- [Game modding on Linux](guides/linux-game-modding.md)
 - [virsh commands](guides/virsh-commands.md)
 - [Windows 11 VM](guides/windows-11-vm.md)
 
