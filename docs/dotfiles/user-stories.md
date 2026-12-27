@@ -288,9 +288,10 @@ Acceptance:
 
 - It reports dead links, missing programs, pieces that are on but will not start with this config, and a machine that is behind.
 - It reports a job that runs from the repo's folder and whose script is gone. Risk: high (irreversible)
+- When nothing starts such a job of mine any more, that is a warning, with a command that moves its files away and deletes nothing. When it cannot tell, the job stays a problem.
 - Each problem comes with the next step.
 - It changes nothing.
-- It ends with a clear pass or fail that a script can read. Being behind, or a piece left not ready because I said no, is a warning and still passes. Every other problem fails.
+- It ends with a clear pass or fail that a script can read. Being behind, a job that is switched off, or a piece left not ready because I said no, is a warning and still passes. Every other problem fails.
 - A machine with a broken example of each kind has every one of them reported.
 - With no network, it says that being behind could not be checked, and still checks the rest.
 

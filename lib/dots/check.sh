@@ -425,15 +425,15 @@ HOME_SIGN='~/'
 
 # Jobs that run a script of the clone, or through ~/scripts
 check_jobs() {
-    local kind word job folder real good=0 target
-    local -A told=() folders=()
+    local kind word job folder real good=0 target unit key
+    local -A told=() folders=() steps=() off=()
     name_job_scripts || { trouble problem Jobs "they cannot be read"; return; }
-    empty lost-jobs
+    empty found-jobs lost-jobs off-jobs
     lost() { # the job, and what is wrong with it. A job that is enabled is there twice.
         real=$(readlink -m -- "$1")
         [ -z "${told[$real $2]-}" ] || return 0
         told[$real $2]=1
-        note lost-jobs "$1"$'\t'"$2"
+        note found-jobs "$1"$'\t'"$2"
     }
     while IFS=$'\t' read -r kind word job; do
         [ $kind != word ] || continue
@@ -454,6 +454,18 @@ check_jobs() {
         target=$(readlink -m -- "$job")
         [[ $target != "$CHECKOUT"/* ]] || lost "$job" "is a link to ${target/#"$HOME"/\~}, which is not there"
     done < "$WORK/dead-jobs"
+    # One that nothing starts does no harm, so it is no problem
+    while IFS=$'\t' read -r job kind; do
+        folder=$(units_folder "$job") unit=$(unit_of "$job") key=$folder/$unit
+        if [ -n "$folder" ] && [ -e "$job" ] && [[ $kind == *'which is not there' ]]; then
+            if [ -z "${steps[$key]-}" ]; then
+                if is_off "$unit"; then steps[$key]=$(put_away_job "$folder" "$unit" "${TRIGGERS[@]}"); else steps[$key]=on; fi
+                [ "${steps[$key]}" = on ] || note off-jobs "$key"
+            fi
+            [ "${steps[$key]}" = on ] || { off[$key]+="$unit $kind"$'\n'; continue; }
+        fi
+        note lost-jobs "$job"$'\t'"$kind"
+    done < "$WORK/found-jobs"
     if [ -s "$WORK/lost-jobs" ]; then
         trouble problem Jobs "$(plural "$(count lost-jobs)" 'cannot do its work' 'cannot do their work')"
         while IFS=$'\t' read -r job kind; do
@@ -462,10 +474,30 @@ check_jobs() {
     else
         fine Jobs "$(case $good in 0) echo "none runs a script of the setup" ;; 1) echo "one uses a script of the setup, and it is there" ;; *) echo "they use $good scripts of the setup, and those are there" ;; esac)"
     fi
+    if [ -s "$WORK/off-jobs" ]; then
+        trouble warning Jobs "$(plural "$(count off-jobs)" 'is switched off, and its script is gone' 'are switched off, and their scripts are gone')"
+        while IFS= read -r key; do
+            while IFS= read -r kind; do detail "$kind"; done <<< "${off[$key]%$'\n'}"
+            detail '' "${steps[$key]}"
+        done < "$WORK/off-jobs"
+    fi
     [ ! -s "$WORK/closed-jobs" ] || { trouble warning Jobs "some cannot be read, so not checked"; some closed-jobs; }
 }
 unit_of() { # what systemctl edit makes is in a folder with the name of the unit
     case $1 in *.d/*.conf) local folder=${1%/*}; folder=${folder##*/}; echo "${folder%.d}" ;; *) echo "${1##*/}" ;; esac
+}
+units_folder() { # the folder with the units of the user that a job is in, or nothing
+    local folder
+    for folder in "${USER_UNITS[@]}"; do [[ $1 != "$folder"/* ]] || echo "$folder"; done
+}
+# Moves a unit and what sets it off to a folder beside theirs, which systemd does not read
+put_away_job() { # the folder, and the units
+    local unit path to files=''
+    to="~/$(printf %q "${1#"$HOME"/}")"; to=${to%/user}/switched-off
+    for unit in "${@:2}"; do
+        for path in "$1/$unit" "$1/$unit.d"; do [ ! -e "$path" ] || files+=" ~/$(printf %q "${path#"$HOME"/}")"; done
+    done
+    echo "mkdir -p $to && mv --backup=numbered -t $to$files"
 }
 edit_job() {
     if [ -L "$1" ] && [ ! -e "$1" ]; then

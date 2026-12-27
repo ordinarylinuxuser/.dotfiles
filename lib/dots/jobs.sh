@@ -6,8 +6,9 @@
 # Every job here that can be read, into JOBS. The list job-links has where a job that is a link
 # leads, and closed-jobs what cannot be read.
 JOBS=()
+USER_UNITS=("$HOME/.config/systemd/user" "$HOME/.local/share/systemd/user")
 list_jobs() { # nothing, or a list of files that the setup takes out itself
-    local answer path job target number real=() places=("$HOME/.config/systemd/user" "$HOME/.local/share/systemd/user" "$HOME/.config/autostart"
+    local answer path job target number real=() places=("${USER_UNITS[@]}" "$HOME/.config/autostart"
         "$SYSTEM/etc/systemd/system" "$SYSTEM/etc/crontab" "$SYSTEM/etc/cron.d" "$SYSTEM/etc/cron.hourly" "$SYSTEM/etc/cron.daily" "$SYSTEM/etc/cron.weekly" "$SYSTEM/etc/cron.monthly")
     empty job-files crontab job-links closed-jobs
     JOBS=()
@@ -151,4 +152,81 @@ name_job_scripts() {
                 else if (word ~ /^\.\/[^\/]/ || word ~ /^[A-Za-z0-9_][A-Za-z0-9_.\/-]*\.(sh|bash|zsh|py|pl|rb|js)$/) say("word", word)
             }
         }' "${JOBS[@]}" > "$WORK/job-scripts"
+}
+
+# Whether nothing starts a unit of the user: it is not enabled and does not run, and neither does
+# anything that would start it, such as its timer. What sets it off, such as that timer, goes into
+# TRIGGERS. Where that cannot be told, it is not off. Reads JOBS.
+TRIGGERS=()
+is_off() { # the unit
+    local unit answer key value load active state names starters found path base
+    local todo=("$1") name='^[A-Za-z0-9:_.\-]+$'
+    local -A seen=(["$1"]=1)
+    TRIGGERS=()
+    command -v systemctl >/dev/null || return 1
+    while [ ${#todo[@]} -gt 0 ]; do
+        unit=${todo[0]} todo=("${todo[@]:1}")
+        # Of a template, any copy can be on
+        [[ $unit =~ $name ]] || return 1
+        answer=$(timeout 5 systemctl --user show --property=Names,LoadState,ActiveState,UnitFileState,BusName,TriggeredBy,WantedBy,RequiredBy,UpheldBy,BoundBy,OnFailureOf,OnSuccessOf -- "$unit" 2>/dev/null < /dev/null 8<&-) || return 1
+        load='' active='' state='' names=$unit starters=()
+        while IFS='=' read -r key value; do
+            case $key in
+                Names) names+=" $value" ;;
+                LoadState) load=$value ;;
+                ActiveState) active=$value ;;
+                UnitFileState) state=$value ;;
+                BusName) [ -z "$value" ] || return 1 ;; # D-Bus can start it
+                *) read -ra found <<< "$value"; starters+=("${found[@]}") ;;
+            esac
+        done <<< "$answer"
+        case $load in loaded | masked) ;; *) return 1 ;; esac
+        case $active in inactive | failed) ;; *) return 1 ;; esac
+        case $state in disabled | static | linked | masked | masked-runtime) ;; *) return 1 ;; esac
+        # systemd only says what it has read, so the files are asked too
+        named_in "$names" > "$WORK/named-in" || return 1
+        while IFS= read -r path; do
+            [ "$path" != on ] || return 1
+            starters+=("$(unit_of "$path")")
+        done < "$WORK/named-in"
+        for base in "${USER_UNITS[@]}"; do
+            for path in "$base/${unit%.*}".{timer,path,socket}; do
+                [ ! -e "$path" ] || grep -qE '^[[:space:]]*(Unit|Service)[[:space:]]*=' "$path" || starters+=("${path##*/}")
+            done
+        done
+        for found in "${starters[@]}"; do
+            [ -z "${seen[$found]-}" ] || continue
+            seen[$found]=1
+            todo+=("$found")
+            [ "$unit" != "$1" ] || case $found in *.timer | *.path | *.socket) TRIGGERS+=("$found") ;; esac
+        done
+    done
+}
+# The units of the user that name one of these in a way that can start it. It is the word on when
+# another job does so with systemctl, or when a link in a folder such as default.target.wants does.
+named_in() { # the names, with spaces between them
+    NAMES=$1 UNITS_A=${USER_UNITS[0]}/ UNITS_B=${USER_UNITS[1]}/ awk '
+        function has(text, name,    at, from, before, after) {
+            from = 1
+            while ((at = index(substr(text, from), name)) > 0) {
+                before = from + at > 2 ? substr(text, from + at - 2, 1) : ""; after = substr(text, from + at - 1 + length(name), 1)
+                if (before !~ /[A-Za-z0-9_.@:\\-]/ && after !~ /[A-Za-z0-9_.@:\\-]/) return 1
+                from += at
+            }
+            return 0
+        }
+        BEGIN { count = split(ENVIRON["NAMES"], names, " ") }
+        FNR == 1 {
+            ours = index(FILENAME, ENVIRON["UNITS_A"]) == 1 || index(FILENAME, ENVIRON["UNITS_B"]) == 1
+            file = FILENAME; sub(/.*\//, "", file)
+            if (ours && FILENAME ~ /\.(wants|requires|upholds)\/[^\/]*$/) for (i = 1; i <= count; i++) if (file == names[i]) { print "on"; exit }
+        }
+        /^[ \t]*[#;]/ || (ours && /^[ \t]*(After|Before|Conflicts|PartOf|Also|Alias|WantedBy|RequiredBy|UpheldBy|Description|Documentation)[ \t]*=/) { next }
+        !ours && !/systemctl/ { next }
+        {
+            for (i = 1; i <= count; i++) {
+                short = names[i]; sub(/\.service$/, "", short)
+                if (has($0, names[i]) || (/systemctl/ && has($0, short))) { print ours ? FILENAME : "on"; nextfile }
+            }
+        }' "${JOBS[@]}"
 }
