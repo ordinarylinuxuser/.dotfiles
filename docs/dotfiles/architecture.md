@@ -139,7 +139,7 @@ Every command that changes the home folder goes through the same six steps, in t
 | `dots remove` | Takes out every file dots put here that nobody changed since. Local settings, saved copies, and programs stay | CH-06 |
 | `dots check` | Whether the machine is in order, each problem with its next step (D-DOT-033) | CH-07 |
 | `dots share` | From a changed file to a pull request | CH-08 |
-| `dots adopt` | Brings in a machine on the old layout: links become real files first, then each difference is kept, shared, or dropped | CH-09 |
+| `dots adopt` | Moves a machine over from the old layout, from a fresh clone beside the old one (D-DOT-061) | CH-09 |
 | `dots edit` | Opens shared files, tries the programs, and asks where the changes go (DOT-22) | After CH-13 |
 | `dots list` | Every piece, with its state here and what is chosen for it, then config here that no piece has (D-DOT-039) | CH-10 |
 | `dots add` | From config on this machine to a new piece, the way of `dots share` | CH-10 |
@@ -158,6 +158,22 @@ Every command that changes the home folder goes through the same six steps, in t
 - **A link to a folder** in the way, such as a linked `~/.config`, is treated as the folder it leads to and never replaced.
 - **What was put here** is chezmoi's own record, with a checksum for each file. The script keeps no second copy.
 - **Kept small.** The script asks chezmoi for anything chezmoi can answer. It never merges, and never parses another program's messages.
+
+## Moving a machine over
+
+`dots adopt` does what only a machine on the old layout needs, and leaves the rest to the usual run.
+
+1. **Look.** What is only on that machine is listed before anything moves: changed files, commits, stashes, new and ignored files, and jobs that would go on with another script.
+2. **Save.** `~/.dotfiles-adopt` gets what each file holds, a patch for each changed one, and the timers of the user.
+3. **Cut loose.** A copy takes the place of a link to a file. A folder that is a link is not copied: the real one comes out of the clone, so that programs with a file open in it go on, and the clone gets the files back that git knows. Those of programs only move with the folder.
+4. **Note.** Files that nobody changed, by what is in them and not by what git says, go into chezmoi's record as if `dots` had written them. So the usual run updates or removes them, saved first, and asks only about the changed ones.
+5. **Swap.** Both clones get another name, right after each other. The old one is `~/.dotfiles-old`, and nothing deletes it.
+
+- **Stopped anywhere**, the next run leaves alone what is done and goes on.
+- **systemd** is told to read its units again, and no timer is started, since that can start its job.
+- **Nothing is deleted.** What goes from the home folder is moved to `~/.dotfiles-adopt/away`: links to files that are gone, and old files that nothing reads once the shared one is there.
+- **Not noted:** EasyEffects, which its app writes until CH-14 looks after it, and the old zsh files while a changed `.zshrc` still reads them.
+- **Going back** is a few commands in the README, since `dots remove` and the saved files do the work.
 
 ## Sharing a change
 
@@ -262,7 +278,7 @@ Making a change touches neither the home folder nor the files of the clone, and 
 - **Contrast.** The shared looks have at least 4.5 to 1 for every colour that text has, and a test holds them to it. For any other look, `dots` names the colours that are hard to read.
 - **What follows at once** is what reads the colours as it runs: Alacritty, tmux, and the lists of fzf. Konsole, the editor, and the file manager read them when they start. All that has the 16 colours of the terminal, such as the prompt, `ls`, and `bat`, follows the terminal.
 - **The bar of tmux** is in `~/.config/tmux/bar.conf`. It has the session, the windows, the folder, the time, and on a laptop the battery. Over SSH it has the name of the machine too, and so has the prompt outside tmux. That is kept for each terminal, since two can look at one session.
-  - `@bar_shape` sets the ends of the pills: round, slant, or square. The shared one is round, and a machine sets its own in its local `tmux.conf`.
+  - `@bar_shape` sets the ends of the pills: round, slant, or square. A machine sets its own in its local `tmux.conf`.
   - The console without a desktop has eight colours, so there the bar takes those of the console.
 
 ## Icons
@@ -301,5 +317,4 @@ What this design leaves open, and the chunk that settles it.
 
 | Open | Chunk |
 | --- | --- |
-| Work set aside in the checkout | CH-09 |
 | How a helper says what it needs | CH-14 |

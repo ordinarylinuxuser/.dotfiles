@@ -269,6 +269,7 @@ status() {
     leftovers > "$WORK/leftovers" || fail "could not list what is not part of the setup any more"
     say_list "Not part of your setup any more, and still here:" "$WORK/leftovers"
     show_kind linked "Linked to the old layout, not changed here:"
+    [ ${#CHECKOUTS[@]} = 0 ] || printf 'To move this machine over from the old layout: %s\n\n' "$(how_to_adopt)"
     if [ -n "$chosen" ]; then
         load_pieces
         pieces_on > "$WORK/on" && mapfile -t pieces < "$WORK/on" && find_not_ready "${pieces[@]}" || fail "could not tell which pieces are ready"

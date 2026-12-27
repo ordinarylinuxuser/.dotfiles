@@ -25,6 +25,7 @@ What the setup keeps on each machine, and what removes it. There is no database:
 | The look this machine picked, and those added here or made by the owner | `~/.config/dotfiles/local/look` and `looks/` in there | `dots theme` | The owner deletes them, or picks the shared look, which takes the pick away |
 | A look of the owner's that is not done yet | `~/.config/dotfiles/local/looks/.<name>.draft` | `dots theme --own` | The look is used, or the owner deletes it |
 | How a file was, when `dots local` or `dots edit` could not put it back | `~/.local/state/dotfiles/<name>.before` | `dots local` | The owner deletes it |
+| What a machine of the old layout had: its links, what each file held, the owner's changes, and the timers | `~/.dotfiles-adopt`, `~/.dotfiles-adopt-stopped-<date>` for a save that was stopped, and the old clone in `~/.dotfiles-old` | `dots adopt` | The owner deletes them |
 | A mark for each start of zsh that is not done yet | `~/.local/state/dotfiles/shell-starts/` | zsh | The first start that gets to its end |
 | The two versions the clone is moving between | `~/.local/state/dotfiles/moving` | An update | The update, once the clone has moved |
 | Scripts of the clone that a job here still uses, for the moment the clone moves, and their names | `for-jobs/` and `kept-for-jobs` in `~/.local/state/dotfiles/` | An update | The files right after; the names when the setup is removed |
@@ -48,6 +49,7 @@ What the setup keeps on each machine, and what removes it. There is no database:
 | What | Why it is sensitive | How it is kept |
 | --- | --- | --- |
 | Backups | Hold the owner's older files, which may hold private values | Readable by the owner only, never in the repo |
+| What `dots adopt` saved, and the old clone | The same as a backup, and the owner's own changes | Readable by the owner only. The clone keeps the mode it had. `dots` names both at the end, and never deletes them |
 | `~/.gitconfig` | A name, an email, and how to sign in | Readable by the owner only when set-up makes it, and never shared |
 | Local settings and the script's config | Addresses, sign-in names, and the private repo's address | Readable by the owner only, outside the repo |
 | Private values themselves | Passwords and keys | Only in the private settings repo. The script checks for their names and never prints a value |

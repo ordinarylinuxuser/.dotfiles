@@ -6,7 +6,7 @@
 # never straight into a loop, where the exit code is lost (ERR-023).
 
 no_room() {
-    [ "$CHANGING" = no ] || fail "no room to write in $WORK. Files were changed already; run dots apply to finish"
+    [ "$CHANGING" = no ] || fail "no room to write in $WORK. Files were changed already; run ${FINISH_WITH:-dots apply} to finish"
     fail "no room to write in $WORK, so nothing was changed"
 }
 

@@ -200,4 +200,4 @@ done_with() { # what to say
     [ $# = 0 ] || echo "$1"
 }
 # What git or gh said, without its hints, and without a sign-in that stands in an address
-say_trouble() { grep -v '^hint:' "$1" | tail -n 4 | sed -E 's#([a-z]+://)[^/@ ]*@#\1#g' | readable >&2; }
+say_trouble() { grep -v '^hint:' "$1" | tail -n 4 | without_sign_in | readable >&2; }

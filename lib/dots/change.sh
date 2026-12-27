@@ -167,7 +167,7 @@ make_plan() {
     empty settled unanswered old-left add update ask take leave same differing both lost
     differences > "$WORK/differences.new" || fail "${LOAD_SAYS:-could not compare this machine with the shared setup}; nothing was changed"
     mv -- "$WORK/differences.new" "$WORK/differences" || no_room
-    [ ${#CHECKOUTS[@]} -eq 0 ] || fail "this machine is on the old layout, linked to ${CHECKOUTS[0]}. dots cannot move it over yet; nothing was changed"
+    [ ${#CHECKOUTS[@]} -eq 0 ] || fail "this machine is on the old layout, linked to ${CHECKOUTS[0]}. Nothing was changed. To move it over: $(how_to_adopt)"
     while IFS=$'\t' read -r kind path; do
         differs[$path]=1
         note differing "$path"
@@ -403,8 +403,12 @@ note_the_same() {
             mode=$(stat -c %a "$WORK/shared/$path") || return 1
             mode=$((8#$mode))
         fi
-        cm state set --bucket entryState --key "$HOME/$path" --value "{\"type\":\"$type\",\"mode\":$mode,\"contentsSHA256\":\"$sum\"}" || return 1
+        record_entry "$path" $type "$mode" "$sum" || return 1
     done < "$WORK/same"
+}
+# One file or link in chezmoi's record, as if it had written that
+record_entry() { # the path, file or symlink, the mode as a number, and the checksum
+    cm state set --bucket entryState --key "$HOME/$1" --value "{\"type\":\"$2\",\"mode\":$3,\"contentsSHA256\":\"$4\"}"
 }
 
 # Step 5

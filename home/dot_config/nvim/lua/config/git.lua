@@ -10,13 +10,21 @@ function M.watch_nothing()
   vim.env.GIT_CONFIG_COUNT = tostring(count + 1)
 end
 
--- Whether a folder has settings of its own for programs that its files go through
+-- Whether a folder has settings of its own for programs that its files go through, or a repo inside it that
+-- git looks into for the state of the whole
 ---@param root string
 ---@return boolean
 local function has_filters(root)
   local done = vim.system({ "git", "-C", root, "config", "--show-scope", "--name-only", "--get-regexp", [[^filter\..*\.(clean|process)$]] }, { text = true }):wait()
   for _, line in ipairs(vim.split(done.stdout or "", "\n")) do
     if line:find("^local%s") or line:find("^worktree%s") then
+      return true
+    end
+  end
+  local inside = vim.system({ "git", "-C", root, "ls-files", "--stage", "-z" }, { text = true }):wait()
+  for _, entry in ipairs(vim.split(inside.stdout or "", "\0", { trimempty = true })) do
+    local path = entry:match("^160000 %x+ %d\t(.+)$")
+    if path and vim.uv.fs_stat(root .. "/" .. path .. "/.git") and has_filters(root .. "/" .. path) then
       return true
     end
   end
