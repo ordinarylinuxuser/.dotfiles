@@ -2,14 +2,13 @@
 
 ## Arch Linux guides
 
-- [Base install](guides/arch/01-base-install.md)
-- Desktop, pick one:
-  - [GNOME](guides/arch/02-desktop-gnome.md)
-  - [KDE](guides/arch/02-desktop-kde.md)
-  - [Hyprland](guides/arch/02-desktop-hyprland.md)
-- [Hardware drivers](guides/arch/03-hardware-drivers.md)
-- [Terminal setup](guides/arch/04-terminal-setup.md)
-- [Essential apps](guides/arch/05-apps.md)
+[From an empty disk to your setup](guides/arch/README.md) is the path, in this order:
+
+1. [Install Arch](guides/arch/01-base-install.md)
+2. [The KDE desktop](guides/arch/02-desktop-kde.md)
+3. [The graphics driver](guides/arch/03-hardware-drivers.md)
+4. [The terminal, with dots](guides/arch/04-terminal-setup.md)
+5. [More programs](guides/arch/05-apps.md)
 
 ## Other guides
 

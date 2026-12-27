@@ -1,108 +1,41 @@
-# Arch Linux Essential Apps
+# 5. More programs
 
-## Prerequisites
+Programs that `dots` does not install, each on its own, so take only what you want. It needs yay, from [the base install](01-base-install.md#after-the-first-start).
 
-1. You have the [Base Installation](01-base-install.md) done.
+## Every day
 
-## Installation Steps
+| For | Command |
+| --- | --- |
+| A browser | `sudo pacman -S firefox` |
+| Documents and spreadsheets | `sudo pacman -S libreoffice-fresh` |
+| Visual Studio Code | `yay -S visual-studio-code-bin` |
+| Packages in a window | `yay -S octopi` |
+| Starting other systems from a USB stick | `yay -S ventoy-bin` |
 
-- Install reflector Simple
+For a microphone without noise, turn on the piece `audio` in `dots`.
 
-    ```sh
-    yay -S reflector-simple
-    ```
+## Games
 
-- If you need a gui software installer (since software center on gnome will only provide flatpak support) install octopi. (I am not too fond of pamac, if you like that you can install that, your choice)
+The driver's `lib32` packages from [the graphics driver](03-hardware-drivers.md) have to be there first. Otherwise pacman may offer you those of another card.
 
-    ```sh
-    yay -S octopi
-    ```
+| For | Command |
+| --- | --- |
+| Steam | `sudo pacman -S steam` |
+| Other versions of Proton | `yay -S protonup-qt` |
+| Epic Games and GOG | `yay -S heroic-games-launcher-bin` |
+| Windows programs outside Steam | `sudo pacman -S wine` |
 
-- Install brower of your choosing
+Steam brings Proton, which has DirectX 9 to 12. The piece `gaming` in `dots` shows frames and temperatures over a game.
 
-    ```sh
-    sudo pacman -S firefox
-    ```
+## Docker
 
-- Install ventoy (if you want to make a usb live disk)
+```sh
+sudo pacman -S --needed docker docker-compose docker-buildx
+sudo systemctl enable --now docker.socket
+```
 
-    ```sh
-    yay -S ventoy-bin
-    ```
+To use it without `sudo`, add yourself to its group, then sign out and in again. Anyone in that group can become root:
 
-- Install Libreoffice
-
-    ```sh
-    yay -S libreoffice-fresh
-    ```
-
-- Grub Customizer.
-
-    ```sh
-    #install grub customizer
-    sudo pacman -S grub-customizer
-    ```
-
-- Noise cancellation for the Mic
-
-    ```sh
-    yay -S noisetorch-bin
-
-    ```
-
-- Install Visual Studio Code
-
-    ```sh
-    yay -S visual-studio-code-bin
-    ```
-
-### For Gaming Setup
-
-- Install steam. (You can use flatpak version if you like but i like the native packages.)
-  
-    ```sh
-    # install the steam
-    sudo pacman -S steam-native-runtime
-    
-    # install vulkan tools if you like
-    sudo pacman -S vulkan-tools
-    
-    #install the directx 9 to 12 support
-    yay -S dxvk-bin vkd3d vkd3d-proton-bin
-
-    #install wine for .net apps
-    sudo pacman -S wine
-    ```
-
-- Install protonup-qt for managing the proton versions
-  
-  ```sh
-  yay -S protonup-qt
-  ```
-
-- Install Heroic launcher for epic games
-
-  ```sh
-  yay -S heroic-games-launcher-bin
-  ```
-
-## For docker setup
-
-- Install docker
-
-    ```sh
-    yay -S docker docker-compose docker-buildx
-    ```
-
-- add your user to the docker group
-
-    ```sh
-    sudo usermod -aG docker $USER
-    ```
-
-- Enable and start the docker service
-
-    ```sh
-    sudo systemctl enable --now docker
-    sudo systemctl enable --now containerd
-    ```
+```sh
+sudo usermod -aG docker $USER
+```

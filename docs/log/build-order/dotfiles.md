@@ -35,4 +35,4 @@ Done: `dots run` with the helpers the owner keeps, and the microphone preset and
 
 ### CH-15
 
-- **From Q-009.** The guides under `docs/guides/arch` are partly out of date, and set up what `dots` does by now.
+Done: the Arch guides as one path that ends in `dots`, for KDE only. Tried from an empty disk in a virtual machine. Not tried: Wi-Fi, Bluetooth, a printer, and the drivers of Intel and NVIDIA cards.

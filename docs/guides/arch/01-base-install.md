@@ -1,268 +1,218 @@
-# Installation of Arch Linux Base
+# 1. Install Arch
 
-## Video Tutorial
+From an empty disk to an Arch system that starts by itself, for a computer with UEFI and no other system on it. It is the first page of [the path](README.md), and was last tried on 2026-12-27.
 
-[![ARCH BASE INSTALL](https://img.youtube.com/vi/LtHysGTXt_w/0.jpg)](https://www.youtube.com/watch?v=LtHysGTXt_w)
+There is a video of an older version of this page: [Arch base install](https://www.youtube.com/watch?v=LtHysGTXt_w).
 
-## Prerequisites
+## Before you start
 
-1. Download the latest ISO from the [archlinux.org](https://archlinux.org/download/)
+1. Download the newest image from [archlinux.org](https://archlinux.org/download/), and check it against the checksum there.
+2. Put it on a USB stick with [Ventoy](https://www.ventoy.net/en/index.html), where you only copy the file, or with [balenaEtcher](https://etcher.balena.io/).
+3. Switch Secure Boot off in the firmware's settings, since the image does not start with it.
+4. Start from the stick. The key for the boot menu is often F2, F8, F9, F12, or Del.
 
-2. Use [Ventoy](https://www.ventoy.net/en/index.html) or [BalenaEthcer](https://etcher.balena.io/) to create a boot-able usb flash drive. (Look through the guide on specific software you are using). I prefer ventoy as it just copy paste your iso & allows multiple boot choice.
+## Go online
 
-3. Boot from the USB. (Each Vendor might have different Keys for this.) (Try F2, F8, F9, F12 or DEL). Or you can just go to BIOS and check it.
+A cable works at once. For Wi-Fi, replace `NETWORK` with its name:
 
-4. This is for EFI boot system, not BIOS. (Most new system use EFI anyway, if you want a guide for bios email me i will create a separate guide if requested)
+```sh
+iwctl station wlan0 scan
+iwctl station wlan0 get-networks
+iwctl station wlan0 connect NETWORK
+```
 
-5. This is not for a dual boot approach. (I may have another guide for that please check, if not email me i will create if requested)
+Check the connection and the clock. The second command has to say `System clock synchronized: yes`:
 
-## Installation Steps
+```sh
+ping -c 3 ping.archlinux.org
+timedatectl
+```
 
-- Check Internet Connection.
-  
-  ```sh
-  ip link
-  ```
+## Divide the disk
 
-- If you are connected via Ethernet it should already show UP status otherwise you can use iwctl utility to connect to wifi. Reference: <https://wiki.archlinux.org/title/Iwd#iwctl>
+**This erases the disk.** Find its name first, such as `nvme0n1` or `sda`:
 
-  ```sh
-  iwctl
-  device list
-  station wlan0 scan # scan for networks
-  station wlan0 get-networks 
-  station wlan0 connect SSID # connect
-  ```
+```sh
+lsblk
+```
 
-- update the system clock.
-  
-  ```sh
-  timedatectl status
-  ```
+Open it, with its name in place of `nvme0n1`:
 
-- Create the partitions. Ideally you want to have /boot /home /root and a swap partitions but you can get away with not having /home partition separately. It's just a preference. We will use [cfdisk](https://man.archlinux.org/man/cfdisk.8.en). It has a nice terminal ui so it makes things easy.
+```sh
+cfdisk /dev/nvme0n1
+```
 
-  ```sh
-  lsblk # find your disk label it should be sda or sdb in my case it is nvme0n1
-  cfdisk /dev/nvme0n1 # Enter the utility modify the disk 
-  ```
+Pick `gpt` if it asks, delete what is there, make these three partitions, and choose Write:
 
-  - Once entering the utility the create first partition. it should be boot. 500 MB should be more than enough if you don't plan to run multiple kernels, i prefer 1 GB. It's up to you. Make sure it has Type is EFI System
-  - Create a swap partition if you want. it's optional. I prefer 10G of swap.
-  - Create separate home if you want. here we will be using btrfs file system so it actually not needed.
-  - The rest will be a single linux partition. It will look something like below
+| Partition | Size | Type |
+| --- | --- | --- |
+| 1, for starting | 1G | EFI System |
+| 2, swap | 10G | Linux swap |
+| 3, everything else | The rest | Linux filesystem |
 
-      | Partition | Size | FileSystem        |
-      | --------- | ---- | ----------------- |
-      | Boot      | 1G   | EFI System        |
-      | SWAP      | 10G  | Linux SWAP        |
-      | Root      | Rest | Linux File System |
-  - Write the partitions to disk
+The next blocks use these names. For a disk such as `sda`, they are `/dev/sda1`, and so on:
 
-- We have only created the partitions, we have not formatted or created a file system yet. so let's do that.
+```sh
+efi=/dev/nvme0n1p1
+swap=/dev/nvme0n1p2
+root=/dev/nvme0n1p3
+```
 
-  - Format the partitions
+Format them, and make the parts of the btrfs file system:
 
-    ```sh
-    lsblk # check the newly created partitions label
-    mkfs.fat -F32 /dev/nvme0n1p1 # format the EFI partition with Fat 32
-    mkswap /dev/nvme0n1p2 # set the partition as swap
-    swapon /dev/nvme0n1p2 # enable the swap
-    mkfs.btrfs /dev/nvme0n1p3 # format the root partition with btrfs
-    ```
+```sh
+mkfs.fat -F 32 $efi
+mkswap $swap
+mkfs.btrfs -f $root
+mount $root /mnt
+btrfs subvolume create /mnt/@ /mnt/@home /mnt/@varlog /mnt/@varcache
+umount /mnt
+```
 
-  - create the btrfs sub volumes
+Mount them where the new system will have them:
 
-    ```sh
-    mount /dev/nvme0n1p3 /mnt # mount the root to /mnt
-    btrfs su cr /mnt/@ # root subvol
-    btrfs su cr /mnt/@home # home subvol
-    btrfs su cr /mnt/@varlog # var log subvol
-    btrfs su cr /mnt/@varcache # var cache subvol
-    umount /mnt # unmount the partition
-    ```
+```sh
+mount -o noatime,compress=zstd,subvol=@ $root /mnt
+mount --mkdir -o noatime,compress=zstd,subvol=@home $root /mnt/home
+mount --mkdir -o noatime,compress=zstd,subvol=@varlog $root /mnt/var/log
+mount --mkdir -o noatime,compress=zstd,subvol=@varcache $root /mnt/var/cache
+mount --mkdir $efi /mnt/boot
+swapon $swap
+```
 
-- Now we will prepare for changing root to /mnt (check <https://wiki.archlinux.org/title/Chroot>). Basically we want to have a separate system with its own root. we will use a handy script from arch called [arch-chroot](https://man.archlinux.org/man/arch-chroot.8). but before that we need to prepare for certain thing and mount our partitions to that /mnt path.
+## Install the system
 
-  - mount the sub volumes.
+Pick the fastest mirrors, with your own country. The new system gets the same list:
 
-    ```sh
-    mount -o noatime,compress=zstd,space_cache=v2,subvol=@ /dev/nvme0n1p3 /mnt
-    mkdir /mnt/{boot,home,var,opt,tmp} # create the directories
-    mkdir /mnt/var/{log,cache} # create the directories
-    mount -o noatime,compress=zstd,space_cache=v2,subvol=@home /dev/nvme0n1p3 /mnt/home
-    mount -o noatime,compress=zstd,space_cache=v2,subvol=@varlog /dev/nvme0n1p3 /mnt/var/log
-    mount -o noatime,compress=zstd,space_cache=v2,subvol=@varcache /dev/nvme0n1p3 /mnt/var/cache
-    mount /dev/nvme0n1p1 /mnt/boot # mount the boot
-    ```
+```sh
+reflector --protocol https --country Japan --latest 5 --sort rate --save /etc/pacman.d/mirrorlist
+```
 
-  - update the mirror list
+Install the base. For an Intel processor, write `intel-ucode` in place of `amd-ucode`:
 
-    ```sh
-    reflector --protocol https --country 'Japan' --latest 5 --sort rate --save /etc/pacman.d/mirrorlist
-    ```
+```sh
+pacstrap -K /mnt base base-devel linux linux-headers linux-firmware amd-ucode sof-firmware btrfs-progs dosfstools exfatprogs ntfs-3g grub efibootmgr networkmanager firewalld reflector pacman-contrib git neovim man-db man-pages texinfo
+```
 
-  - install the essential packages
+Write down what is mounted, and go into the new system:
 
-    ```sh
-    pacstrap -K /mnt base base-devel linux linux-firmware vi neovim btrfs-progs dosfstools exfatprogs ntfs-3g networkmanager man-db man-pages sof-firmware sof-tools texinfo
-    ```
+```sh
+genfstab -U /mnt >> /mnt/etc/fstab
+arch-chroot -S /mnt
+```
 
-  - generate the fstab. (Linux will use this file to mount your partitions at boot)
+## Set it up
 
-    ```sh
-    genfstab -U /mnt >>/mnt/etc/fstab # Use -U to use UUID so it's unique
-    ```
+All of this runs inside the new system. Change these three to yours first; the zones are in `/usr/share/zoneinfo`:
 
-  - arch-chroot into the new system
+```sh
+me=olu
+name=my-computer
+zone=Asia/Shanghai
+```
 
-    ```sh
-    arch-chroot /mnt
-    ```
+Time, language, and the computer's name:
 
-- set time zone
+```sh
+ln -sf /usr/share/zoneinfo/$zone /etc/localtime
+hwclock --systohc
+sed -i 's/^#en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
+locale-gen
+echo LANG=en_US.UTF-8 > /etc/locale.conf
+echo KEYMAP=us > /etc/vconsole.conf
+echo $name > /etc/hostname
+```
 
-    ```sh
-    ln -sf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime
-    hwclock --systohc
-    ```
+Colours in pacman, and the 32-bit programs that Steam needs:
 
-- set localization
+```sh
+sed -i 's/^#Color/Color/; s/^#VerbosePkgLists/VerbosePkgLists/; /^#\[multilib\]/,/^#Include/s/^#//' /etc/pacman.conf
+pacman -Syu
+```
 
-    ```sh
-    nvim /etc/locale.gen # uncomment the desired lang
-    locale-gen
-    echo "LANG=en_US.UTF-8" >>/etc/locale.conf
-    ```
+Your own user, who may use `sudo`:
 
-- set localhostname
+```sh
+useradd -mG wheel $me
+echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/wheel
+chmod 440 /etc/sudoers.d/wheel
+```
 
-    ```sh
-    echo "olu-laptop" >>/etc/hostname
-    nvim /etc/hosts
-    # #127.0.0.1 localhost
-    # #::1  localhost
-    # #127.0.1.1 myhostname.localdomain myhostname
-    ```
+A password for your user, and then one for root:
 
-- set root password
+```sh
+passwd $me
+```
 
-    ```sh
-    passwd
-    ```
+```sh
+passwd
+```
 
-- update the pacmanconfig
+What starts the computer:
 
-    ```sh
-    nvim /etc/pacman.conf # enable color, paralleldownloads,VerbosePkgList, add ILoveCandy & enable multilib
-    ```
+```sh
+grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=ArchGrub
+grub-mkconfig -o /boot/grub/grub.cfg
+```
 
-- installing essential tools
+What runs from the first start: the network, the firewall, and the clock:
 
-    ```sh
-    pacman -S grub grub-btrfs inotify-tools efibootmgr base-devel linux-headers os-prober reflector git mtools xdg-user-dirs net-tools
-    ```
+```sh
+systemctl enable NetworkManager firewalld systemd-timesyncd
+```
 
-- add btrfs module to mkinitcpio & recreate the image
+Leave the new system, and restart without the stick:
 
-    ```sh
-    nvim /etc/mkinitcpio.conf # MODULES(btrfs)
-    mkinitcpio -p linux
-    ```
+```sh
+exit
+umount -R /mnt
+reboot
+```
 
-- If you have bluetooth or printer
+## After the first start
 
-  ```sh
-  pacman -S bluez bluez-utils cups avahi nss-mdns
-  nvim /etc/nsswitch.conf #this is for avahi
-  #change host line as below
-  #hosts: mymachines mdns_minimal [NOTFOUND=return] resolve [!UNAVAIL=return] files myhostname dns
-  ```
+Sign in as your user. For Wi-Fi, `nmtui` connects you.
 
-- add a user & add to sudo (wheel) group
+Install yay, which installs from the AUR, the packages that Arch's users keep:
 
-  ```sh
-   useradd -mG wheel olu
-   passwd olu   #set pass for user
-   EDITOR=nvim visudo #umcommment %wheel ALL=(ALL) ALL
-  ```
+```sh
+git clone https://aur.archlinux.org/yay-bin.git /tmp/yay-bin
+cd /tmp/yay-bin && makepkg -si
+```
 
-- Install the boot-loader grub
+## If you need it
+
+- **Bluetooth:**
 
   ```sh
-  grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=ArchGrub
-  #edit the default grub
-  nvim /etc/default/grub #enable os-prober #GRUB_DISABLE_OS_PROBER=false (if you have dual boot or OSes)
-  grub-mkconfig -o /boot/grub/grub.cfg
+  sudo pacman -S --needed bluez bluez-utils
+  sudo systemctl enable --now bluetooth
   ```
 
-- Enable the services
+- **A printer.** Most work without a driver. The last two lines let the computer find one on the network:
 
   ```sh
-  systemctl enable NetworkManager
-  systemctl enable bluetooth
-  systemctl enable cups
-  systemctl enable avahi-daemon.service
+  sudo pacman -S --needed cups avahi nss-mdns
+  sudo systemctl enable --now cups avahi-daemon
+  sudo sed -i 's/^hosts:.*/hosts: mymachines mdns_minimal [NOTFOUND=return] resolve [!UNAVAIL=return] files myhostname dns/' /etc/nsswitch.conf
+  sudo firewall-cmd --permanent --add-service=mdns && sudo firewall-cmd --reload
   ```
 
-- Configure the machine for ssh (make it easy if you are running it into vm)
+- **Signing in from another computer.** Put [your key](../git-ssh-setup.md) in `~/.ssh/authorized_keys` first, since this lets nobody in with a password. The firewall lets SSH through already:
 
   ```sh
-  pacman -S openssh
-  systemctl enable sshd.service
+  sudo pacman -S --needed openssh
+  printf 'PasswordAuthentication no\nAuthenticationMethods publickey\n' | sudo tee /etc/ssh/sshd_config.d/20-keys-only.conf
+  sudo sshd -t && sudo systemctl enable --now sshd
   ```
 
-- exit & restart
+- **Windows on the same computer.** This page does not cover sharing a disk with it. For Windows on another disk, this adds it to the start menu, and keeps both clocks right:
 
   ```sh
-  exit
-  umount -R /mnt
-  shutdown now
+  sudo pacman -S --needed os-prober fuse3
+  echo GRUB_DISABLE_OS_PROBER=false | sudo tee -a /etc/default/grub
+  sudo grub-mkconfig -o /boot/grub/grub.cfg
+  sudo timedatectl set-local-rtc 1
   ```
 
-- After reboot login to account
-
-  ```sh
-  #if it says change directory faild & can't find home dir & logging in with home ="/" then run following command
-  sudo mkhomedir_helper olu (olu is your username)
-  # if there are no default xdg directories like Document Downloads etc run following command
-  xdg-user-dirs-update 
-  nmtui #terminal ui to login to network
-  ```
-
-- Install yay for convenience
-
-  ```sh
-  cd Documents
-  # install yay
-  git clone https://aur.archlinux.org/yay-bin.git
-  cd yay-bin
-  makepkg -si
-  ```
-
-- Install firewall
-
-  ```sh
-  sudo pacman -S firewalld
-  #enable the firewall
-  sudo systemctl enable firewalld.service
-  ```
-
-- Install Fonts for different langs
-
-  ```sh
-  #install the fonts
-  sudo pacman -S adobe-source-han-sans-otc-fonts adobe-source-han-serif-otc-fonts ttf-liberation
-  ```
-
-- Install pacman-contrib for checkupdates script
-
-  ```sh
-  sudo pacman -S pacman-contrib
-  ```
-
-- Set RTC Time Clock to local timezone (if you are using dual boot with windows helps to avoid hw clock sync issues)
-  
-  ```sh
-  timedatectl set-local-rtc 1
-  ```
+Next: [the KDE desktop](02-desktop-kde.md). A server or a machine without a screen goes straight to [the terminal](04-terminal-setup.md).

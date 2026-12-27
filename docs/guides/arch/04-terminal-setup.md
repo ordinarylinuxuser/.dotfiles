@@ -1,55 +1,26 @@
-# Installation of Terminal Setup for ArchLinux
+# 4. Set up the terminal with dots
 
-## Prerequisites
+The shell, tmux, the editor, and the rest of this repo's setup. It needs [the base install](01-base-install.md), and works with or without a desktop.
 
-1. You have the [Base Installation](01-base-install.md) done.
+1. On a machine with a screen, install the font with the icons that the setup shows:
 
-## Installation Steps
+   ```sh
+   sudo pacman -S --needed ttf-jetbrains-mono-nerd
+   ```
 
-- Install Alacritty
+2. Get the setup, and start it:
 
-     ```sh
-     sudo pacman -S alacritty
-     ```
+   ```sh
+   sudo pacman -S --needed git chezmoi fzf diffutils && git clone https://github.com/ordinarylinuxuser/.dotfiles ~/.dotfiles && ~/.dotfiles/bin/dots
+   ```
 
-- Install zsh & zsh-completion
+3. Tick the pieces you want, and press `a` at the list of files to take all of them. At the end it offers to install the programs that your pieces need: `a` takes the useful ones too.
+4. Make zsh your shell, then sign out and in again:
 
-     ```sh
-     sudo pacman -S zsh zsh-completions ttf-hack-nerd ttf-jetbrains-mono-nerd bat fd eza tree
-     ```
+   ```sh
+   chsh -s /usr/bin/zsh
+   ```
 
-- Install oh-my-zsh
+`dots check` says whether all is in order, and `dots help` lists what it can do. The [README](../../../README.md) has the rest.
 
-     ```sh
-     sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
-
-     #syntax highlighting
-     git clone https://github.com/zsh-users/zsh-syntax-highlighting.git ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-syntax-highlighting
-
-     #auto suggestion
-     git clone https://github.com/zsh-users/zsh-autosuggestions ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-autosuggestions
-
-     # fzf-tab
-     git clone https://github.com/Aloxaf/fzf-tab ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/fzf-tab
-     ```
-
-- Install fzf
-
-     ```sh
-     git clone --depth 1 https://github.com/junegunn/fzf.git ~/.fzf
-     ~/.fzf/install
-     ```
-
-- Install zoxide
-
-     ```sh
-     yay -S zoxide
-     ```
-
-- Install tmux and tmux session manager
-
-     ```sh
-     yay -S tmux sesh-bin
-     ```
-
-- Use the .dotfiles and GNU Stow to set up the dotfiles.
+Next, if you like: [more programs](05-apps.md).

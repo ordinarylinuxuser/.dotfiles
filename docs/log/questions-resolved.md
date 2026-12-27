@@ -43,3 +43,5 @@ Questions from [open-questions.md](open-questions.md) that are settled, oldest f
 | Q-009 | Should the Arch guides be corrected and joined into one path with the installer? | owner | developer | none | 2026-12-25 | 2026-12-27 | none: a chunk of its own, CH-15, after CH-14 |
 | Q-008 | Should the installer also place and compare the Windows VM host files under system/? | owner | developer | none | 2026-12-25 | 2026-12-27 | D-DOT-063 |
 | Q-040 | Which helper scripts are still in use? | owner | developer | DOT-15 | 2026-12-27 | 2026-12-27 | none: VMs, HDR, networks, and firewall ports, all fixed for dots run |
+| Q-041 | Which desktops do the Arch guides cover? | owner | developer | none | 2026-12-27 | 2026-12-27 | D-DOT-065 |
+| Q-042 | Does the base install make btrfs snapshots? | owner | developer | none | 2026-12-27 | 2026-12-27 | D-DOT-066 |

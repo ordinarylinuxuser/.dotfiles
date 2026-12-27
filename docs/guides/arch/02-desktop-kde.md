@@ -1,41 +1,31 @@
-# Installation of Arch Linux KDE
+# 2. Install the KDE desktop
 
-## Video Tutorial
+The Plasma desktop with sound, a sign-in screen, and the programs for every day. It needs [the base install](01-base-install.md).
 
-[![ARCH POST INSTALL](https://img.youtube.com/vi/YxQuUV_Ishc/0.jpg)](https://www.youtube.com/watch?v=YxQuUV_Ishc)
+There is a video of an older version of this page: [KDE on Arch](https://www.youtube.com/watch?v=YxQuUV_Ishc).
 
-## Prerequisites
-
-1. You have the [Base Installation](01-base-install.md) done. check video here.
-   [![ARCH BASE INSTALL](https://img.youtube.com/vi/LtHysGTXt_w/0.jpg)](https://www.youtube.com/watch?v=LtHysGTXt_w)
-2. We will be using yay (aur helper) for ease of use. you can just use pacman command directly or if its aur package then use any aur helper.
-
-## Installation Steps
-
-- Install the minimal kde desktop
-
-    ```sh
-    yay -S plasma-desktop kde-system kde-utilities konsole kscreen
-    # use qt6-multimedia-ffmpeg,phono-qt6-mpv if asked
- 
-    ```
-
-- Install the sddm display manager
-
-    ```sh
-    yay -S sddm sddm-kcm
-    sudo systemctl enable sddm.service
-    ```
-
-- Install essential softwares
+1. Install sound. It starts by itself, and has to come before Plasma, which would bring `jack2` in its place:
 
    ```sh
-    yay -S octopi
-    # just use octopi to look into plasma and kde groups and install the stuff you need
-    ```
+   sudo pacman -S --needed pipewire pipewire-alsa pipewire-jack pipewire-pulse wireplumber gst-plugin-pipewire
+   ```
 
-- Reboot your system
+2. Install letters for Chinese, Japanese, and Korean, and common Western ones:
 
-    ```sh
-    reboot
-    ```
+   ```sh
+   sudo pacman -S --needed adobe-source-han-sans-otc-fonts adobe-source-han-serif-otc-fonts noto-fonts noto-fonts-emoji ttf-liberation
+   ```
+
+3. Install Plasma with its sign-in screen, a file manager, an editor, and viewers. Press Enter where pacman asks which of two packages to take:
+
+   ```sh
+   sudo pacman -S --needed plasma-meta tesseract-data-eng konsole dolphin kate ark gwenview okular
+   ```
+
+4. Let the sign-in screen come up at each start:
+
+   ```sh
+   sudo systemctl enable plasmalogin
+   ```
+
+Do not restart yet. Next: [the graphics driver](03-hardware-drivers.md).
