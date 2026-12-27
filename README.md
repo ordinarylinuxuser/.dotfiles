@@ -4,7 +4,7 @@ One setup for the shell, tmux, the editor, the terminal, and more, on every mach
 
 ## Set up a machine
 
-On a new Arch machine:
+From an empty disk, [the Arch guides](docs/guides/arch/README.md) lead up to here. On an Arch machine that runs:
 
 ```sh
 sudo pacman -S --needed git chezmoi fzf diffutils && git clone https://github.com/ordinarylinuxuser/.dotfiles ~/.dotfiles && ~/.dotfiles/bin/dots

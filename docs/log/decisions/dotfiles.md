@@ -4,6 +4,8 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-066 | 2026-12-27 | The base install makes no btrfs snapshots, and grub-btrfs is gone from it | The owner prefers the simple layout, with /boot on the EFI partition. A menu of snapshots without snapshots showed nothing. | active |
+| D-DOT-065 | 2026-12-27 | The Arch guides are one path of five pages for KDE only, which ends in dots. The GNOME and Hyprland pages stay in the tag old-layout | The setup has pieces for KDE only, and one path can be kept correct. | active |
 | D-DOT-064 | 2026-12-27 | dots run lists the helper scripts, and each says at its own top what it does and needs | A second list would fall behind, and a command runner such as just would be one more program. | active |
 | D-DOT-063 | 2026-12-27 | The host files of the Windows VM under system/ stay copied by hand. dots neither places nor compares them | They fit exactly one computer, and dots would need root for them. | active |
 | D-DOT-062 | 2026-12-27 | The server's backup script and units move to the private repo, with their tests | They belong to one machine and name what it holds. That repo gets a project of its own. | active |

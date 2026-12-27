@@ -31,12 +31,8 @@ Done: `dots adopt`, every machine moved over with it, and the old files gone.
 
 ### CH-14
 
-- **Two pull requests.** The app settings (DOT-16) first, then `dots run` and the helpers (DOT-15).
-- **The microphone** has a piece of its own, `audio`, with the preset alone. The app writes its other files itself.
-- **`values.toml` is not built.** Nobody has needed a value of one machine for MangoHud or superfile, and `leave-out` covers a whole file.
-- **Helpers kept** by the owner: the VMs, HDR, networks, and firewall ports. The list of PCI groups stays with them.
-- **Left to try on the desktop,** since tests only have stand-ins: the preset in EasyEffects, a render in Resolve with 4:2:2 and markers, and HDR, a VM, a network, and a port from `dots run`.
+Done: `dots run` with the helpers the owner keeps, and the microphone preset and Resolve scripts, tried on the desktop. `values.toml` was not built, since nobody has needed a value of one machine there.
 
 ### CH-15
 
-- **From Q-009.** The guides under `docs/guides/arch` are partly out of date, and set up what `dots` does by now.
+Done: the Arch guides as one path that ends in `dots`, for KDE only. Tried from an empty disk in a virtual machine. Not tried: Wi-Fi, Bluetooth, a printer, and the drivers of Intel and NVIDIA cards.

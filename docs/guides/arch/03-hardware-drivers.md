@@ -1,62 +1,57 @@
-# Installation of Hardware Drivers for Arch Linux Gnome
+# 3. Install the graphics driver
 
-## Video Tutorial
+The driver for the graphics card, then the first start of the desktop. It follows [the KDE desktop](02-desktop-kde.md).
 
-[![ARCH POST INSTALL](https://img.youtube.com/vi/GLpo6FlAWYY/0.jpg)](https://www.youtube.com/watch?v=GLpo6FlAWYY)
+There is a video of an older version of this page: [Arch after the install](https://www.youtube.com/watch?v=GLpo6FlAWYY).
 
-## Prerequisites
+## Find the card
 
-1. You have the [Base Installation](01-base-install.md) done.
-   [![ARCH BASE INSTALL](https://img.youtube.com/vi/LtHysGTXt_w/0.jpg)](https://www.youtube.com/watch?v=LtHysGTXt_w)
+A laptop can show two, and then needs the packages of both:
 
-## Installation Steps
+```sh
+lspci -k -d ::03xx
+```
 
-- check the graphics cards & install
+## Install its packages
 
-    ```sh
-    lspci -k | grep -A 2 -E "(VGA|3D)"
-    ```
+The `lib32` ones are for games.
 
-  - For intel
+- **AMD:**
 
-    ```sh
-    sudo pacman -S mesa xf86-video-intel vulkan-intel sof-firmware sof-tools #xf86-video-intel for the DDX 2d acceleration in xorg (for the sound sof-firmware (took way too long to figure it out since my laptop didn't detect it))
-    sudo pacman -S intel-media-driver libva-utils #for VA- API
-    ```
+  ```sh
+  sudo pacman -S --needed mesa lib32-mesa vulkan-radeon lib32-vulkan-radeon
+  ```
 
-  - For amd
+- **Intel.** For a processor from before 2015, take `libva-intel-driver` in place of `intel-media-driver`:
 
-    ```sh
-    sudo pacman -S mesa xf86-video-amdgpu vulkan-radeon opencl-amd
-    ```
+  ```sh
+  sudo pacman -S --needed mesa lib32-mesa vulkan-intel lib32-vulkan-intel intel-media-driver
+  ```
 
-  - For vulkan support
+- **NVIDIA, GTX 16 and RTX 20 or newer:**
 
-    ```sh
-    sudo pacman -S vulkan-icd-loader vulkan-tools vulkan-mesa-layers #vulkan support
-    ```
+  ```sh
+  sudo pacman -S --needed nvidia-open nvidia-utils lib32-nvidia-utils
+  ```
 
-  - For nvidia
+- **NVIDIA, GTX 750 to GTX 10:** the last driver for these is in the AUR.
 
-    ```sh
-    #install nvidia package (For the Maxwell (NV110/GM XXX ) series and newer)
-    sudo pacman -S nvidia nvidia-utils #nvidia-lts for lts kernal // For kepler series nvidia-470xx-dkms // For fermi nvidia-390xx-dkms
-    sudo nvim /etc/mkinitcpio.conf #remove the kms hook & rebuild the initcpio & reboot (after the nvidia is detected re add it)
-    ```
+  ```sh
+  yay -S --needed nvidia-580xx-dkms nvidia-580xx-utils lib32-nvidia-580xx-utils
+  ```
 
-- Audio driver install
+Older NVIDIA cards are in the table of [the Arch wiki](https://wiki.archlinux.org/title/NVIDIA#Installation). To compute on an AMD card with OpenCL, add `rocm-opencl-runtime`.
 
-    ```sh
-    sudo pacman -S pipewire pipewire-alsa pipewire-jack pipewire-pulse gst-plugin-pipewire libpulse wireplumber
-    
-    #enable the sound
-    systemctl enable --user pipewire
-    systemctl enable --user pipewire-pulse
-    systemctl enable --user wireplumber
-    ```
+## Start the desktop
 
-- Install printer driver (purely optional you may not even need if it works automatically)
+```sh
+reboot
+```
 
-    ```sh
-    yay -S epson-inkjet-printer-escpr
-    ```
+After signing in, `vulkaninfo --summary` names your card when the driver works. For NVIDIA, this has to say `Y`:
+
+```sh
+sudo cat /sys/module/nvidia_drm/parameters/modeset
+```
+
+Next: [the terminal](04-terminal-setup.md).

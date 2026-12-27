@@ -57,6 +57,10 @@ None.
 
 None.
 
+## CH-15: Arch guides, corrected and joined
+
+None.
+
 ## Not tied to a chunk yet
 
 | ID | Question | Needs | From | Story | Raised |
