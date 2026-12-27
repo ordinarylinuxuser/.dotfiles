@@ -119,6 +119,8 @@ source "$REPO/lib/dots/keys.sh" || cannot_start
 source "$REPO/lib/dots/look.sh" || cannot_start
 # shellcheck source=lib/dots/check.sh
 source "$REPO/lib/dots/check.sh" || cannot_start
+# shellcheck source=lib/dots/adopt.sh
+source "$REPO/lib/dots/adopt.sh" || cannot_start
 # shellcheck source=lib/dots/change.sh
 source "$REPO/lib/dots/change.sh" || cannot_start
 
@@ -135,7 +137,7 @@ missing=()
 for program in git chezmoi diff; do command -v "$program" >/dev/null || missing+=("$program"); done
 [ ${#missing[@]} -eq 0 ] || fail "${missing[*]} missing. Install what dots needs with: sudo pacman -S --needed git chezmoi fzf diffutils"
 case ${1:-menu} in
-    menu) menu && check_after ;;
+    menu) menu && finish_adopting && check_after ;;
     apply)
         case ${2:-} in
             '') ;;
@@ -145,7 +147,7 @@ case ${1:-menu} in
                 ;;
             *) misused "dots $1 does not take: $2" ;;
         esac
-        apply_again && check_after
+        apply_again && finish_adopting && check_after
         ;;
     update)
         # The second form is how an older version starts the new one, so it can never change
@@ -156,6 +158,7 @@ case ${1:-menu} in
         esac
         ;;
     restore) shift; restore "$@" ;;
+    adopt) shift; adopt "$@" ;;
     remove) [ $# = 1 ] || misused "dots remove takes the whole setup out, and no names"; remove_setup ;;
     share) shift; share "$@" ;;
     list) shift; catalogue "$@" ;;

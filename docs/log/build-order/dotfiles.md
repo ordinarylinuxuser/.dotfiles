@@ -29,7 +29,7 @@ Done: history search, copying, and sessions. Three old files got their fixes too
 
 ### CH-13
 
-- **After the tools.** The theme is applied once the tools it colours are settled.
+Done: one look for every terminal tool, `dots theme`, and the bar of tmux. Not yet looked at: a laptop's battery.
 
 ### CH-09
 
@@ -37,6 +37,8 @@ Done: history search, copying, and sessions. Three old files got their fixes too
 - **Late on purpose** (D-DOT-026). The chunks before it are tried on the virtual machine first, which was set up with CH-03. Only CH-14 comes after, since it needs the desktop.
 - **Order of machines.** The desktop, then the server.
 - **Done when** those two are in. The laptop joins later with the same steps, once it has been looked at, and holds nothing up.
+- **Built first:** `dots adopt` (D-DOT-061), tried on sandbox copies of both kinds of links. The old files stay until the server is in.
+- **The laptop**, before the old files go: `git -C ~/.dotfiles switch -c old-layout`, so that a sync there stops at once until it is moved.
 - **Needs the owner.** Each machine is checked by hand, with its running jobs compared before and after.
 
 ### CH-14

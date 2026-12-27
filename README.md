@@ -28,13 +28,38 @@
 
 ## Set up a machine with the new layout
 
-Not for a machine that is linked with stow yet: `dots` refuses there. On a new Arch machine:
+For a machine that is linked with stow, see [Move a machine over from the old layout](#move-a-machine-over-from-the-old-layout). On a new Arch machine:
 
 ```sh
 sudo pacman -S --needed git chezmoi fzf diffutils && git clone https://github.com/ordinarylinuxuser/.dotfiles ~/.dotfiles && ~/.dotfiles/bin/dots
 ```
 
 It suggests the pieces that suit the machine, shows every file it would add, replace, or remove, and asks about each of yours that is in the way. Nothing changes before you say yes, and what it replaces is saved in `~/.local/share/dotfiles/backups/`. At the end it offers to install the programs your pieces still need: `y` for those, `a` for the useful ones too, and Enter for nothing. Run `dots` again to change the choice. Until the first run is done, and when `~/.dotfiles` is there already, start it with `~/.dotfiles/bin/dots`.
+
+## Move a machine over from the old layout
+
+For a machine whose files are links that `stow` made. It needs `sudo pacman -S --needed git chezmoi fzf diffutils`, and then a fresh clone beside the old one:
+
+```sh
+git clone https://github.com/ordinarylinuxuser/.dotfiles ~/.dotfiles-new && ~/.dotfiles-new/bin/dots adopt
+```
+
+1. It shows what is only on that machine: files you changed, commits, stashes, new files, and jobs that would use another script. Nothing changes before you say yes.
+2. It saves what the files hold in `~/.dotfiles-adopt`, with a patch of your changes to each. Then the links become real files.
+3. The old clone becomes `~/.dotfiles-old`, whole, and the fresh one takes its place. The usual `dots` follows, which asks about the files that you changed and the setup still has. Your other files stay.
+
+- **When it is stopped**, run the same `~/.dotfiles-new/bin/dots adopt` again. Once that folder is gone, go on with `~/.dotfiles/bin/dots`.
+- **Over SSH**, keep a second session open until a new one has worked.
+- **On a server with backups**, first run one from the fresh clone, with its own `scripts/server_backup/backup_manager.sh`. Afterwards start one as its timer does, with `systemctl --user start`, and read how it went with `systemctl --user status`.
+- **Your changes:** take the shared file, and then put the lines you want back from their patch, with `dots local` for this machine or `dots edit` for all of them.
+- **To go back**, with every file that is still there left as it is now:
+
+```sh
+dots remove
+mv ~/.dotfiles ~/.dotfiles-new && mv ~/.dotfiles-old ~/.dotfiles
+tar -xf ~/.dotfiles-adopt/files.tar -C ~ --skip-old-files
+mv ~/.dotfiles-adopt ~/.dotfiles-adopt-before
+```
 
 ## Update, go back, and remove
 

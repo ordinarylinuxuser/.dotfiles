@@ -22,6 +22,11 @@ example|dots apply --unattended|From a script. It fails when a file was left
 command|update|||Bring the newest version here
 more|It shows what is new and what would change, and asks before it does
 more|anything.
+command|adopt|||Move a machine over from the old layout
+more|For one whose files are links into an old clone. Run it from a fresh clone.
+more|It saves what is there, makes the links real files, and puts the fresh
+more|clone in place of the old one, which is kept.
+example|~/.dotfiles-new/bin/dots adopt|From a clone in ~/.dotfiles-new
 command|remove|||Take the whole setup out again
 more|Files you changed, your settings in ~/.config/dotfiles/local, the saved
 more|copies, and the programs all stay.

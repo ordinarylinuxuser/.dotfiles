@@ -35,6 +35,8 @@ read_answer() {
     while [[ $answer =~ $'\e'(\[[0-9\;]*[A-Za-z~]|O[A-Za-z])? ]]; do answer=${answer/"${BASH_REMATCH[0]}"/}; done
 }
 
+# An address without the sign-in that can stand in it
+without_sign_in() { sed -E 's#([a-z]+://)[^/@ ]*@#\1#g'; }
 # Text of a file for the terminal, where a control character could hide or change a line
 readable() { tr '\000-\010\013-\037\177' '?' | LC_ALL=C sed 's/\xc2[\x80-\x9f]/?/g'; }
 

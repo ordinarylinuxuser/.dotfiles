@@ -66,7 +66,7 @@ check() {
 }
 old_layout() {
     trouble warning Files "this machine is on the old layout, with links into ${CHECKOUTS[0]/#"$HOME"/\~}"
-    detail "dots cannot move it over yet, and changes nothing here"
+    detail "dots changes nothing here before it is moved over" "$(how_to_adopt)"
 }
 # What stops dots apply and dots update
 check_clone() {

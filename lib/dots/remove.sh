@@ -23,7 +23,7 @@ remove_setup() {
     fi
     load_pieces
     load || fail "${LOAD_SAYS:-could not read what dots has put here}, so nothing was changed"
-    [ ${#CHECKOUTS[@]} -eq 0 ] || fail "this machine is on the old layout, linked to ${CHECKOUTS[0]}, so nothing was changed"
+    [ ${#CHECKOUTS[@]} -eq 0 ] || fail "this machine is on the old layout, linked to ${CHECKOUTS[0]}, so nothing was changed. To move it over: $(how_to_adopt)"
     # Nothing is wanted any more, so all that is on record is left over
     empty managed differing add update take leave tidy same settled
     plan_removals

@@ -35,6 +35,7 @@ Each kind of data that grows with use, how much a typical person has, and the mo
 | Shortcut files of KDE's programs, read by `dots keys` and `dots check` | About 10 | 100 |
 | Files in a folder, listed by Tab | About 50 | 1,500, and past 2,000 the list has no icons |
 | Looks on a machine, and in the collection | 5, and 550 | 50, and 1,000 |
+| Files of the old clone below its links, in `dots adopt` | About 120 | 500 |
 | Files of one new piece, in `dots add` | 1 to 5 | 60, and 1 MB |
 | Installed packages, listed once by `dots status` and `dots` | 1,500 | 2,000 |
 | Dated backups of replaced files | A few a month, about 100 KB each | Hundreds, and one can hold a whole folder; none is deleted by itself |
@@ -60,6 +61,7 @@ Each path that runs often, on a lot of data, or while the person waits. Files ar
 | `dots theme` | `lib/dots/look.sh`, `lib/dots/look/**`, `lib/dots/looks/**` | When the owner asks, and its preview at each move | Each look here, or each of the collection | The list of `dots theme --add` shows | `PERF-LOOP` |
 | The bar of tmux | `home/dot_config/tmux/bar.conf`, `home/dot_config/tmux/executable_battery.sh` | Every 30 seconds for each terminal, and up to once a second while something changes | The script of tmux-continuum, about 20 ms, and on a laptop the battery | None set | `PERF-LOOP` |
 | `dots add` | `lib/dots/add.sh` | When the owner adds a piece | The files of one new piece | None set | `PERF-LOOP` |
+| `dots adopt` | `lib/dots/adopt.sh` | Once on each machine of the old layout | Each link into the old clone, and each file that git knows there | None set | `PERF-LOOP` |
 | `dots addons` | `lib/dots/raise.sh`, `lib/dots/addons.sh`, `lib/dots/behind.lua` | When the owner asks | Each add-on, and its project on the network | None set | `PERF-LOOP` |
 | The editor opens a file | `home/dot_config/nvim/**` | Many times a day | The add-ons, and the program of the file's language | The editor shows a file | `PERF-START` |
 | Server backups | `scripts/server_backup/**` | On timers | Whole service folders | None set | `PERF-` |
@@ -70,6 +72,7 @@ Each cost accepted for now, with why and what would remove it. A cost listed her
 
 - **`dots addons` goes one by one.** Without a signed-in `gh` it asks the project of each add-on of the shell and tmux in turn, and it fetches the ticked ones in turn. The owner runs it rarely, and there are nine.
 - **A first run on a machine that has the files already.** chezmoi is started once for each file that is the same, about 25 ms each, since it cannot note several at once. It happens once for each file.
+- **Moving a machine over.** `dots adopt` starts chezmoi once for each file that nobody changed, about 25 ms each, for the same reason. A run that was stopped does only those that are left.
 - **Taking the shared files one by one.** chezmoi is started once for each file of the owner's that is replaced, so 60 files take about 1.5 s. Each is looked at just before it goes, which protects an edit made during the run.
 - **Taking files out one by one.** chezmoi is started once for each file that is removed, since it cannot forget several at once. Turning off a piece of 24 files takes about 0.6 s.
 - **Local settings in `dots status`.** Four small programs are started for each file in `~/.config/dotfiles/local`, to show its notes. A machine has a handful.

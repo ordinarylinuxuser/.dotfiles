@@ -4,6 +4,7 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-061 | 2026-12-27 | dots adopt, from a fresh clone, makes the old links real files, notes untouched ones as its own, and swaps the clones. The usual dots does the rest. | The old clone may not be able to pull, and stays whole. Only what was changed is asked about, with no second screen to build. | active |
 | D-DOT-060 | 2026-12-27 | Alt-z is the only leader. Alt-` does nothing any more | A second key for the same thing was only for getting used to it, and the owner needs none. | active |
 | D-DOT-059 | 2026-12-27 | A look can be sent to all machines from dots theme, only when its colours are easy to read | One look everywhere was a line in the repo that had to be edited by hand. | active |
 | D-DOT-058 | 2026-12-27 | dots edit opens shared files where they are, tries the programs, and asks once whether the changes are for all machines, this one, or later | A change starts where the file is used. The owner need not know its path or how it gets to the others. | active |

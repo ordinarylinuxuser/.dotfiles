@@ -11,6 +11,9 @@ export GIT_CONFIG_GLOBAL=/tmp/gitconfig DOTS_ADDONS=no
 git config --global user.name test
 git config --global user.email test@example.com
 git config --global init.defaultBranch master
+# git would tidy a repo in the background, while a case clones it
+git config --global maintenance.auto false
+git config --global gc.auto 0
 
 die() { echo "NOT MET: $*"; exit 1; }
 skip() { echo "$*"; exit 77; }
