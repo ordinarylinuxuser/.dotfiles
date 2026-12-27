@@ -18,7 +18,7 @@ None.
 
 | Chunk | Title | Who | Stories | Area | What it builds | Waits on | Likely new libraries | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| CH-14 | Helpers and app settings | developer | DOT-15, DOT-16 | dotfiles | A list that runs the helper scripts, and app presets that travel without app clutter | CH-09, CH-10 | None | Built 2026-12-27, waits for the owner to try it on the desktop |
+| CH-14 | Helpers and app settings | developer | DOT-15, DOT-16 | dotfiles | A list that runs the helper scripts, and app presets that travel without app clutter | CH-09, CH-10 | None | Waiting |
 
 ### Not started
 
