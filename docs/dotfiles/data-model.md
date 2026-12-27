@@ -14,7 +14,7 @@ What the setup keeps on each machine, and what removes it. There is no database:
 
 | What | Where | Written by | Kept until |
 | --- | --- | --- | --- |
-| Local settings, with `values.toml` for programs that have no include | `~/.config/dotfiles/local/` | The owner; the script makes a file only where a program needs one | The owner deletes them |
+| Local settings | `~/.config/dotfiles/local/` | The owner; the script makes a file only where a program needs one | The owner deletes them |
 | Chosen pieces, the pieces already asked about, and later the private repo's address. The script changes only its own lines | `~/.config/dotfiles/chezmoi.toml` | The script, after the yes | The owner changes them |
 | chezmoi's record: each file it wrote, with a checksum | `~/.local/state/dotfiles/chezmoi.db` | chezmoi | The setup is removed |
 | The lock | On the home folder itself, so that it makes no file | The script | Held only during a run |

@@ -240,7 +240,7 @@ find_untouched() {
     while IFS= read -r file; do renamed[$file]=1; done < "$WORK/old-names"
     while IFS= read -r file; do
         case $file in
-            # The app writes these itself, and CH-14 looks after them
+            # The app writes these itself. What is shared of it has another place now
             .config/easyeffects/*) continue ;;
             # A .zshrc that stays as it is still reads these. About those with a new name dots asks by itself.
             .[!/]*.zsh) [ -z "${edited[.zshrc]-}" ] && [ -z "${renamed[$file]-}" ] || continue ;;

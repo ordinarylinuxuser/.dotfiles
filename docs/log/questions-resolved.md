@@ -40,3 +40,6 @@ Questions from [open-questions.md](open-questions.md) that are settled, oldest f
 | Q-038 | May the look be changed, and how? | owner | owner | DOT-12 | 2026-12-26 | 2026-12-26 | D-DOT-052 |
 | Q-002 | Which one theme do the terminal tools share: Catppuccin, Rose Pine, or Alacritty's own colours? | owner | developer | DOT-12 | 2026-12-25 | 2026-12-26 | D-DOT-053 |
 | Q-039 | What is in the bar of tmux, and who draws it? | owner | owner | DOT-12 | 2026-12-26 | 2026-12-26 | D-DOT-054 |
+| Q-009 | Should the Arch guides be corrected and joined into one path with the installer? | owner | developer | none | 2026-12-25 | 2026-12-27 | none: a chunk of its own, CH-15, after CH-14 |
+| Q-008 | Should the installer also place and compare the Windows VM host files under system/? | owner | developer | none | 2026-12-25 | 2026-12-27 | D-DOT-063 |
+| Q-040 | Which helper scripts are still in use? | owner | developer | DOT-15 | 2026-12-27 | 2026-12-27 | none: VMs, HDR, networks, and firewall ports, all fixed for dots run |
