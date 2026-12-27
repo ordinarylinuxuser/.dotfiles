@@ -256,6 +256,22 @@ restart = "Open a new terminal window"
 advised = "keep"
 chosen = "keep"
 
+[piece.audio]
+about = "The microphone preset of EasyEffects"
+suits = ["desktop", "laptop"]
+screen = true
+found = "easyeffects"
+files = [".local/share/easyeffects/input"]
+programs = { easyeffects = "easyeffects", "/usr/lib/lv2/lsp-plugins.lv2" = "lsp-plugins-lv2", "/usr/lib/ladspa/libdeep_filter_ladspa.so" = "deepfilternet-ladspa" }
+restart = "Pick the preset in EasyEffects, under Input, once on each machine"
+restart_off = "Pick another preset in EasyEffects, under Input"
+advised = "redo"
+chosen = "redo"
+change = "Only the preset is shared, where the app looks for it"
+gain = "Your microphone sounds the same on each machine"
+cost = "None"
+keys = "None"
+
 [piece.gaming]
 about = "The MangoHud overlay for games"
 suits = ["desktop", "laptop"]

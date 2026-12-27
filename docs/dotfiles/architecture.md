@@ -82,8 +82,7 @@ Everything that belongs to one machine is in `~/.config/dotfiles/local/`. The sh
 | sesh | `import` of `sesh.toml` | The file must exist, and it can only add sessions |
 | Neovim | Runs `nvim-early.lua` before the add-ons, and `nvim.lua` last | None |
 | Session variables | A link in `environment.d`, named to be read last, to `environment.conf`. A shell reads it too | A variable cannot be emptied, only given another value |
-| Programs with no include, such as MangoHud and superfile | A template reads named values from `values.toml` in the same folder (CH-14) | Only the values the template names |
-| A whole shared file this machine does without | Its path in `leave-out` | None |
+| A whole shared file this machine does without, also of a program with no include, such as MangoHud and superfile | Its path in `leave-out`. A file of your own can then be in its place | None |
 
 - **`dots edit`** shows the shared files as a tree by piece, and opens one, or all of a folder or a piece at once. Afterwards it tries the programs, as `dots local` does, and asks once where the changes go.
   - All machines: the way of `dots share`, with only the files that changed.
@@ -173,7 +172,7 @@ Every command that changes the home folder goes through the same six steps, in t
 - **Stopped anywhere**, the next run leaves alone what is done and goes on.
 - **systemd** is told to read its units again, and no timer is started, since that can start its job.
 - **Nothing is deleted.** What goes from the home folder is moved to `~/.dotfiles-adopt/away`: links to files that are gone, and old files that nothing reads once the shared one is there.
-- **Not noted:** EasyEffects, which its app writes until CH-14 looks after it, and the old zsh files while a changed `.zshrc` still reads them.
+- **Not noted:** the old files of EasyEffects, which its app writes, and the old zsh files while a changed `.zshrc` still reads them.
 - **Going back** is a few commands in the README, since `dots remove` and the saved files do the work.
 
 ## Sharing a change

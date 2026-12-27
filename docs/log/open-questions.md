@@ -53,14 +53,14 @@ None.
 
 None.
 
+## CH-14: Helpers and app settings
+
+None.
+
 ## Not tied to a chunk yet
 
 | ID | Question | Needs | From | Story | Raised |
 | --- | --- | --- | --- | --- | --- |
 | Q-007 | What should the server's backups do beyond keeping running: failure notices, a restore test, easier new services? | owner | developer | none | 2026-12-25 |
-| Q-008 | Should the installer also place and compare the Windows VM host files under system/? | owner | developer | none | 2026-12-25 |
-| Q-009 | Should the Arch guides be corrected and joined into one path with the installer? | owner | developer | none | 2026-12-25 |
 
-- **Q-007.** Revisit when: CH-09 is done
-- **Q-008.** Revisit when: CH-09 is done
-- **Q-009.** Revisit when: CH-09 is done
+- **Q-007.** Revisit when: the private repo gets its revamp

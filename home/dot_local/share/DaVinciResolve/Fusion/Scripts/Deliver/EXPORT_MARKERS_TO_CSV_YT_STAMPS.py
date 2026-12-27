@@ -1,55 +1,59 @@
-import DaVinciResolveScript as dvr_script
+"""For DaVinci Resolve, after a render: writes the blue markers of the timeline to a file beside the video,
+each with its time, as YouTube wants them. A file that is there already is not written over."""
 import csv
+import io
 import os
 import sys
 
-def add_leading_zeros(number):
-    return f"{int(number):02d}"
 
-def get_timecode_from_frame(pos, fps):
-    seconds = pos / fps
-    m = add_leading_zeros(int(seconds // 60))
-    s = add_leading_zeros(int(seconds % 60))
-    return f"{m}:{s}"
+def time_of(frame, rate):
+    """Minutes and seconds, with hours only when there are some."""
+    seconds = int(frame / rate)
+    hours, minutes, seconds = seconds // 3600, seconds // 60 % 60, seconds % 60
+    return (f"{hours}:" if hours else '') + f"{minutes:02d}:{seconds:02d}"
 
-if __name__ == "__main__":
-    resolve = dvr_script.scriptapp("Resolve")
-    fusion = resolve.Fusion()
-    project = resolve.GetProjectManager().GetCurrentProject()
-    timeline = project.GetCurrentTimeline()
-    markers = timeline.GetMarkers()
 
-    job_id = sys.argv[2] if len(sys.argv) > 1 and sys.argv[1] == 'job_id' else job # pass from resolve if called from resolve
+def connect():
+    """Resolve itself, also for a script that it did not start."""
+    try:
+        import DaVinciResolveScript
+    except ImportError:
+        sys.path.append('/opt/resolve/Developer/Scripting/Modules')
+        import DaVinciResolveScript
+    return DaVinciResolveScript.scriptapp('Resolve')
 
-     # Find the job with jobid using next() (returns first match)
-    job = next((j for j in project.GetRenderJobList() if j["JobId"] == job_id), None)
 
-    # Get the input file path from the job
-    output_dir = job["TargetDir"]
+def main():
+    # From the script beside this one, or as a script of the job itself
+    job_id = sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == 'job_id' else globals().get('job')
+    app = connect()
+    if app is None:
+        print("Resolve does not answer.", file=sys.stderr)
+        return 1
+    project = app.GetProjectManager().GetCurrentProject()
+    rendered = next((one for one in project.GetRenderJobList() if one['JobId'] == job_id), None)
+    if rendered is None:
+        print(f"The render job {job_id} is not in the project.", file=sys.stderr)
+        return 1
+    markers = project.GetCurrentTimeline().GetMarkers()
+    rate = float(project.GetSetting('timelineFrameRate'))
+    blue = [frame for frame in sorted(markers) if markers[frame]['color'] == 'Blue']
 
-    # Get project name and create filename
-    project_name = project.GetName()
-    csv_filename = os.path.join(output_dir,f"{project_name.replace(' ', '_')}_TIMESTMAPS.csv")
+    text = io.StringIO()
+    rows = csv.writer(text)
+    rows.writerow(['Timecode', 'Marker Name'])
+    rows.writerows([time_of(frame, rate), markers[frame]['name']] for frame in blue)
+    path = os.path.join(rendered['TargetDir'], f"{project.GetName().replace(' ', '_')}_TIMESTMAPS.csv")
+    try:
+        with open(path, 'x', newline='', encoding='utf-8') as file:
+            file.write(text.getvalue())
+    except FileExistsError:
+        print(f"{path} is there already, so nothing was exported. Move it or give it another name.", file=sys.stderr)
+        return 1
+    left_out = len(markers) - len(blue)
+    print(f"Exported {len(blue)} blue markers to {path}" + (f", and left out {left_out} of other colours" if left_out else ''))
+    return 0
 
-    print(f"Exporting markers to {csv_filename}") 
-    
-    # Get frame rate and process markers
-    framerate = float(project.GetSetting("timelineFrameRate"))
-    positions = list(markers.keys())
-    positions.sort()
 
-   # Export to CSV
-    with open(csv_filename, 'w', newline='', encoding='utf-8') as csvfile:
-        writer = csv.writer(csvfile)
-        writer.writerow(["Timecode", "Marker Name"])  # Header
-        
-        for pos in positions:
-            marker = markers[pos]
-            if marker["color"] == "Blue":
-                timecode = get_timecode_from_frame(pos, framerate)
-                writer.writerow([
-                    timecode,
-                    marker['name']
-                ])
-
-    print(f"Exported {len(positions)} markers to {csv_filename}")
+if __name__ == '__main__':
+    sys.exit(main())

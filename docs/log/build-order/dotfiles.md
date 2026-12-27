@@ -27,10 +27,16 @@ Done: one look for every terminal tool, `dots theme`, and the bar of tmux. Not y
 
 ### CH-09
 
-Done: `dots adopt`, two machines moved over with it, and the old files gone. The laptop moves later with the same steps, and its old clone cannot pull until then.
+Done: `dots adopt`, every machine moved over with it, and the old files gone.
 
 ### CH-14
 
-- **Audio first.** The new layout leaves EasyEffects out, since the app writes those files itself. This chunk brings the microphone preset alone, from `.config/easyeffects` at the tag `old-layout`.
-- **Values for programs with no include** come with this chunk, in `values.toml`.
-- **Why last.** The audio, game, and video pieces can only be tried on the desktop, which CH-09 brings in.
+- **Two pull requests.** The app settings (DOT-16) first, then `dots run` and the helpers (DOT-15).
+- **The microphone** has a piece of its own, `audio`, with the preset alone. The app writes its other files itself.
+- **`values.toml` is not built.** Nobody has needed a value of one machine for MangoHud or superfile, and `leave-out` covers a whole file.
+- **Helpers kept** by the owner: the VMs, HDR, networks, and firewall ports. The list of PCI groups stays with them.
+- **Needs the owner.** Resolve, HDR, and the VMs are only on the desktop, so those are tried there by hand.
+
+### CH-15
+
+- **From Q-009.** The guides under `docs/guides/arch` are partly out of date, and set up what `dots` does by now.
