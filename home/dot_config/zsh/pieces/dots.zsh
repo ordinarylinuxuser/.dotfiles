@@ -41,6 +41,10 @@ _dots() {
       names=("${(@f)$(awk -F '"' '/^\[piece\./ { name = $0; gsub(/^\[piece\.|\].*$/, "", name) } /^about = / { print name ":" $2 }' $repo/home/.chezmoidata/*.toml)}")
       _describe -t pieces 'piece' names
       ;;
+    helpers)
+      names=("${(@f)$(awk '/^# about: / { sub(/^# about: /, ""); name = FILENAME; gsub(/^.*\/|\.sh$/, "", name); print name ":" $0; nextfile }' $repo/scripts/*.sh)}")
+      _describe -t helpers 'helper' names
+      ;;
     copies) names=(~/.local/share/dotfiles/backups/*.tar(NOn:t:r)); _wanted -V copies expl 'saved copy, newest first' compadd -a names ;;
     branches) names=(${${(f)"$(cat ~/.local/state/dotfiles/unsent 2>/dev/null)"}%%$'\t'*}); _wanted branches expl 'branch' compadd -a names ;;
     paths) _files ;;

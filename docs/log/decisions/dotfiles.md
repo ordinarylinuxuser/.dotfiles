@@ -4,6 +4,7 @@ Decisions in dotfiles that are in force, newest on top. Cite one by its ID, and 
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-DOT-064 | 2026-12-27 | dots run lists the helper scripts, and each says at its own top what it does and needs | A second list would fall behind, and a command runner such as just would be one more program. | active |
 | D-DOT-063 | 2026-12-27 | The host files of the Windows VM under system/ stay copied by hand. dots neither places nor compares them | They fit exactly one computer, and dots would need root for them. | active |
 | D-DOT-062 | 2026-12-27 | The server's backup script and units move to the private repo, with their tests | They belong to one machine and name what it holds. That repo gets a project of its own. | active |
 | D-DOT-061 | 2026-12-27 | dots adopt, from a fresh clone, makes the old links real files, notes untouched ones as its own, and swaps the clones. The usual dots does the rest. | The old clone may not be able to pull, and stays whole. Only what was changed is asked about, with no second screen to build. | active |

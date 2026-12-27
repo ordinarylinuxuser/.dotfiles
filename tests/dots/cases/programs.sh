@@ -38,8 +38,10 @@ case_a_program_that_is_too_old() {
     new_machine server; made_up_needs; fake tmux 'exit 0'; printf '%s\n' 'tmux 3.1_c-1' > /tmp/packages; choose '"sessions"'; out=$(quietly 2>&1) || die "$out"; says "$out" 'Too old'; says "$out" 'tmux, for sessions: older than 3.2'; says "$(dots status)" 'tmux older than 3.2'
     echo 'tmux 3.10-1' > /tmp/packages; says_not "$(dots status)" 'tmux older'
 }
+# The helpers with more values than they need today, from two files
+more_private() { sed -i 's/^private = .*/private = { ".connect_vm.env" = "WIN11_VM_NAME WIN11_USER WIN11_PASS ARCH_VM_NAME ARCH_USER ARCH_PASS", ".ip.env" = "IP_WIN11_VM IP_ARCH_VM" }/' "$WORK/home/.chezmoidata/pieces.toml"; commit private; git -C "$DOTFILES" pull -q; }
 case_private_values_by_name() {
-    new_machine desktop; choose '"helpers"'; out=$(quietly 2>&1); says "$out" 'helpers, in ~/.dotfiles-private/.connect_vm.env: WIN11_VM_NAME, WIN11_USER'; says "$out" 'IP_WIN11_VM'
+    new_machine desktop; more_private; choose '"helpers"'; out=$(quietly 2>&1); says "$out" 'helpers, in ~/.dotfiles-private/.connect_vm.env: WIN11_VM_NAME, WIN11_USER'; says "$out" 'IP_WIN11_VM'
     write ~/.dotfiles-private/.connect_vm.env 'WIN11_VM_NAME=x' 'export WIN11_USER="made-up-user"' "WIN11_PASS='made-up-pass'" 'ARCH_VM_NAME=' 'ARCH_USER=""' '# ARCH_PASS=x'; out=$(dots status 2>&1; quietly 2>&1) # gitleaks:allow
     says "$out" '.connect_vm.env: ARCH_VM_NAME, ARCH_USER, ARCH_PASS'; says_not "$out" made-up; says_not "$out" WIN11_USER
 }
@@ -83,7 +85,7 @@ case_pacman_cannot_say_the_versions() { # ERR-023: no answer is not "new enough"
     in_list 130 34; until_shows w 'on this server'; go_to 'sessions '; until_shows w '? tmux may be too old'; press w Escape
 }
 case_a_private_file_that_cannot_be_read() {
-    ready_machine desktop '"helpers"'; write ~/.dotfiles-private/.ip.env 'IP_WIN11_VM=made-up' 'IP_ARCH_VM=made-up'; chmod 000 ~/.dotfiles-private/.ip.env; out=$(dots status); says "$out" '.ip.env: the file cannot be read'; says_not "$out" IP_WIN11
+    ready_machine desktop '"helpers"'; more_private; write ~/.dotfiles-private/.ip.env 'IP_WIN11_VM=made-up' 'IP_ARCH_VM=made-up'; chmod 000 ~/.dotfiles-private/.ip.env; out=$(dots status); says "$out" '.ip.env: the file cannot be read'; says_not "$out" IP_WIN11
 }
 case_not_ready_since_its_piece_is_off() { ready_machine server '"search"'; says "$(dots status)" 'needs shell'; asks w apply; until_shows w 'Nothing had to change'; says "$(said w)" 'shell is off, but needed by search'; }
 case_a_failed_step_is_said_before_installing() {
