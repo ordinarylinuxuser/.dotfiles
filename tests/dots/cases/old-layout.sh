@@ -8,8 +8,9 @@ old_machine() {
 sync() { (cd /tmp && bash "$DOTFILES/sync-dotfiles.sh" > /tmp/sync 2>&1) || die "the sync failed: $(cat /tmp/sync)"; }
 links() { find "$HOME" -path "$DOTFILES" -prune -o -type l -printf '%p -> %l\n' | sort; }
 # Old files that got a fix since, because no machine in use has an edit of its own in them, and
-# one that held a private address (D-DOT-037)
-FIXED='/\.fzf\.conf\.zsh$|/\.hist\.conf\.zsh$|/\.config/tmux/sesh-list\.sh$|/scripts/work-vm\.sh$'
+# one that held a private address (D-DOT-037). The server's backups are in the private repo now: only the
+# server uses them, and it changes over to those before it gets a version without these (D-DOT-062)
+FIXED='/\.fzf\.conf\.zsh$|/\.hist\.conf\.zsh$|/\.config/tmux/sesh-list\.sh$|/scripts/work-vm\.sh$|/scripts/server_backup/[^/]*$'
 contents() { find -L "$HOME" -path "$DOTFILES" -prune -o -type f -print0 | sort -z | xargs -0 md5sum | grep -vE "$FIXED"; }
 stays() { links > /tmp/l1; contents > /tmp/c1; publish /new new; sync; sync; links | diff /tmp/l1 - || die "links changed"; contents | diff /tmp/c1 - || die "files changed"; }
 case_old_layout_stays() { mkdir -p ~/.config ~/.local/share; old_machine; stays; clean; }

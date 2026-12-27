@@ -50,7 +50,7 @@ git clone https://github.com/ordinarylinuxuser/.dotfiles ~/.dotfiles-new && ~/.d
 
 - **When it is stopped**, run the same `~/.dotfiles-new/bin/dots adopt` again. Once that folder is gone, go on with `~/.dotfiles/bin/dots`.
 - **Over SSH**, keep a second session open until a new one has worked.
-- **On a server with backups**, first run one from the fresh clone, with its own `scripts/server_backup/backup_manager.sh`. Afterwards start one as its timer does, with `systemctl --user start`, and read how it went with `systemctl --user status`.
+- **On a server with backups** from `scripts/server_backup`: that folder is in the private repo now. Change the timers over first, as `server_backup/README.md` there says, and run one backup. The first screen names each job that would be left without its script.
 - **Your changes:** take the shared file, and then put the lines you want back from their patch, with `dots local` for this machine or `dots edit` for all of them.
 - **To go back**, with every file that is still there left as it is now:
 

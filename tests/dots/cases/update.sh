@@ -74,8 +74,8 @@ case_update_cut_off_in_git() { # the power went while git moved the clone: it sa
     out=$("$DOTFILES/bin/dots" apply --unattended 2>&1) && die "it went on"; says "$out" 'cut off'; how=${out#*since: }; how=${how%%. Then*}; bash -c "$how" >/dev/null || die "$how"; moved || die "not set right"; out=$(quietly) || die "$out"; says "$out" 'this one finished it'
 }
 case_update_that_git_cannot_finish() { # a folder it may not write in: the clone goes back to how it was
-    newer '"info"' 'echo x >> scripts/server_backup/backup_manager.sh; echo "# new" >> bin/dots; echo "# new" >> lib/dots/tree.sh; echo x >> home/dot_config/fastfetch/config.jsonc; echo x > aaa; mkdir -p zzz; echo x > zzz/new'; chmod a-w "$DOTFILES/scripts/server_backup"
-    asks w update; answer w 'Go ahead?' y; until_shows w 'ended with 1'; says "$(said w)" 'nothing was changed'; chmod u+w "$DOTFILES/scripts/server_backup"; clean; moved && die "it moved"; [ -z "$(notes)" ] || die "a note is left: $(notes)"; again; asks w update; answer w 'Go ahead?' y; until_shows w 'ended with 0'; moved || die "no way on"
+    newer '"info"' 'echo x >> home/dot_config/git/config; echo "# new" >> bin/dots; echo "# new" >> lib/dots/tree.sh; echo x >> home/dot_config/fastfetch/config.jsonc; echo x > aaa; mkdir -p zzz; echo x > zzz/new'; chmod a-w "$DOTFILES/home/dot_config/git"
+    asks w update; answer w 'Go ahead?' y; until_shows w 'ended with 1'; says "$(said w)" 'nothing was changed'; chmod u+w "$DOTFILES/home/dot_config/git"; clean; moved && die "it moved"; [ -z "$(notes)" ] || die "a note is left: $(notes)"; again; asks w update; answer w 'Go ahead?' y; until_shows w 'ended with 0'; moved || die "no way on"
 }
 case_update_cut_off_and_a_part_is_missing() { # dots cannot even start, and still says how to go on
     newer '"info"' 'echo x > docs/new'; git -C "$DOTFILES" fetch -q; write ~/.local/state/dotfiles/moving "$(head_of "$DOTFILES") $(head_of $WORK)"; rm "$DOTFILES/lib/dots/tree.sh"; for command in status apply update; do out=$(dots $command 2>&1) && die "it went on"; says "$out" 'cut off'; done; how=${out#*since: }; how=${how%%. Then*}; bash -c "$how" >/dev/null || die "$how"; quietly >/dev/null || die "not set right"
@@ -119,7 +119,7 @@ case_update_cut_off_early() { # git had only come to files that are not of dots,
     done
 }
 case_update_goes_back_with_modes() { # and leaves what was in the way before
-    newer '"info"' 'chmod -x scripts/pci_groups.sh; echo x >> scripts/server_backup/backup_manager.sh; echo x > zz-new'; chmod a-w "$DOTFILES/scripts/server_backup"; echo mine >> "$DOTFILES/AGENTS.md"; asks w update; answer w 'Go ahead?' y; until_shows w 'ended with 1'; says "$(said w)" 'nothing was changed'; chmod u+w "$DOTFILES/scripts/server_backup"
+    newer '"info"' 'chmod -x scripts/pci_groups.sh; echo x >> home/dot_config/git/config; echo x > zz-new'; chmod a-w "$DOTFILES/home/dot_config/git"; echo mine >> "$DOTFILES/AGENTS.md"; asks w update; answer w 'Go ahead?' y; until_shows w 'ended with 1'; says "$(said w)" 'nothing was changed'; chmod u+w "$DOTFILES/home/dot_config/git"
     [ "$(git -C "$DOTFILES" status --porcelain)" = ' M AGENTS.md' ] || die "$(git -C "$DOTFILES" status --porcelain)"; again; asks w update; answer w 'Go ahead?' y; until_shows w 'ended with 0'; moved || die "no way on"
 }
 case_update_and_an_ignored_file() { # git counts it as nobody's, and it is the owner's

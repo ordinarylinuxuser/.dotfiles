@@ -40,7 +40,6 @@ Each kind of data that grows with use, how much a typical person has, and the mo
 | Installed packages, listed once by `dots status` and `dots` | 1,500 | 2,000 |
 | Dated backups of replaced files | A few a month, about 100 KB each | Hundreds, and one can hold a whole folder; none is deleted by itself |
 | Timers, services, and cron jobs, read when a file goes | About 50 | Not measured yet |
-| Server backup sources | Not measured yet | Not measured yet |
 
 ## Hot paths
 
@@ -64,7 +63,6 @@ Each path that runs often, on a lot of data, or while the person waits. Files ar
 | `dots adopt` | `lib/dots/adopt.sh` | Once on each machine of the old layout | Each link into the old clone, and each file that git knows there | None set | `PERF-LOOP` |
 | `dots addons` | `lib/dots/raise.sh`, `lib/dots/addons.sh`, `lib/dots/behind.lua` | When the owner asks | Each add-on, and its project on the network | None set | `PERF-LOOP` |
 | The editor opens a file | `home/dot_config/nvim/**` | Many times a day | The add-ons, and the program of the file's language | The editor shows a file | `PERF-START` |
-| Server backups | `scripts/server_backup/**` | On timers | Whole service folders | None set | `PERF-` |
 
 ## Known costs
 

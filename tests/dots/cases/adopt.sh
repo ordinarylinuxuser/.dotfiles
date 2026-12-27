@@ -7,7 +7,7 @@ in_use() { # files or folders
     [ "$1" = folders ] || mkdir -p ~/.config ~/.local/share
     old_machine; (cd "$DOTFILES" && git config user.name Me && echo s >> .aliases.zsh && git stash -q && echo '# mine' >> .config/MangoHud/MangoHud.conf && git commit -qam 'never shared')
     echo 'alias mine=1' >> "$DOTFILES/.zshrc"; echo 'set -g status-position bottom' >> "$DOTFILES/.config/tmux/tmux.conf"; echo '{}' > "$DOTFILES/.config/nvim/lazy-lock.json"; echo left > "$DOTFILES/.config/superfile/by-the-app"
-    mkdir -p ~/.config/systemd/user; ln -s "$DOTFILES/scripts/server_backup/backup-immich.timer" "$DOTFILES/scripts/server_backup/backup-immich.service" ~/.config/systemd/user/
+    mkdir -p ~/.config/systemd/user; ln -s "$DOTFILES/scripts/toggle-hdr.sh" "$DOTFILES/scripts/server_backup/backup-immich.service" ~/.config/systemd/user/
     fake systemctl 'echo "$*" >> /tmp/systemctl; case "$*" in *show*) printf "Id=backup-immich.timer\nLoadState=loaded\nActiveState=active\nNextElapseUSecRealtime=Fri\n\n" ;; esac'
     publish /new new; git clone -q $UP ~/.dotfiles-new; machine server; OLD_CLONE=$DOTFILES; contents > /tmp/c1
 }
@@ -29,7 +29,7 @@ adopted() { # what is so on each machine that moved
     [ ! -e ~/.dotfiles-new ] && [ -d ~/.dotfiles-old/.git ] && [ "$(git -C "$OLD_CLONE" rev-parse HEAD)" = "$(git -C $UP rev-parse master)" ] || die "the clones did not change places"
     [ "$(git -C ~/.dotfiles-old stash list | wc -l)" = 1 ] && [ "$(git -C ~/.dotfiles-old log -1 --format=%s)" = 'never shared' ] && grep -q 'alias mine=1' ~/.dotfiles-old/.zshrc || die "the old clone is not whole"
     [ -z "$(git -C ~/.dotfiles-old status --porcelain | grep '^ D')" ] || die "files are gone from the old clone: $(git -C ~/.dotfiles-old status --porcelain)"
-    [ -z "$(into_the_clone | grep -v 'systemd/user\|/scripts$\|\.local/bin/dots$\|/app/link$')" ] || die "still links: $(into_the_clone)"; [ -e ~/.config/systemd/user/backup-immich.service ] || die "the job leads nowhere"; [ "$(git -C "$OLD_CLONE" config user.name)" = Me ] || die "the name for commits is gone"
+    [ -z "$(into_the_clone | grep -v 'systemd/user\|/scripts$\|\.local/bin/dots$\|/app/link$')" ] || die "still links: $(into_the_clone)"; [ -e ~/.config/systemd/user/toggle-hdr.sh ] || die "the job leads nowhere"; [ "$(git -C "$OLD_CLONE" config user.name)" = Me ] || die "the name for commits is gone"
     [ "$(ls ~/.config/nvim/lua/plugins | tr '\n' ' ')" = 'editing.lua finding.lua languages.lua look.lua ' ] || die "old files of the editor stay: $(ls ~/.config/nvim/lua/plugins)"; [ ! -e ~/.config/superfile/theme/nord.toml ] || die "an old theme stays"; [ -f ~/.config/superfile/by-the-app ] || die "a file of the owner's is gone"
 }
 case_adopt_linked_files() { # DOT-10.1 to 6: what is only there is said first, only what was changed is asked about, and nothing is lost
@@ -60,7 +60,7 @@ case_adopt_refuses() { # from the old clone itself, on a machine that has nothin
     again; mkdir ~/.dotfiles-old; adopts; until_shows w 'ended with 1'; says "$(said w)" 'is there already'; rmdir ~/.dotfiles-old; again; adopts; until_shows w 'Go ahead?'; press w '' Enter; until_shows w 'Nothing was changed'; [ ! -e ~/.dotfiles-adopt ] || die "something is left"
 }
 case_adopt_in_use() { # a program that has a file of the clone open, and a job with a script of its own version
-    in_use files; echo '# mine' >> "$DOTFILES/scripts/server_backup/backup_manager.sh"; write ~/.config/systemd/user/mine.service '[Service]' 'ExecStart=%h/.dotfiles/scripts/server_backup/backup_manager.sh'; sleep 99 < "$DOTFILES/.config/sesh/sesh.toml" & adopts; until_shows w 'Go ahead?'; says "$(said w)" 'backup_manager.sh, which is another version now'; press w y Enter; until_shows w 'could lose what they write'; says "$(said w)" 'sleep ('; kill %1; sleep 0.2; press w '' Enter; finishes T; adopted
+    in_use files; echo '# mine' >> "$DOTFILES/scripts/toggle-hdr.sh"; write ~/.config/systemd/user/mine.service '[Service]' 'ExecStart=%h/.dotfiles/scripts/toggle-hdr.sh'; sleep 99 < "$DOTFILES/.config/sesh/sesh.toml" & adopts; until_shows w 'Go ahead?'; says "$(said w)" 'mine.service uses scripts/toggle-hdr.sh, which is another version now'; says "$(said w)" 'backup-immich.service, which the setup has no more'; press w y Enter; until_shows w 'could lose what they write'; says "$(said w)" 'sleep ('; kill %1; sleep 0.2; press w '' Enter; finishes T; adopted
 }
 case_adopt_and_back() { # what the README says for that: the clones get their old names, and each file what it held
     in_use folders; adopts; answer_yes; finishes T; adopted; echo new > ~/.config/since; echo newer > ~/.config/superfile/by-the-app; again; open_dots w 150 40 remove; answer w 'Go ahead?' y; until_shows w 'ended with 0'
