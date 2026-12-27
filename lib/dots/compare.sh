@@ -75,6 +75,7 @@ load() {
             [[ $top == *"not a git repository"* ]] || { LOAD_SAYS="git cannot tell whether $folder is in a checkout: $top"; return 1; }
             continue
         fi
+        # Only a clone from before the old files went has this one
         [ -f "$top/sync-dotfiles.sh" ] || continue
         CHECKOUTS+=("$top")
         # Edits that were committed here and never shared count too

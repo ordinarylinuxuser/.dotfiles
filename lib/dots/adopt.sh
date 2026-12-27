@@ -30,6 +30,7 @@ adopt() {
     if [ -f "$ADOPT/old" ]; then
         old=$(< "$ADOPT/old")
         [ "$(readlink -f -- "$old")" != "$REPO" ] || { echo "This machine is on the new setup already. To go on with it: $(tilde "$REPO")/bin/dots"; return 0; }
+        [ ! -e "$ADOPT/done" ] || { echo "This machine has moved over already. To go on with it: $(tilde "$old")/bin/dots. This clone is one too many: $(tilde "$REPO")"; return 0; }
         [ ! -e "$old" ] || [ ! -e "$ASIDE" ] || { echo "The clones have changed places already. To go on: $(tilde "$old")/bin/dots. This clone is one too many: $(tilde "$REPO")"; return 0; }
         echo "Going on where it was stopped."
     else
@@ -52,7 +53,7 @@ adopt() {
     exec 8<&-
     printf '\n%s✓%s The links are real files, and the setup is in %s. Now the usual dots.\n\n' "$GOOD" "$PLAIN" "$(tilde "$old")"
     # As a new run, since this one was started from a folder that has another name by now. At its end it does
-    # what is left to do here, and so does any later one, when this is stopped at its questions.
+    # what is left to do here, and so does any later dots or dots apply, when this is stopped at its questions.
     (cd "$HOME" && "$old/bin/dots") || code=$?
     [ $code = 0 ] || printf '\nThe set-up was not finished. To go on with it: %s/bin/dots\n' "$(tilde "$old")"
     return $code
@@ -61,15 +62,16 @@ adopt() {
 finish_adopting() {
     local old=$REPO
     [ -f "$ADOPT/old" ] && [ ! -e "$ADOPT/done" ] && [ "$(< "$ADOPT/old")" = "$REPO" ] && can_ask || return 0
-    put_away_what_nothing_reads
+    put_away_what_nothing_reads || { echo "Some old files could not be moved away. To try that again: dots"; return 0; }
     say_what_is_left
     : > "$ADOPT/done"
 }
 
 # What to type for that, on a machine that load found to be on the old layout
 how_to_adopt() {
-    if [ "$REPO" != "${CHECKOUTS[0]}" ]; then echo "$(tilde "$REPO")/bin/dots adopt"
-    else echo "git clone $(git -C "$REPO" remote get-url origin 2>/dev/null | without_sign_in || echo '<its address>') ~/.dotfiles-new && ~/.dotfiles-new/bin/dots adopt"; fi
+    # An update that an older dots started runs from a copy, for the clone that the files are linked to
+    if [ "$CHECKOUT" != "${CHECKOUTS[0]}" ]; then echo "$(tilde "$CHECKOUT")/bin/dots adopt"
+    else echo "git clone $(git -C "$CHECKOUT" remote get-url origin 2>/dev/null | without_sign_in || echo '<its address>') ~/.dotfiles-new && ~/.dotfiles-new/bin/dots adopt"; fi
 }
 # Into old. The fresh clone has to be another one, and as it came.
 find_old_clone() {
@@ -77,7 +79,6 @@ find_old_clone() {
     [ ${#CHECKOUTS[@]} -gt 0 ] || fail "this machine is not on the old layout, so there is nothing to move. To set it up: dots"
     [ ${#CHECKOUTS[@]} = 1 ] || fail "files here are linked to more than one clone, so nothing was changed: ${CHECKOUTS[*]}"
     old=${CHECKOUTS[0]}
-    [ "$old" != "$REPO" ] || fail "this is the clone that the files here are linked to. Start it from a fresh one: $(how_to_adopt)"
     [ "$(git -C "$REPO" symbolic-ref --quiet --short HEAD)" = master ] && [ -z "$(git -C "$REPO" status --porcelain)" ] || fail "$REPO is not as it was cloned, so nothing was changed"
     # Both clones only get another name, which is no copy and cannot stop halfway
     [ "$(stat -c %d -- "$old" "$REPO" "$HOME" | sort -u | wc -l)" = 1 ] || fail "the two clones and the home folder are not on one disk, so nothing was changed"
@@ -199,7 +200,7 @@ nobody_uses() { # the folder whose files count, and the clone whose scripts do
 }
 
 save_old() {
-    local name kind file sum code=0
+    local name kind file code=0
     echo "Saving..."
     # Once more, since something can have been changed while the questions were open
     what_changed || return 1
@@ -276,12 +277,12 @@ put_away() { mkdir -p -- "$(dirname -- "$ADOPT/away/$1")" && mv -n -T -- "$HOME/
 # A copy takes the place of a link to a file in one move. A folder is not copied: the real one comes out of
 # the clone, so that a program with a file open in it goes on, and the clone gets its own files back.
 cut_loose() {
-    local name kind from to file target failed=0
+    local name kind from to file target part failed=0
     while IFS=$'\t' read -r name kind <&4; do
         from=$old/$name to=$HOME/$name
         if [ "$kind" = file ]; then
             [ -L "$to" ] && [ "$(readlink -f -- "$to")" = "$(readlink -f -- "$from")" ] || continue
-            rm -f -- "$to.part" && cp -aL -- "$to" "$to.part" && cmp -s -- "$from" "$to.part" && mv -T -- "$to.part" "$to" || { rm -f -- "$to.part"; echo "~/$(clean "$name") is still a link."; failed=1; }
+            part=$(mktemp -- "$to.XXXXXX") && cp -aL -- "$to" "$part" && cmp -s -- "$from" "$part" && mv -T -- "$part" "$to" || { rm -f -- "$part"; echo "~/$(clean "$name") is still a link."; failed=1; }
             continue
         fi
         if [ -L "$to" ] && [ "$(readlink -f -- "$to")" = "$(readlink -f -- "$from")" ]; then
@@ -292,7 +293,7 @@ cut_loose() {
             trap '' HUP INT TERM
             rm -- "$to" && mv -T -- "$from" "$to" || { [ -e "$to" ] || ln -s -- "$from" "$to"; echo "~/$(clean "$name") is still a link."; failed=1; end_in_order; trap - INT; continue; }
             while IFS= read -rd '' file && IFS= read -r target <&5; do
-                [[ $target == "$from"/* ]] || [ "$(readlink -m -- "$to/$file")" = "$target" ] || ln -sfn -- "$target" "$to/$file"
+                [[ $target == "$from"/* ]] || [ "$(readlink -m -- "$to/$file")" = "$target" ] || ln -sfn -- "$target" "$to/$file" || { echo "~/$(clean "$name/$file") leads somewhere else now. It was: $(clean "$target")"; failed=1; }
             done < "$WORK/inner" 5< "$WORK/inner-to"
             end_in_order
             trap - INT
@@ -326,11 +327,12 @@ note_the_untouched() {
 
 swap_clones() {
     local key value url
-    # Who commits from here is a setting of the old clone. So is an address that a key goes with.
+    # Who commits from here is a setting of the old clone. So is an address that a key goes with, but not one
+    # that anybody on the way could answer for.
     if [ -d "$old" ]; then
         for key in user.name user.email user.signingkey commit.gpgsign; do value=$(git -C "$old" config --local "$key") && git -C "$REPO" config --local "$key" "$value"; done
-        url=$(git -C "$old" remote get-url origin 2>/dev/null) && [ "$url" != "$(git -C "$REPO" remote get-url origin)" ] &&
-            GIT_TERMINAL_PROMPT=0 timeout --foreground 15 git -C / ls-remote --quiet -- "$url" refs/heads/master > "$WORK/remote" 2>/dev/null < /dev/null && [ -s "$WORK/remote" ] && git -C "$REPO" remote set-url origin "$url"
+        url=$(git -C "$old" remote get-url origin 2>/dev/null) && [ "$url" != "$(git -C "$REPO" remote get-url origin)" ] && [[ $url != http://* && $url != git://* ]] &&
+            GIT_TERMINAL_PROMPT=0 timeout --foreground 15 git -C / ls-remote --quiet -- "$url" refs/heads/master > "$WORK/remote" 2>/dev/null < /dev/null && [ -s "$WORK/remote" ] && git -C "$REPO" remote set-url origin "$url" && echo "Updates come from the address of the old clone: $(clean "$(without_sign_in <<< "$url")")"
         nobody_uses "$old/scripts" "$old" || fail "stopped before the clones changed places. The files are real ones by now, and work as before. To go on: $(tilde "$REPO")/bin/dots adopt"
     fi
     if [ -d "$old" ]; then
@@ -388,25 +390,26 @@ tell_systemd() {
 # Once the shared file is there, nothing reads the old ones beside it. The new editor would load every old
 # file of plugins, also those with changes of the owner's, so it asks about these.
 put_away_what_nothing_reads() {
-    local file answer
+    local file answer failed=0
     is_shared() { [ -f "$HOME/$1" ] && cmp -s -- "$HOME/$1" "$old/home/dot_${1#.}"; }
     while IFS= read -r file; do
         read_by "$file"
         if is_shared "$READER" && [ -f "$HOME/$file" ] && [ ! -L "$HOME/$file" ] && cmp -s -- "$HOME/$file" "$ASIDE/$file"; then
-            put_away "$file"
+            put_away "$file" || { echo "~/$(clean "$file") is still there."; failed=1; }
             (cd "$HOME" && rmdir -p --ignore-fail-on-non-empty -- "${file%/*}") 2>/dev/null
         fi
     done < "$ADOPT/later"
-    is_shared .config/nvim/init.lua || return 0
+    is_shared .config/nvim/init.lua || return $failed
     empty old-plugins
     for file in "$HOME"/.config/nvim/lua/plugins/*; do [ ! -e "$file" ] || [ -e "$old/home/dot_config/nvim/lua/plugins/${file##*/}" ] || note old-plugins "${file#"$HOME"/}"; done
-    [ -s "$WORK/old-plugins" ] || return 0
+    [ -s "$WORK/old-plugins" ] || return $failed
     echo
     say_list "These are of the editor from before, with changes of yours, and the new one would load them too:" "$WORK/old-plugins"
     printf '%sEnter%s moves them to ~/.dotfiles-adopt/away, %sk%s keeps them there: ' "$TURN" "$PLAIN" "$TURN" "$PLAIN" > /dev/tty
     read_answer || answer=k
-    [ "$answer" != k ] || return 0
-    while IFS= read -r file; do put_away "$file"; done < "$WORK/old-plugins"
+    [ "$answer" != k ] || return $failed
+    while IFS= read -r file; do put_away "$file" || { echo "~/$(clean "$file") is still there."; failed=1; }; done < "$WORK/old-plugins"
+    return $failed
 }
 
 say_what_is_left() {

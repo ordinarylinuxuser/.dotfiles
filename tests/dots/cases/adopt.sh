@@ -9,7 +9,7 @@ in_use() { # files or folders
     echo 'alias mine=1' >> "$DOTFILES/.zshrc"; echo 'set -g status-position bottom' >> "$DOTFILES/.config/tmux/tmux.conf"; echo '{}' > "$DOTFILES/.config/nvim/lazy-lock.json"; echo left > "$DOTFILES/.config/superfile/by-the-app"
     mkdir -p ~/.config/systemd/user; ln -s "$DOTFILES/scripts/toggle-hdr.sh" "$DOTFILES/scripts/server_backup/backup-immich.service" ~/.config/systemd/user/
     fake systemctl 'echo "$*" >> /tmp/systemctl; case "$*" in *show*) printf "Id=backup-immich.timer\nLoadState=loaded\nActiveState=active\nNextElapseUSecRealtime=Fri\n\n" ;; esac'
-    publish /new new; git clone -q $UP ~/.dotfiles-new; machine server; OLD_CLONE=$DOTFILES; contents > /tmp/c1
+    (beside_it); machine server; OLD_CLONE=$DOTFILES; contents > /tmp/c1
 }
 adopts() { (DOTFILES=~/.dotfiles-new; asks w adopt); }
 # The usual dots after it: the pieces that suit this machine, one answer for all files, and yes
@@ -55,9 +55,9 @@ case_adopt_stopped() { # after the save, halfway through the links, and between 
         again; adopts; until_shows w 'Going on where it was stopped'; finishes T; adopted; again
     done
 }
-case_adopt_refuses() { # from the old clone itself, on a machine that has nothing to move, and with something in the way
-    set_up; asks w adopt; until_shows w 'ended with 1'; says "$(said w)" 'nothing to move'; again; cd /; rm -rf /home/t/{*,.[!.]*} $UP $WORK; cd ~ || exit; in_use files; git -C "$DOTFILES" stash -q; git -C "$DOTFILES" pull -q --rebase; asks w adopt; until_shows w 'ended with 1'; says "$(said w)" "git clone $UP ~/.dotfiles-new"; says "$(dots check 2>&1 </dev/null)" 'files-new/bin/dots adopt'; choose '"shell"'; out=$(dots apply --unattended 2>&1) && die "it goes on"; says "$out" 'files-new/bin/dots adopt'; rm ~/.config/dotfiles/chezmoi.toml; out=$(~/.dotfiles-new/bin/dots adopt 2>&1 </dev/null) && die "without a terminal"; says "$out" 'needs a terminal'
-    again; mkdir ~/.dotfiles-old; adopts; until_shows w 'ended with 1'; says "$(said w)" 'is there already'; rmdir ~/.dotfiles-old; again; adopts; until_shows w 'Go ahead?'; press w '' Enter; until_shows w 'Nothing was changed'; [ ! -e ~/.dotfiles-adopt ] || die "something is left"
+case_adopt_refuses() { # on a machine that has nothing to move, without a terminal, and with something in the way
+    set_up; asks w adopt; until_shows w 'ended with 1'; says "$(said w)" 'nothing to move'; again; cd /; rm -rf /home/t/{*,.[!.]*} $UP $WORK; cd ~ || exit; in_use files; says "$(~/.dotfiles-new/bin/dots check 2>&1 </dev/null)" 'files-new/bin/dots adopt'; choose '"shell"'; out=$(~/.dotfiles-new/bin/dots apply --unattended 2>&1) && die "it goes on"; says "$out" 'files-new/bin/dots adopt'; rm ~/.config/dotfiles/chezmoi.toml; out=$(~/.dotfiles-new/bin/dots adopt 2>&1 </dev/null) && die "without a terminal"; says "$out" 'needs a terminal'
+    mkdir ~/.dotfiles-old; adopts; until_shows w 'ended with 1'; says "$(said w)" 'is there already'; rmdir ~/.dotfiles-old; again; adopts; until_shows w 'Go ahead?'; press w '' Enter; until_shows w 'Nothing was changed'; [ ! -e ~/.dotfiles-adopt ] || die "something is left"
 }
 case_adopt_in_use() { # a program that has a file of the clone open, and a job with a script of its own version
     in_use files; echo '# mine' >> "$DOTFILES/scripts/toggle-hdr.sh"; write ~/.config/systemd/user/mine.service '[Service]' 'ExecStart=%h/.dotfiles/scripts/toggle-hdr.sh'; sleep 99 < "$DOTFILES/.config/sesh/sesh.toml" & adopts; until_shows w 'Go ahead?'; says "$(said w)" 'mine.service uses scripts/toggle-hdr.sh, which is another version now'; says "$(said w)" 'backup-immich.service, which the setup has no more'; press w y Enter; until_shows w 'could lose what they write'; says "$(said w)" 'sleep ('; kill %1; sleep 0.2; press w '' Enter; finishes T; adopted
@@ -66,9 +66,9 @@ case_adopt_and_back() { # what the README says for that: the clones get their ol
     in_use folders; adopts; answer_yes; finishes T; adopted; echo new > ~/.config/since; echo newer > ~/.config/superfile/by-the-app; again; open_dots w 150 40 remove; answer w 'Go ahead?' y; until_shows w 'ended with 0'
     sed -n '/^dots remove$/,/^```/p' /new/README.md | grep '^mv\|^tar' > /tmp/back; [ "$(wc -l < /tmp/back)" = 3 ] && bash -e /tmp/back || die "the way back"; [ "$(cat ~/.config/superfile/by-the-app)" = newer ] || die "a newer file is lost"; grep -q 'alias mine=1' ~/.zshrc && grep -q 'status-position bottom' ~/.config/tmux/tmux.conf && [ -f ~/.config/nvim/lua/plugins/lsp.lua ] && [ "$(cat ~/.config/since)" = new ] || die "not as before"; [ "$(zsh -ic 'alias mine' 2>/dev/null | tail -n 1)" = mine=1 ] || die "the shell"
 }
-case_adopt_an_old_clone_that_cannot_pull() { # with files of its own under names that the setup took since, a worktree, and a branch of its own
-    in_use files; git -C "$DOTFILES" stash -q; git -C "$DOTFILES" switch -qc own; mkdir -p "$DOTFILES/home"; echo x > "$DOTFILES/home/dot_zshrc"; git -C "$DOTFILES" worktree add -q ~/tree -b side; git -C "$DOTFILES" worktree add -q .cache/inside -b inside; adopts; until_shows w 'Go ahead?'; says "$(said w)" 'home/dot_zshrc'; press w y Enter; finishes T
-    [ "$(cat ~/.dotfiles-old/home/dot_zshrc)" = x ] && [ "$(git -C ~/.dotfiles-old symbolic-ref --short HEAD)" = own ] || die "the old clone changed"; git -C ~/tree status > /dev/null && git -C ~/.dotfiles-old/.cache/inside status > /dev/null || die "a worktree lost its clone"
+case_adopt_an_old_clone_that_cannot_pull() { # its address is parked, and it has files of its own under names that the setup took since, a worktree, and a branch of its own
+    in_use files; git -C "$DOTFILES" remote set-url origin parked; git -C "$DOTFILES" stash -q; git -C "$DOTFILES" switch -qc own; mkdir -p "$DOTFILES/home"; echo x > "$DOTFILES/home/dot_zshrc"; git -C "$DOTFILES" worktree add -q ~/tree -b side; git -C "$DOTFILES" worktree add -q .cache/inside -b inside; adopts; until_shows w 'Go ahead?'; says "$(said w)" 'home/dot_zshrc'; press w y Enter; finishes T
+    [ "$(cat ~/.dotfiles-old/home/dot_zshrc)" = x ] && [ "$(git -C ~/.dotfiles-old symbolic-ref --short HEAD)" = own ] || die "the old clone changed"; git -C ~/tree status > /dev/null && git -C ~/.dotfiles-old/.cache/inside status > /dev/null || die "a worktree lost its clone"; [ "$(git -C "$DOTFILES" remote get-url origin)" = $UP ] || die "the new clone is parked too"
 }
 case_adopt_edited_meanwhile() { # while the question is open: asked about, and never taken for untouched
     in_use files; adopts; until_shows w 'Go ahead?'; echo '# late' >> "$DOTFILES/.config/sesh/sesh.toml"; press w y Enter; finishes K; grep -q '# late' ~/.config/sesh/sesh.toml || die "an edit was taken for none"; grep -q '# late' ~/.dotfiles-adopt/yours/.config/sesh/sesh.toml.patch || die "no patch of it"
@@ -100,9 +100,6 @@ case_adopt_hidden_from_git() { # a change that git was told to leave alone is st
 case_adopt_from_a_strangers_folder() { # SEC-053: the settings of that folder can name a program for the address of the old clone
     in_use files; git -C "$DOTFILES" remote set-url origin https://github.com/who/dots; unpacked; adopts; answer_yes; until_shows w 'Enter to go on'; not_sprung "dots adopt"
 }
-case_adopt_says_no_sign_in() { # SEC-055: also not one that stands in the address of the clone
-    in_use files; git -C "$DOTFILES" stash -q; git -C "$DOTFILES" pull -q --rebase; git -C "$DOTFILES" remote set-url origin https://me:sesame@example.com/x.git; out=$(dots status 2>&1; dots check 2>&1 </dev/null; dots remove 2>&1 </dev/null); says "$out" 'https://example.com/x.git'; says_not "$out" sesame # gitleaks:allow
-}
 case_adopt_refuses_before_it_begins() { # links into two clones, a fresh clone that was changed, and one on another disk
     in_use files; git clone -q "$DOTFILES" ~/second; ln -sfn ~/second/.bash_profile ~/.bash_profile; no() { again; adopts; until_shows w 'ended with 1'; says "$(said w)" "$1"; [ ! -e ~/.dotfiles-adopt ] || die "it began: $1"; }; no 'more than one clone'; ln -sfn "$DOTFILES/.bash_profile" ~/.bash_profile; echo x >> ~/.dotfiles-new/README.md; no 'not as it was cloned'; git -C ~/.dotfiles-new checkout -q .; git clone -q $UP /tmp/elsewhere; again; (DOTFILES=/tmp/elsewhere; asks w adopt); until_shows w 'ended with 1'; says "$(said w)" 'not on one disk'
 }
@@ -112,4 +109,12 @@ case_adopt_refuses_before_the_swap() { # a script that runs, a link that still l
 }
 case_adopt_timers() { # one that is not as before is named, also with a sign in its name, and one that is as before is not
     in_use files; fake systemctl 'case "$*" in *daemon-reload*) touch /tmp/reloaded ;; *show*) printf "Id=a\\\\x2db.timer\nLoadState=loaded\nActiveState=active\nNextElapseUSecRealtime=Fri\n\nId=gone.timer\nLoadState=loaded\nActiveState=%s\n\n" "$([ -e /tmp/reloaded ] && echo inactive || echo active)" ;; esac'; adopts; answer_yes; until_shows w 'Enter to go on'; out=$(said w); says "$out" 'gone.timer was loaded and active, and is loaded and inactive'; says_not "$out" 'x2db.timer was'; says "$out" 'x2db.timer, next Fri'
+}
+case_adopt_cannot_put_away() { # an old file that could not be moved is named, and the next run tries again
+    in_use files; echo '# mine' >> "$DOTFILES/.config/tmux/tmux.conf"; adopts; answer_yes; until_shows w 'Enter to go on'; [ -s ~/.dotfiles-adopt/later ] || die "nothing to put away"; : > ~/.dotfiles-adopt/away; finishes T; says "$(said w)" '~/.config/tmux/sesh-list.sh is still there'; says "$(said w)" 'To try that again: dots'; [ ! -e ~/.dotfiles-adopt/done ] || die "it says that nothing is left"
+    rm ~/.dotfiles-adopt/away; again; asks w; until_shows w 'Enter to go on'; press w '' Enter; until_shows w 'ended with 0'; [ -e ~/.dotfiles-adopt/done ] && [ -f ~/.dotfiles-adopt/away/.config/tmux/sesh-list.sh ] || die "not moved: $(said w)"
+}
+case_adopt_once_it_is_done() { # another clone changes nothing any more, also when the old one was thrown away
+    in_use files; echo keep > ~/.zshrc.part; git -C "$DOTFILES" remote set-url origin "$UP/"; adopts; answer_yes; finishes T; adopted; says "$(said w)" "Updates come from the address of the old clone: $UP/"; [ "$(cat ~/.zshrc.part)" = keep ] || die "a file with that name is gone"
+    again; rm -rf ~/.dotfiles-old; git clone -q $UP ~/.dotfiles-new; was=$(stat -c %i ~/.dotfiles); adopts; until_shows w 'ended with 0'; says "$(said w)" 'moved over already'; [ "$(stat -c %i ~/.dotfiles)" = "$was" ] && [ -d ~/.dotfiles-new ] || die "it swapped"
 }

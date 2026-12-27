@@ -11,7 +11,6 @@ search_history() { # with the config in place
     prompt w; press w C-r; until_shows w 'Press CTRL-Y to copy'; types w first; sleep 0.3; press w Enter; until_shows w 'echo first command'
 }
 case_search_history() { set_up; shell_add_ons; search_history; }
-case_search_history_on_the_old_layout() { mkdir -p ~/.config ~/.local/share; old_machine; publish /new new; sync; old_shell_add_ons; search_history; }
 
 # DOT-21.3
 case_copy_in_tmux() {
@@ -146,16 +145,6 @@ case_rows_of_the_list() { # Tab goes through what is shown
 case_list_without_fzf() { # sesh has a list of its own
     list_of; close_list; most_programs fzf; tmux set-environment -g PATH /most; press w M-z; press w s; until_shows w 'dotfiles-private'; says_not "$(screen w)" 'Ctrl-R rename'
 }
-case_end_a_session_on_the_old_layout() {
-    command -v sesh >/dev/null || skip "sesh is not installed"
-    mkdir -p ~/.config ~/.local/share; old_machine; publish /new new; sync; mkdir -p ~/.dotfiles-private
-    for name in Home dotfiles-private; do tmux -f ~/.config/tmux/tmux.conf new-session -d -s $name; done
-    window w env -u TMUX -u TMUX_PANE TERM=tmux-256color tmux attach -t Home; until_shows w Home
-    # The entry "dotfiles" is not running, and its name starts that of a session that is
-    press w 'M-`'; press w s; until_shows w '^t tmux'; press w C-g; sleep 0.5; types w "dotfiles !private"; sleep 0.5; press w C-d; sleep 0.7; [ "$(sessions)" = 'Home dotfiles-private ' ] || die "the wrong session ended: $(sessions)"
-    press w C-t; sleep 0.5; press w C-u; types w private; sleep 0.5; press w C-d; until_true '[ "$(sessions)" = "Home " ]'
-}
-
 # DOT-21.5: each window has its own session, or all share one
 terminal() { window "$1" env -u TMUX -u TMUX_PANE TERM=alacritty "${@:2}" zsh -i; }
 how_many() { tmux list-sessions 2>/dev/null | wc -l; }

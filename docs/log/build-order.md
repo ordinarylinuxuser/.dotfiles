@@ -6,15 +6,13 @@ The order every area's stories are built in, chunk by chunk. How it is made, and
 
 | Area | Stories | Frames | Architecture | Build |
 | --- | --- | --- | --- | --- |
-| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | In progress 2026-12-27: CH-09, `dots adopt` built, next the desktop moves over |
+| [dotfiles](build-order/dotfiles.md) | Done 2026-12-25: DOT-01 to DOT-21 approved | Not started: frames are off in this project | Done 2026-12-25: chezmoi with the dots script | In progress 2026-12-27: CH-09 done, next CH-14 |
 
 ## Chunks
 
 ### In progress
 
-| Chunk | Title | Who | Stories | Area | What it builds | Waits on | Likely new libraries | Status |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| CH-09 | Bring in the existing machines | developer | DOT-10 | dotfiles | A guided move of each machine onto the new setup, one at a time | CH-08, CH-12, CH-13 | None | In progress |
+None.
 
 ### Waiting
 

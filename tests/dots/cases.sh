@@ -117,9 +117,6 @@ real_add_ons() { # for a group: zsh, tmux, or nvim
     if [ "$1" = nvim ]; then mkdir -p ~/.local/share; if [ -d /editor-add-ons ]; then ln -s /editor-add-ons ~/.local/share/nvim; else cp -R /add-ons/nvim ~/.local/share/nvim; fi; else mkdir -p ~/.local/share/dotfiles/addons; cp -R "/add-ons/dotfiles/addons/$1" ~/.local/share/dotfiles/addons/; fi
 }
 shell_add_ons() { real_add_ons zsh; mkdir -p "$LOCAL"; }
-old_shell_add_ons() { # as they were cloned by hand
-    shell_add_ons; mv ~/.local/share/dotfiles/addons/zsh/oh-my-zsh ~/.oh-my-zsh; mv ~/.local/share/dotfiles/addons/zsh/* ~/.oh-my-zsh/custom/plugins/; rm -r ~/.local/share/dotfiles; write "$LOCAL/zsh-early.zsh" "zstyle ':omz:update' mode disabled"
-}
 
 # The menu and the six steps, answered as a person would, in a window (DOT-05, DOT-06)
 machine() { # how the guesses see this one: a kind, with or without a screen

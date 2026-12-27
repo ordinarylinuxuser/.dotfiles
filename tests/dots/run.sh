@@ -8,7 +8,7 @@ for tool in bwrap chezmoi stow; do
     command -v "$tool" >/dev/null || { echo "FAIL $tool is missing; docs/workflow/tools.md says how to install it"; exit 1; }
 done
 
-# The last version before the new layout, which machines in use are on
+# The last version before the new layout, which a machine that was not moved over is like
 OLD=92fccb8
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
@@ -17,7 +17,7 @@ git ls-files -z --cached --others --exclude-standard | while IFS= read -rd '' fi
     [ -e "$file" ] || [ -L "$file" ] || continue
     printf '%s\0' "$file"
 done | tar -c --null -T - | tar -x -C "$TMP/new"
-git archive "$OLD" | tar -x -C "$TMP/old" || { echo "FAIL $OLD, the version machines in use are on, is not in this clone"; exit 1; }
+git archive "$OLD" | tar -x -C "$TMP/old" || { echo "FAIL $OLD, the last version before the new layout, is not in this clone"; exit 1; }
 
 # The add-ons at the versions in the repo, once tests/dots/get-add-ons has fetched them
 plugins=() add_ons=$(git rev-parse --path-format=absolute --git-common-dir)/../.cache/test-add-ons

@@ -459,7 +459,7 @@ check_jobs() {
         folder=$(units_folder "$job") unit=$(unit_of "$job") key=$folder/$unit
         if [ -n "$folder" ] && [ -e "$job" ] && [[ $kind == *'which is not there' ]]; then
             if [ -z "${steps[$key]-}" ]; then
-                if is_off "$unit"; then steps[$key]=$(put_away_job "$folder" "$unit" "${TRIGGERS[@]}"); else steps[$key]=on; fi
+                if is_off "$unit"; then steps[$key]=$(how_to_put_away "$folder" "$unit" "${TRIGGERS[@]}"); else steps[$key]=on; fi
                 [ "${steps[$key]}" = on ] || note off-jobs "$key"
             fi
             [ "${steps[$key]}" = on ] || { off[$key]+="$unit $kind"$'\n'; continue; }
@@ -490,8 +490,8 @@ units_folder() { # the folder with the units of the user that a job is in, or no
     local folder
     for folder in "${USER_UNITS[@]}"; do [[ $1 != "$folder"/* ]] || echo "$folder"; done
 }
-# Moves a unit and what sets it off to a folder beside theirs, which systemd does not read
-put_away_job() { # the folder, and the units
+# What to type to move a unit and what sets it off to a folder beside theirs, which systemd does not read
+how_to_put_away() { # the folder, and the units
     local unit path to files=''
     to="~/$(printf %q "${1#"$HOME"/}")"; to=${to%/user}/switched-off
     for unit in "${@:2}"; do

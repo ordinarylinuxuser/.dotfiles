@@ -32,7 +32,7 @@ Each boundary where data crosses from one level of trust to another, what must h
 
 | Boundary | What crosses | What must hold | Rules |
 | --- | --- | --- | --- |
-| Repo to home folder | Files `stow .` links into `~` until CH-09, and files chezmoi writes from `home/` | Only files of a chosen piece arrive, none holds a secret, and nothing of the owner's is replaced or removed without a backup and a yes | `SEC-` |
+| Repo to home folder | Files chezmoi writes from `home/` | Only files of a chosen piece arrive, none holds a secret, and nothing of the owner's is replaced or removed without a backup and a yes | `SEC-` |
 | Home folder to public repo | A change picked in `dots share`, or whole files named to `dots add` | The private check passes, and the owner sees every line that becomes public, with the title and the name on the commit | `SEC-` |
 | Any commit to public repo | Files and history, from every machine | Each commit is checked before it is made, and each pull request on GitHub before it can be merged | `SEC-` |
 | `master` to every machine | The script, shell files, and templates, which run as the owner | What reaches a machine was merged and seen:<br>• `master` changes only through a pull request that passed its check<br>• An update shows its changes before the yes<br>• The new version's own script draws that list, so it does run before it<br>• A test fails when `home/` holds a script chezmoi would run | `SEC-` |
@@ -49,7 +49,7 @@ Each risk accepted for now, with why and what would close it. A gap listed here 
 
 - **A private detail that no rule knows** passes the check, such as a street or a name. The owner sees every line before `dots share` sends it.
 - **A pull request can change the check on GitHub itself**, in its workflow file. Only the owner merges, so a change to that file needs a look.
-- **Two old private addresses stay in the history** (D-DOT-037). They cannot be reached from the internet. The file of the old layout that holds one goes with CH-09.
+- **Two old private addresses stay in the history** (D-DOT-037). They cannot be reached from the internet, and no file has one any more.
 - **A branch from before the check** has no hooks of its own to run, in a clone without the workflow kit. GitHub still stops its merge.
 - **A pushed branch is public at once.** The check on GitHub stops a merge, not the exposure. A private value that was pushed has to be changed, not only removed.
 - **Opening a C# or TypeScript file loads its project.** The build files of the one, and the TypeScript in the folder of the other, can run code. Asking each time would be in the way of the owner's own work. For a stranger's repo, Space c l turns the language off first.
