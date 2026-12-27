@@ -10,7 +10,6 @@ Each thing whose loss or exposure would hurt the user or the project: their data
 | --- | --- | --- |
 | SSH keys and private settings | `~/.ssh` and `~/.dotfiles-private` | Someone else signs in to the owner's machines |
 | VM sign-in details | `~/.dotfiles-private/*.env`, read by `scripts/connect_vm.sh` | Passwords seen by other local processes or committed to this public repo |
-| Server backups | The Borg repositories of `scripts/server_backup/` | A backup that silently failed |
 | Backups the setup makes of replaced files | `~/.local/share/dotfiles/backups/` | Private values in an older file read by someone else |
 | The home folder's own files | Everything `dots` can write or remove | A file lost without a word, or a machine that cannot be signed in to |
 | Root on the owner's machines | `sudo` in the scripts, and the libvirt hooks in `system/libvirt/hooks/qemu.d/`, which run as root | Code run as root by someone else, or a host left broken |
