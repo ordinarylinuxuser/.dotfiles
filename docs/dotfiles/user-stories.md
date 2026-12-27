@@ -198,6 +198,7 @@ Acceptance:
 - I say for each choice whether it is for this machine or for all of them. A machine that picked its own keeps it.
 - Text size, transparency, and blur can differ on a machine without changing the theme.
 - The prompt or the status bar shows which machine I am on when I am connected over SSH.
+- With tmux on both sides of an SSH connection, only one line is drawn below the bar here, and the bar there is set apart from the program above it.
 - The ends of the pills in the bar are round, slanted, or square, as I set for all machines or for one.
 - With transparency off, text in each tool has a contrast of at least 4.5 to 1 with its background.
 - When a tool writes its own default files again, as after an update, the chosen theme is still in use and the repo has nothing to commit.

@@ -33,7 +33,8 @@ flowchart LR
 
 - **The checkout.** Each machine keeps the repo at `~/.dotfiles`, on `master`. Work on the repo happens in another folder.
   - chezmoi reads files as they are there, committed or not. So `dots` refuses to change anything while the checkout is on another branch or has changes under `home/`, `bin/`, or `lib/`, and names them.
-- **The first command** on a new machine installs git, chezmoi, and fzf, clones the repo, and starts `dots`. fzf draws the menu and the list of files (D-ST-006), and without it `dots` asks plain questions. It is one line in the README. The core piece then puts `dots` on the path.
+- **The first command** on a new machine installs git, chezmoi, and fzf, clones the repo, and starts `dots`. It is one line in the README. The core piece then puts `dots` on the path.
+  - fzf draws the menu and the list of files (D-ST-006). Without it, or with one that is too old, `dots` asks plain questions and says why.
 - **The old layout.** Files at the top of the repo stay as they are until CH-09.
   - Each new path at the top of the repo is named in `.stow-local-ignore`, or today's sync would link it. This was tried with the real sync script: with those lines nothing in the home folder changed.
   - The old files themselves are not changed for the new layout. A machine with its own edit to one could get conflict marks in a live file at its next sync.
@@ -96,7 +97,7 @@ Everything that belongs to one machine is in `~/.config/dotfiles/local/`. The sh
   - From one server on to another, the leader and Alt-x changes sides on the one in between.
   - tmux itself has no prefix, since that would take the key before the pane is looked at. `prefix` in the local `tmux.conf` picks another leader.
   - It is sent to a server only together with the key after it, so that one press by itself leaves nothing there.
-  - Over SSH the bar is at the bottom, so that two of them do not lie on each other.
+  - Over SSH the bar is at the bottom, so that two of them do not lie on each other. The line of a pane goes with it, between the bar and the program.
 - **The list of sessions** is `~/.config/tmux/sessions.sh`, in a popup. sesh says what is set up and which folders are used, and opens them. fzf draws the list, and an older fzf gets sesh's own list.
   - It knows an open session by tmux's number, since names change and some look alike. A folder whose name is taken gets more of its path as a name.
   - Ending all empty sessions leaves this one, those that somebody looks at, those left with the leader and `d`, and those set up in `sesh.toml`.

@@ -83,7 +83,10 @@ _fzf_comprun() {
 
 # Setup fzf
 # ---------
-# Only for a fzf that was installed by hand
-[[ ! -d $FZF_BASE/bin ]] || export PATH=$FZF_BASE/bin:$PATH
+# One that was installed by hand comes last, also when this shell got it from another one: nothing keeps
+# it up to date, and an old one cannot draw the lists of dots
+path=("${(@)path:#$FZF_BASE/bin}")
+[[ ! -d $FZF_BASE/bin ]] || path+=("$FZF_BASE/bin")
+export PATH
 
 command -v fzf &>/dev/null && source <(fzf --zsh)

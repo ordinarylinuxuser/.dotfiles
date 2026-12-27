@@ -6,6 +6,13 @@ Each entry has a short title, the date, and a status (Fixed, Workaround, Open, H
 
 ## The dots script
 
+### dots shows its plain list although fzf is new (2026-12-27, Fixed)
+
+- **Symptom.** On a machine with a new fzf from pacman, `dots` asked `Numbers to turn on or off` in place of the list with a preview, and said nothing of why.
+- **Cause.** An older fzf in `~/.fzf`, installed by hand, came first on the path, since `fzf.zsh` put it there. It does not know the options of the list. It was 0.64, and that of pacman 0.76.
+- **Fix.** `fzf.zsh` puts that folder last, and `dots` says why its lists are plain, with the path of fzf and its first error.
+- **Next time.** `type -a fzf` in the shell where it happens. A shell without the setup finds another one.
+
 ### gitleaks finds nothing when git only warns (2026-12-26, Fixed)
 
 - **Symptom.** `gitleaks git` ended with 0 and an empty report on a commit that held a private address. Its log said `ERR error="stderr is not empty"`.
