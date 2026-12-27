@@ -79,10 +79,14 @@ case_another_leader() { # of this machine, and changed while tmux runs
     # The old one can get a use of its own
     write "$LOCAL/tmux.conf" 'set -g prefix C-a' 'bind-key -n M-z new-window'; tmux source-file ~/.config/tmux/tmux.conf; until_true '[ "$(tmux show -gv @leader)" = C-a ]'; sleep 0.5; press w M-z; until_true '[ "$(tmux list-windows | wc -l)" = 4 ]'
 }
-case_bar_follows_how_you_come() {
-    set_up; tmux -f ~/.config/tmux/tmux.conf new-session -d -s Home; look() { tmux show -Av -t Home status-position; }
-    window far env -u TMUX -u TMUX_PANE SSH_CONNECTION=1.2.3.4 TERM=tmux-256color tmux attach; until_true '[ "$(look)" = bottom ]'; driver kill-session -t far; until_true '[ "$(clients Home)" = 0 ]'
-    window here env -u TMUX -u TMUX_PANE -u SSH_CONNECTION TERM=tmux-256color tmux attach; until_true '[ "$(look)" = top ]'
+case_bar_follows_how_you_come() { # and the line of a pane lies between it and the program, in each window
+    set_up; tmux -f ~/.config/tmux/tmux.conf new-session -d -s Home; tmux new-window -d -t Home; look() { tmux show -Av -t Home status-position; }; line() { tmux show -wAv -t Home pane-border-status; }
+    window far env -u TMUX -u TMUX_PANE SSH_CONNECTION=1.2.3.4 TERM=tmux-256color tmux attach; until_true '[ "$(look) $(line)" = "bottom bottom" ]'; [[ $(screen far | tail -n 2 | head -n 1) == ──* && $(screen far | head -n 1) != ──* ]] || die "$(screen far)"
+    tmux next-window -t Home; until_true '[ "$(line)" = bottom ]'; tmux new-window -t Home; until_true '[ "$(line)" = bottom ]'
+    driver kill-session -t far; until_true '[ "$(clients Home)" = 0 ]'
+    window here env -u TMUX -u TMUX_PANE -u SSH_CONNECTION TERM=tmux-256color tmux attach; until_true '[ "$(look) $(line)" = "top top" ]'; tmux next-window -t Home; until_true '[ "$(line)" = top ]'
+    # A machine that has turned the line off keeps it so
+    driver kill-session -t here; until_true '[ "$(clients Home)" = 0 ]'; tmux set -g pane-border-status off; window far env -u TMUX -u TMUX_PANE SSH_CONNECTION=1.2.3.4 TERM=tmux-256color tmux attach; until_true '[ "$(look)" = bottom ]'; sleep 0.3; [ "$(line)" = off ] || die "the line is back: $(line)"
 }
 
 # DOT-21.4 and 6: the list of sessions

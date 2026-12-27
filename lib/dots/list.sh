@@ -276,14 +276,18 @@ list_with_fzf() {
 }
 
 # Whether the list can be drawn here. An older fzf does not know every option, and then dots
-# asks plain questions, as it does without fzf.
+# asks plain questions, as it does without fzf, and says why.
 pretty() {
-    local rows cols
+    local rows='' cols='' why=''
     if [ -z "$PRETTY" ]; then
         PRETTY=no
-        if [ "${DOTS_PLAIN:-}" != yes ] && [ "${TERM:-dumb}" != dumb ] && command -v fzf >/dev/null &&
-            read -r rows cols < <(stty size 2>/dev/null < /dev/tty) && [ "$rows" -ge 14 ] && [ "$cols" -ge 50 ] &&
-            printf 'x\tx\tx\tx\n' | list_with_fzf list --track --id-nth 1 --footer x --filter x >/dev/null 2>&1; then PRETTY=yes; fi
+        if [ "${DOTS_PLAIN:-}" != yes ] && [ "${TERM:-dumb}" != dumb ] && read -r rows cols < <(stty size 2>/dev/null < /dev/tty); then
+            if ! command -v fzf >/dev/null; then why="fzf is not here"
+            elif [ "$rows" -lt 14 ] || [ "$cols" -lt 50 ]; then why="this window is smaller than 50 by 14"
+            elif why=$(printf 'x\tx\tx\tx\n' | list_with_fzf list --track --id-nth 1 --footer x --filter x 2>&1 >/dev/null); then PRETTY=yes
+            else why="$(tilde "$(command -v fzf)") is too old or does not work: ${why%%$'\n'*}"; fi
+            [ $PRETTY = yes ] || printf 'The lists are plain, since %s.\n' "$(clean "$why")" > /dev/tty
+        fi
     fi
     [ $PRETTY = yes ]
 }

@@ -101,3 +101,10 @@ case_the_terminal_stays_as_it_was() {
 case_only_enter_slowly() { only_enter 0.15; }
 case_only_enter_quickly() { only_enter 0.04; }
 case_the_list_in_a_low_window() { new_machine desktop; in_list 60 15; until_shows w '✓ editor'; says "$(screen w)" 'Space tick'; says "$(screen w)" 'What do you want on this desktop?'; press w Escape; until_shows w 'ended with 1'; again; in_list 60 11; until_shows w 'Enter to go on'; }
+case_why_the_list_is_plain() { # the plain list says why, and one that was installed by hand comes after that of the system
+    new_machine server; fake fzf 'echo "unknown option: --style=full" >&2; echo more >&2; exit 2'; in_list 130 34; until_shows w 'q to stop'; says "$(said w)" 'The lists are plain, since /tmp/fake/fzf is too old or does not work: unknown option: --style=full.'; says_not "$(said w)" more; press w q Enter; until_shows w 'ended with 1'
+    again; rm /tmp/fake/fzf; in_list 130 34; until_shows w 'What do you want on this server'; press w Escape; until_shows w 'ended with 1'; says_not "$(said w)" 'The lists are plain'
+    apply; mkdir -p ~/.fzf/bin; printf '#!/bin/sh\nexit 2\n' > ~/.fzf/bin/fzf; chmod +x ~/.fzf/bin/fzf; [ "$(PATH=$HOME/.fzf/bin:/usr/bin zsh -ic 'print -r -- $commands[fzf]; print ${#${(M)path:#*/.fzf/bin}}' 2>/dev/null | tail -n 2 | tr '\n' ' ')" = '/usr/bin/fzf 1 ' ] || die "$(zsh -ic 'print $path')"
+    # Without another one it is still found
+    most_programs fzf; [ "$(PATH=/most zsh -ic 'print -r -- $commands[fzf]' 2>/dev/null | tail -n 1)" = ~/.fzf/bin/fzf ] || die "the one by hand is not found"
+}
