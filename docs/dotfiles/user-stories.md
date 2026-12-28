@@ -237,6 +237,7 @@ Acceptance:
 - Opening one file, or a commit message, puts the cursor in it.
 - Opening a file in each language I chose raises no error, and one I did not choose opens as plain text.
 - Only the languages chosen for this machine are downloaded.
+- The list of files beside the text shows everything in the folder, also hidden files and what git ignores.
 - Every key the editor's menu offers does something, or says which program it needs.
 - Format on save can be turned off, for a file or for good.
 

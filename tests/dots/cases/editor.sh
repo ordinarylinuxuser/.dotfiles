@@ -51,6 +51,9 @@ case_editor_quits_with_the_files_beside() { # one Space q, and an unsaved file s
     editor; echo x > a.txt; type_into w nvim -n a.txt; leader w e; until_shows w Explorer; types w ':wincmd l'; press w Enter; sleep 0.3; leader w q; until_true '! driver has-session -t w 2>/dev/null'
     type_into w nvim -n a.txt; leader w e; until_shows w Explorer; types w ':wincmd l'; press w Enter; sleep 0.3; types w ox; press w Escape; sleep 0.2; leader w q; sleep 0.5; driver has-session -t w 2>/dev/null || die "it lost what was typed"
 }
+case_editor_files_beside_show_everything() { # DOT-14: also a hidden file, and what git ignores
+    editor; git init -q .; printf '%s\n' out/ a.log > .gitignore; mkdir out .github; echo x | tee a.txt a.log .env out/made > /dev/null; type_into w nvim -n a.txt; leader w e; until_shows w Explorer; for name in .env .git .github .gitignore a.log out; do until_true "screen w | grep -qE '[[:space:]]${name//./[.]}([[:space:]]|\$)'"; done; sleep 1.5; says "$(screen w)" a.log # and still once it knows what git ignores
+}
 case_editor_format_on_save_stays_off() { # DOT-14: for good, until it is turned on again
     editor; mkdir /tmp/fake; printf '#!/bin/sh\ncat; echo "# FORMATTED"\n' > /tmp/fake/shfmt; chmod +x /tmp/fake/shfmt; export PATH=/tmp/fake:$PATH; echo 'root = true' > .editorconfig; echo 'echo hi' | tee a.sh b.sh > c.sh; save() { type_into w nvim -n "$1"; [ -z "${2:-}" ] || { leader w u f; sleep 0.4; }; types w ox; press w Escape; sleep 0.2; leader w w; sleep 1.2; types w ':qa!'; press w Enter; until_true '! driver has-session -t w 2>/dev/null'; grep -c FORMATTED "$1"; }
     [ "$(save a.sh) $(save b.sh off) $(save c.sh) $(save b.sh on)" = '1 0 0 1' ] || die "formatted: $(grep -c FORMATTED ./*.sh)"
