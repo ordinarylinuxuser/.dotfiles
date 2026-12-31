@@ -301,8 +301,18 @@ The append-only logs, by kind.
   // Real wasted effort, the change it led to, and whether the change held.
   "efficiencyLog": "docs/log/efficiency-log.md",
 
-  // The review ledger: open and fixed findings, written only by the code-review-ledger skill.
+  // The review ledger's shared file: the findings from before v2.36.0, each edited where it stands.
+  // New ones go in logs.ledgerReviews.
   "ledger": "docs/log/review/findings.md",
+
+  // The review ledger's folder of one file per pull request: its review runs and the findings they
+  // raised, so two pull requests do not conflict. Work on the base branch itself shares one file a
+  // week, which `wf ledger prune` folds the pull requests' files into once they are over 7 days
+  // old. `wf ledger summary` puts every file in one page.
+  // Why: Every review run edited the same lines of one file, so of 92 merges of main into a pull
+  //      request in a project of five, 78 conflicted in the ledger, and GitHub runs no check while
+  //      one does; with a file per pull request, 4 did (replayed 2026-12-30).
+  "ledgerReviews": "docs/log/review/reviews",
 
   // The closed findings' summary: one row per closed finding, each linking to its details.
   "ledgerClosed": "docs/log/review/closed.md",
@@ -349,8 +359,9 @@ The append-only logs, by kind.
   "e2eRuns": "docs/log/e2e-runs.md",
 
   // The folder of the chunks' proof files, one per chunk: how each acceptance line was proven,
-  // written by wf done chunk, the walks signed off, kept by wf ask record, and a bypass of the full
-  // check, with who, when, and why.
+  // written by wf done chunk, the walks signed off, kept by wf ask record, a bypass of the full
+  // check, with who, when, and why, and the client's sentences and live checks, whose rows wf
+  // testdata sentences keeps.
   "proof": "docs/log/proof"
 }
 ```
@@ -397,7 +408,9 @@ The synthetic test data: its tool, its doc, and the steps the testdata feature r
   // At wf done chunk, what an acceptance line the chunk end holds (testdata.chunkScope says which),
   // or a product, safety, or untyped rule, that no test proves does. Craft rules are not gated, nor
   // are check rows from before v0.69.0. doc:check does the same for a chunk the branch moves to the
-  // done list while its proof file leaves out an acceptance line.
+  // done list while its proof file leaves out an acceptance line. While board.proof is steps, wf
+  // done chunk holds the client's sentence for each line a test proves the same way, and doc:check
+  // only warns.
   //   "fail": the chunk end fails
   //   "warn": it is said, and the chunk end passes
   //   "off": nothing is checked
@@ -684,13 +697,21 @@ The code review: its rubric, threat model, hot paths, scans, and models.
 
   // One comment on each pull request, posted and then edited on each push by the review workflow:
   // the last run, and tables of the findings fixed, closed by a decision, and still open, from the
-  // ledger against the base's. A fork's pull request gets none. With logs.ledgerKeep "drop", a
-  // verified finding is gone, so the comment lists it by ID only.
+  // ledger against the base's. A fork's pull request gets none.
   // Why: A reviewer of a pull request saw neither what the review found nor what was done with it,
   //      and a project that reviewed in pull requests before the kit kept its findings in them; a
   //      comment, not the body, keeps the tables out of main's history (the owner's call,
   //      2026-12-21).
-  "prComment": false
+  "prComment": false,
+
+  // The review ledger's summary on GitHub: each time the base branch changes, a workflow of its own
+  // puts every finding, and where the reviews stand, in one page on the branch wf/review-summary.
+  // Its job may write to the repository. Off by default.
+  // Why: With a ledger file per pull request, no file on the base branch holds every finding, and
+  //      one that did would conflict in every pull request again; a page built on a branch of its
+  //      own is always whole, and nothing merges it. Off by default: its job may write to the
+  //      repository (the owner's call, 2026-12-30).
+  "summaryPage": false
 }
 ```
 
@@ -1381,7 +1402,21 @@ The quick, chunk, and area tracks that wf ready and wf done check.
   // Why: A test-data spec is a doc, but the generator's stamp test reads it, so a one-cell edit
   //      there failed the full check (2026-11-10, Freeorbit PR #94); such a change takes the chunk
   //      track.
-  "notQuick": ["docs/**/test-data/**"]
+  "notQuick": ["docs/**/test-data/**"],
+
+  // Whether a chunk's work beyond its stories, such as moving data or changing a live system, is
+  // planned before it starts. The chunk's note says `Plan:` and the plan's path, or `Plan: none,
+  // <why>`; a doc named after the chunk and titled as a plan is found too. A reason always passes,
+  // and a small change or a follow-up is never asked.
+  //   "off": nothing is asked
+  //   "suggest": wf ready chunk asks for a plan to be offered where one may help, and skipping it
+  //              holds nothing up
+  //   "mandatory": wf ready chunk and wf done chunk fail while the chunk has neither a plan nor a
+  //                reason for none
+  // Why: Work on a live system was planned with nothing asking for it, and a chunk of stories alone
+  //      never needed a plan, so it is offered where it helps and a reason always passes
+  //      (docs/features/chunk-evidence.md, 2026-12-31).
+  "plan": "suggest"
 }
 ```
 
@@ -1822,16 +1857,42 @@ The client's board, which shows each story, its status, and its acceptance lines
   },
 
   // How each acceptance line of a story was checked, in its pinned comment, from the proof files
-  // `wf done chunk` commits. Only words that pass the work item check go, and a walker's name only
-  // when `people` lists them.
+  // `wf done chunk` commits. With steps, wf done chunk waits on a sentence for each line a test
+  // proves, saying what the test tried and what happened, and the board also shows a live check, a
+  // dated record of someone trying it for real, when one was added. Only words that pass the work
+  // item check go, and a walker's name only when `people` lists them.
   //   "off": not shown
-  //   "summary": each line marked checked by a test, walked and by whom, coming later, disputed, or
-  //              not checked, with the count, which the delivery note gives too
-  //   "steps": as summary, with a test's name and a walk's note as well
+  //   "summary": each line marked checked by a test, walked and by whom, coming later, disputed,
+  //              not checked, or with no separate check by choice, with the count
+  //   "steps": as summary, with a sentence on what each test tried, a dated try of the real thing,
+  //            and a walk's note as well
   // Why: A client reads how the work was checked only when the owner wants them to, so it starts
-  //      off; and a test's name is the team's words, so the client sees it only with steps
-  //      (story-proof.md, 2026-12-20).
-  "proof": "off"
+  //      off; and a test's name is the team's words, so the client never sees one: steps shows a
+  //      sentence written for them (story-proof.md, 2026-12-31).
+  "proof": "off",
+
+  // Where the pinned comment says how each acceptance line was checked, while board.proof is on.
+  // With `after`, the criteria are written as they are with board.proof off, so they can be copied
+  // out alone.
+  //   "after": the acceptance criteria first, alone, so they copy clean, then each again with how
+  //            it was checked
+  //   "list": one list, each line in bold with how it was checked as its last point
+  //   "quoted": each line in bold, with how it was checked under it in a quote block, which monday
+  //             shows grey
+  // Why: In one list, a promise and how it was checked read as one text, so the client gets the
+  //      criteria alone first, which copy out clean, and how each was checked in a part of its own
+  //      (the owner's call, board-sync.md, 2027-01-01).
+  "proofLayout": "after",
+
+  // The mark by each acceptance line where the pinned comment says how it was checked, while
+  // board.proof is on.
+  //   "color": thin: a green ✓ checked, an amber … to come, a red ↻ being looked at again, – no
+  //            separate check, and ○ not checked
+  //   "plain": as color, with no colour
+  //   "none": no mark; the words say it
+  // Why: A thin tick in green says what is done at a glance; emoji looked blocky beside the text,
+  //      and grey marks were hard to see (the owner's call, board-sync.md, 2027-01-01).
+  "proofMarks": "color"
 }
 ```
 
